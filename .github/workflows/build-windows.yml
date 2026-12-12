@@ -11,6 +11,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install unzip
+        run: choco install unzip -y
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
