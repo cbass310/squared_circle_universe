@@ -1,8 +1,10 @@
 import 'dart:io'; // 🚨 ADDED FOR WINDOWS REGISTRY BYPASS 🚨
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/cupertino.dart'
+    show CupertinoLocalizations, CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart'; 
 
@@ -104,13 +106,26 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final delegates = <LocalizationsDelegate<dynamic>>[
+      ...context.localizationDelegates,
+    ];
+    if (!delegates.any((d) => d.type == MaterialLocalizations)) {
+      delegates.add(GlobalMaterialLocalizations.delegate);
+    }
+    if (!delegates.any((d) => d.type == WidgetsLocalizations)) {
+      delegates.add(GlobalWidgetsLocalizations.delegate);
+    }
+    if (!delegates.any((d) => d.type == CupertinoLocalizations)) {
+      delegates.add(GlobalCupertinoLocalizations.delegate);
+    }
+
     return MaterialApp(
       title: 'Squared Circle Tycoon',
       debugShowCheckedModeBanner: false,
 
       // 🚨 CRITICAL LOCALIZATION HOOKS 🚨
-      // These tell your app to actually use the dictionaries we set up
-      localizationsDelegates: context.localizationDelegates,
+      // Always guarantee Material, Widgets, and Cupertino localizations alongside EasyLocalization
+      localizationsDelegates: delegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,
 

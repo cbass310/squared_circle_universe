@@ -30,9 +30,30 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
   List<Map<String, dynamic>> _events = [];
   Map<String, dynamic>? _activeEvent;
   List<Map<String, dynamic>> _matches = [];
+  bool _usingLegacyQuestions = false;
 
   final Map<String, String> _selectedAnswers = {};
   final Map<String, String> _savedAnswers = {};
+
+  String _formatSupabaseError(Object error) {
+    if (error is PostgrestException) {
+      return 'PostgrestException(code=${error.code}, message=${error.message}, details=${error.details}, hint=${error.hint})';
+    }
+    return error.toString();
+  }
+
+  String _extractEventDateRaw(Map<String, dynamic> event) {
+    final candidate = event['lock_time'] ??
+        event['lock_date'] ??
+        event['event_date'] ??
+        event['created_at'];
+    return (candidate ?? '').toString().trim();
+  }
+
+  int _parseNumericId(dynamic rawId) {
+    if (rawId is int) return rawId;
+    return int.tryParse(rawId?.toString() ?? '') ?? 0;
+  }
 
   @override
   void initState() {
@@ -92,7 +113,7 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
       return 'OPEN';
     }
 
-    final lockRaw = (event['lock_time'] ?? event['event_date'] ?? '').toString();
+    final lockRaw = _extractEventDateRaw(event);
     final lockDt = DateTime.tryParse(lockRaw);
     if (lockDt != null && DateTime.now().isAfter(lockDt)) {
       return 'LOCKED';
@@ -101,7 +122,7 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
   }
 
   String _formatLockTime(Map<String, dynamic> event) {
-    final raw = (event['lock_time'] ?? event['event_date'] ?? '').toString().trim();
+    final raw = _extractEventDateRaw(event);
     if (raw.isEmpty) return '';
     final parsed = DateTime.tryParse(raw);
     if (parsed == null) return raw.split('T').first;
@@ -141,7 +162,8 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
   bool get _hasUnsavedChanges {
     if (_matches.isEmpty) return false;
     for (final m in _matches) {
-      final mId = m['id'].toString();
+      final mId = (m['id'] ?? '').toString();
+      if (mId.isEmpty) continue;
       final current = (_selectedAnswers[mId] ?? '').trim();
       final saved = (_savedAnswers[mId] ?? '').trim();
       if (current != saved) return true;
@@ -152,8 +174,8 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
   int get _pickedMatchCount {
     int count = 0;
     for (final m in _matches) {
-      final mId = m['id'].toString();
-      if ((_selectedAnswers[mId] ?? '').trim().isNotEmpty) {
+      final mId = (m['id'] ?? '').toString();
+      if (mId.isNotEmpty && (_selectedAnswers[mId] ?? '').trim().isNotEmpty) {
         count++;
       }
     }
@@ -164,6 +186,30 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
   // --- LIVE SUPABASE QUERIES (pickem_events, pickem_matches, pickem_picks)
   // =====================================================================
 
+  Future<List<Map<String, dynamic>>> _fetchEventsSafe() async {
+    // Try safe id DESC ordering first (never fails on lock_time vs lock_date vs event_date schema differences)
+    try {
+      final rows = await _supabase
+          .from('pickem_events')
+          .select()
+          .order('id', ascending: false)
+          .limit(30);
+      return rows
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (e) {
+      debugPrint(
+        "pickem_events order(id) failed, falling back to unordered select: ${_formatSupabaseError(e)}",
+      );
+      final rows = await _supabase.from('pickem_events').select().limit(30);
+      return rows
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+  }
+
   Future<void> _loadEvents({dynamic keepSelectedEventId}) async {
     if (mounted) {
       setState(() {
@@ -173,13 +219,22 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
     }
 
     try {
-      final rawEvents = await _supabase
-          .from('pickem_events')
-          .select()
-          .order('lock_time', ascending: false)
-          .limit(25);
+      final loadedEvents = await _fetchEventsSafe();
 
-      final loadedEvents = List<Map<String, dynamic>>.from(rawEvents);
+      // Sort by newest date column available (lock_time / lock_date / event_date / created_at), fallback to id DESC
+      loadedEvents.sort((a, b) {
+        final da = DateTime.tryParse(_extractEventDateRaw(a));
+        final db = DateTime.tryParse(_extractEventDateRaw(b));
+        if (da != null && db != null) {
+          final cmp = db.compareTo(da);
+          if (cmp != 0) return cmp;
+        } else if (da != null) {
+          return -1;
+        } else if (db != null) {
+          return 1;
+        }
+        return _parseNumericId(b['id']).compareTo(_parseNumericId(a['id']));
+      });
 
       if (loadedEvents.isEmpty) {
         if (mounted) {
@@ -212,8 +267,10 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
       }
 
       await _loadEventMatches(targetEvent);
-    } catch (e) {
-      debugPrint("Error loading pickem_events: $e");
+    } catch (e, st) {
+      debugPrint(
+        "Error loading pickem_events: ${_formatSupabaseError(e)}\n$st",
+      );
       if (mounted) {
         setState(() {
           _loadError = "Unable to load Pick 'Em events. Tap retry to reconnect.";
@@ -223,7 +280,66 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
     }
   }
 
+  Map<String, dynamic> _normalizeLegacyQuestionRow(
+    Map<String, dynamic> q,
+    int index,
+  ) {
+    final rawText = (q['question_text'] ?? '').toString().trim();
+    String wrestlerA = (q['wrestler_a'] ?? q['competitor_a'] ?? '').toString().trim();
+    String wrestlerB = (q['wrestler_b'] ?? q['competitor_b'] ?? '').toString().trim();
+    String matchTitle = (q['match_title'] ?? '').toString().trim();
+
+    if (wrestlerA.isEmpty || wrestlerB.isEmpty) {
+      String body = rawText;
+      final vsPattern = RegExp(r'\s+vs\.?\s+', caseSensitive: false);
+      final colonIdx = rawText.indexOf(':');
+      if (colonIdx != -1 && vsPattern.hasMatch(rawText.substring(colonIdx + 1))) {
+        if (matchTitle.isEmpty) {
+          matchTitle = rawText.substring(0, colonIdx).trim();
+        }
+        body = rawText.substring(colonIdx + 1).trim();
+      }
+      if (vsPattern.hasMatch(body)) {
+        final parts = body
+            .split(vsPattern)
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        if (parts.length >= 2) {
+          wrestlerA = parts[0];
+          wrestlerB = parts[1];
+        }
+      }
+    }
+
+    if (matchTitle.isEmpty) {
+      matchTitle = rawText.isNotEmpty ? rawText : 'MATCH ${index + 1}';
+    }
+
+    return {
+      ...q,
+      'match_title': matchTitle,
+      'wrestler_a': wrestlerA,
+      'wrestler_b': wrestlerB,
+      'winner': q['winner'] ?? q['correct_answer'],
+      'points': q['points'] ?? 2,
+      'sort_order': q['sort_order'] ?? index,
+    };
+  }
+
   Future<void> _loadEventMatches(Map<String, dynamic> event) async {
+    final dynamic eventId = event['id'];
+    if (eventId == null) {
+      if (mounted) {
+        setState(() {
+          _activeEvent = event;
+          _matches = [];
+          _isLoadingCard = false;
+        });
+      }
+      return;
+    }
+
     if (mounted) {
       setState(() {
         _activeEvent = event;
@@ -233,40 +349,120 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
     }
 
     try {
-      final rawMatches = await _supabase
-          .from('pickem_matches')
-          .select()
-          .eq('event_id', event['id'])
-          .order('sort_order', ascending: true);
+      List<Map<String, dynamic>> loadedMatches = [];
+      bool usingLegacyQuestions = false;
 
-      final loadedMatches = List<Map<String, dynamic>>.from(rawMatches);
-      final List<dynamic> matchIds = loadedMatches.map((m) => m['id']).toList();
+      // 1. Primary: fetch from pickem_matches (with safe ordering fallbacks)
+      try {
+        dynamic rawMatches;
+        try {
+          rawMatches = await _supabase
+              .from('pickem_matches')
+              .select()
+              .eq('event_id', eventId)
+              .order('sort_order', ascending: true);
+        } catch (orderErr) {
+          debugPrint(
+            "pickem_matches order(sort_order) failed, falling back to id: ${_formatSupabaseError(orderErr)}",
+          );
+          try {
+            rawMatches = await _supabase
+                .from('pickem_matches')
+                .select()
+                .eq('event_id', eventId)
+                .order('id', ascending: true);
+          } catch (idErr) {
+            debugPrint(
+              "pickem_matches order(id) failed, falling back to unordered select: ${_formatSupabaseError(idErr)}",
+            );
+            rawMatches = await _supabase
+                .from('pickem_matches')
+                .select()
+                .eq('event_id', eventId);
+          }
+        }
+
+        if (rawMatches is List) {
+          loadedMatches = rawMatches
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+          loadedMatches.sort((a, b) {
+            final sa = int.tryParse((a['sort_order'] ?? '').toString());
+            final sb = int.tryParse((b['sort_order'] ?? '').toString());
+            if (sa != null && sb != null && sa != sb) return sa.compareTo(sb);
+            return _parseNumericId(a['id']).compareTo(_parseNumericId(b['id']));
+          });
+        }
+      } catch (e) {
+        debugPrint(
+          "Error loading pickem_matches for event $eventId: ${_formatSupabaseError(e)}",
+        );
+      }
+
+      // 2. Fallback: if pickem_matches returned empty or doesn't exist for a legacy v1.0 event, check pickem_questions
+      if (loadedMatches.isEmpty) {
+        try {
+          final rawQuestions = await _supabase
+              .from('pickem_questions')
+              .select()
+              .eq('event_id', eventId)
+              .order('id', ascending: true);
+          final legacyList = rawQuestions
+              .whereType<Map>()
+              .map((q) => Map<String, dynamic>.from(q))
+              .toList();
+          if (legacyList.isNotEmpty) {
+            usingLegacyQuestions = true;
+            loadedMatches = [
+              for (int i = 0; i < legacyList.length; i++)
+                _normalizeLegacyQuestionRow(legacyList[i], i),
+            ];
+          }
+        } catch (e) {
+          debugPrint(
+            "Legacy pickem_questions fallback skipped for event $eventId: ${_formatSupabaseError(e)}",
+          );
+        }
+      }
+
+      final List<dynamic> itemIds = loadedMatches
+          .map((m) => m['id'])
+          .where((id) => id != null)
+          .toList();
 
       final Map<String, String> userSelections = {};
       final user = _supabase.auth.currentUser;
 
-      if (user != null && matchIds.isNotEmpty) {
+      if (user != null && itemIds.isNotEmpty) {
+        final String fkCol = usingLegacyQuestions ? 'question_id' : 'match_id';
         try {
           final userPicks = await _supabase
               .from('pickem_picks')
-              .select('match_id, selected_winner')
-              .inFilter('match_id', matchIds)
+              .select()
+              .inFilter(fkCol, itemIds)
               .eq('user_id', user.id);
 
-          for (final row in userPicks) {
-            final mId = row['match_id']?.toString();
-            final winner = (row['selected_winner'] ?? '').toString().trim();
-            if (mId != null && winner.isNotEmpty) {
-              userSelections[mId] = winner;
+          for (final rawRow in userPicks) {
+            final row = Map<String, dynamic>.from(rawRow);
+            final idVal = (row[fkCol] ?? row['match_id'] ?? row['question_id'])
+                ?.toString();
+            final pickVal = (row['selected_winner'] ?? row['user_answer'] ?? '')
+                .toString()
+                .trim();
+            if (idVal != null && idVal.isNotEmpty && pickVal.isNotEmpty) {
+              userSelections[idVal] = pickVal;
             }
           }
         } catch (e) {
-          debugPrint("Error loading pickem_picks for event ${event['id']}: $e");
+          debugPrint(
+            "Error loading pickem_picks ($fkCol) for event $eventId: ${_formatSupabaseError(e)}",
+          );
         }
       }
 
       if (!mounted) return;
-      if (_activeEvent?['id'] != event['id']) return;
+      if (_activeEvent?['id'] != eventId) return;
 
       _selectedAnswers
         ..clear()
@@ -277,10 +473,13 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
 
       setState(() {
         _matches = loadedMatches;
+        _usingLegacyQuestions = usingLegacyQuestions;
         _isLoadingCard = false;
       });
-    } catch (e) {
-      debugPrint("Error loading pickem_matches: $e");
+    } catch (e, st) {
+      debugPrint(
+        "Unexpected error loading match card for event $eventId: ${_formatSupabaseError(e)}\n$st",
+      );
       if (mounted) {
         setState(() {
           _matches = [];
@@ -328,11 +527,19 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
         );
         return;
       }
-      pickedRows.add({
-        'user_id': user.id,
-        'match_id': m['id'],
-        'selected_winner': selected,
-      });
+      if (_usingLegacyQuestions) {
+        pickedRows.add({
+          'user_id': user.id,
+          'question_id': m['id'],
+          'user_answer': selected,
+        });
+      } else {
+        pickedRows.add({
+          'user_id': user.id,
+          'match_id': m['id'],
+          'selected_winner': selected,
+        });
+      }
     }
 
     setState(() => _isSubmitting = true);
@@ -342,6 +549,7 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
         userId: user.id,
         eventId: _activeEvent!['id'],
         rows: pickedRows,
+        fkCol: _usingLegacyQuestions ? 'question_id' : 'match_id',
       );
 
       // Register player on Pick 'Em leaderboard if missing (non-fatal)
@@ -385,12 +593,12 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
         );
       }
     } catch (e) {
-      debugPrint("Error upserting pickem_picks: $e");
+      debugPrint("Error upserting pickem_picks: ${_formatSupabaseError(e)}");
       if (mounted) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Error saving picks: $e"),
+            content: Text("Error saving picks: ${_formatSupabaseError(e)}"),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -402,13 +610,16 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
     required String userId,
     required dynamic eventId,
     required List<Map<String, dynamic>> rows,
+    required String fkCol,
   }) async {
+    final String conflictTarget = 'user_id,$fkCol';
     try {
       await _supabase
           .from('pickem_picks')
-          .upsert(rows, onConflict: 'user_id,match_id');
+          .upsert(rows, onConflict: conflictTarget);
       return;
     } on PostgrestException catch (e) {
+      debugPrint("pickem_picks upsert fallback triggered: ${_formatSupabaseError(e)}");
       final msg = '${e.message} ${e.details ?? ''}'.toLowerCase();
 
       // If schema requires event_id NOT NULL on pickem_picks, retry with event_id
@@ -419,28 +630,28 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
         try {
           await _supabase
               .from('pickem_picks')
-              .upsert(rowsWithEvent, onConflict: 'user_id,match_id');
+              .upsert(rowsWithEvent, onConflict: conflictTarget);
           return;
         } on PostgrestException {
-          final matchIds = rows.map((r) => r['match_id']).toList();
+          final itemIds = rows.map((r) => r[fkCol]).toList();
           await _supabase
               .from('pickem_picks')
               .delete()
               .eq('user_id', userId)
-              .inFilter('match_id', matchIds);
+              .inFilter(fkCol, itemIds);
           await _supabase.from('pickem_picks').insert(rowsWithEvent);
           return;
         }
       }
 
-      // If table lacks a composite unique constraint on (user_id, match_id), replace cleanly
+      // If table lacks a composite unique constraint, replace cleanly
       if (e.code == '42P10' || msg.contains('on conflict')) {
-        final matchIds = rows.map((r) => r['match_id']).toList();
+        final itemIds = rows.map((r) => r[fkCol]).toList();
         await _supabase
             .from('pickem_picks')
             .delete()
             .eq('user_id', userId)
-            .inFilter('match_id', matchIds);
+            .inFilter(fkCol, itemIds);
         await _supabase.from('pickem_picks').insert(rows);
         return;
       }
@@ -841,12 +1052,12 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
     int aiPoints = 0;
     int maxPoints = 0;
     for (final m in _matches) {
-      final winner = (m['winner'] ?? '').toString().trim();
+      final winner = (m['winner'] ?? m['correct_answer'] ?? '').toString().trim();
       if (winner.isNotEmpty) {
         gradedCount++;
         final pts = _parsePoints(m['points']);
         maxPoints += pts;
-        final mId = m['id'].toString();
+        final mId = (m['id'] ?? '').toString();
         final pPick = (_selectedAnswers[mId] ?? '').trim();
         final aiPick = (m['ai_pick'] ?? '').toString().trim();
         final wrestlerA = (m['wrestler_a'] ?? '').toString().trim();
@@ -1256,14 +1467,17 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
     required bool canEdit,
     required String eventStatus,
   }) {
-    final String mId = match['id'].toString();
+    final String mId = (match['id'] ?? 'match_$index').toString();
+    final String rawTitle =
+        (match['match_title'] ?? match['question_text'] ?? '').toString().trim();
     final String matchTitle =
-        (match['match_title'] ?? 'MATCH ${index + 1}').toString().trim();
+        rawTitle.isNotEmpty ? rawTitle : 'MATCH ${index + 1}';
     final int points = _parsePoints(match['points']);
     final String wrestlerA = (match['wrestler_a'] ?? '').toString().trim();
     final String wrestlerB = (match['wrestler_b'] ?? '').toString().trim();
     final String aiPick = (match['ai_pick'] ?? '').toString().trim();
-    final String officialWinner = (match['winner'] ?? '').toString().trim();
+    final String officialWinner =
+        (match['winner'] ?? match['correct_answer'] ?? '').toString().trim();
     final String playerPick = (_selectedAnswers[mId] ?? '').trim();
 
     final bool hasWinner = officialWinner.isNotEmpty;

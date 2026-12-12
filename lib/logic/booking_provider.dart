@@ -4,28 +4,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/wrestler.dart';
 import '../data/models/match.dart';
 import 'game_state_provider.dart';
-import 'sound_manager.dart'; 
+import 'sound_manager.dart';
 import 'promoter_provider.dart';
 import 'match_rating_engine.dart';
-import '../data/models/rivalry.dart' as db; 
+import 'match_outcomes_engine.dart';
+import 'promo_outcomes_engine.dart';
+import 'settings_provider.dart';
+import '../data/models/rivalry.dart' as db;
 
 class CommentaryLog {
   final String message;
-  final String type; 
-  final String speaker; 
+  final String type;
+  final String speaker;
   CommentaryLog(this.message, [this.type = "MOVE", this.speaker = "VIC"]);
 }
 
 class BookingState {
   final List<CommentaryLog> liveLogs;
-  final List<Wrestler> participants; 
+  final List<Wrestler> participants;
   final bool isSimulating;
-  final bool isFinished; 
+  final bool isFinished;
   final double currentMatchRating;
   final double momentum;
   final MatchType selectedType;
-  final AgentNote selectedNote; 
-  final String selectedTitle; // 🚨 REPLACED isTitleMatch with String
+  final AgentNote selectedNote;
+  final FinishStyle selectedFinishStyle;
+  final PromoSegmentType selectedPromoType;
+  final String selectedTitle;
   final Wrestler? selectedWinner;
 
   BookingState({
@@ -36,8 +41,10 @@ class BookingState {
     this.currentMatchRating = 0.0,
     this.momentum = 0.5,
     this.selectedType = MatchType.standard,
-    this.selectedNote = AgentNote.standard,
-    this.selectedTitle = "", // 🚨 DEFAULT TO EMPTY STRING
+    this.selectedNote = AgentNote.cleanFinish,
+    this.selectedFinishStyle = FinishStyle.clean,
+    this.selectedPromoType = PromoSegmentType.inRingCallOut,
+    this.selectedTitle = "",
     this.selectedWinner,
   });
 
@@ -50,7 +57,9 @@ class BookingState {
     double? momentum,
     MatchType? selectedType,
     AgentNote? selectedNote,
-    String? selectedTitle, // 🚨 UPDATED
+    FinishStyle? selectedFinishStyle,
+    PromoSegmentType? selectedPromoType,
+    String? selectedTitle,
     Wrestler? selectedWinner,
   }) {
     return BookingState(
@@ -62,14 +71,16 @@ class BookingState {
       momentum: momentum ?? this.momentum,
       selectedType: selectedType ?? this.selectedType,
       selectedNote: selectedNote ?? this.selectedNote,
-      selectedTitle: selectedTitle ?? this.selectedTitle, // 🚨 UPDATED
+      selectedFinishStyle: selectedFinishStyle ?? this.selectedFinishStyle,
+      selectedPromoType: selectedPromoType ?? this.selectedPromoType,
+      selectedTitle: selectedTitle ?? this.selectedTitle,
       selectedWinner: selectedWinner ?? this.selectedWinner,
     );
   }
 }
 
 class BookingNotifier extends StateNotifier<BookingState> {
-  final Ref ref; 
+  final Ref ref;
   final Random _rng = Random();
   Timer? _simTimer;
 
@@ -82,139 +93,294 @@ class BookingNotifier extends StateNotifier<BookingState> {
   }
 
   void removeParticipant(Wrestler w) {
-    state = state.copyWith(participants: state.participants.where((p) => p != w).toList());
+    state = state.copyWith(
+      participants: state.participants.where((p) => p != w).toList(),
+    );
   }
 
-  void setMatchType(MatchType type) => state = state.copyWith(selectedType: type);
-  void setAgentNote(AgentNote note) => state = state.copyWith(selectedNote: note); 
-  
-  // 🚨 UPDATED: Now takes a String instead of a boolean
-  void setTitleMatch(String title) => state = state.copyWith(selectedTitle: title);
-  
+  void setMatchType(MatchType type) =>
+      state = state.copyWith(selectedType: type);
+
+  void setAgentNote(AgentNote note) =>
+      state = state.copyWith(selectedNote: note);
+
+  void setFinishStyle(FinishStyle style) {
+    AgentNote mappedNote;
+    switch (style) {
+      case FinishStyle.clean:
+        mappedNote = AgentNote.cleanFinish;
+        break;
+      case FinishStyle.dustyCheap:
+        mappedNote = AgentNote.screwjob;
+        break;
+      case FinishStyle.interference:
+        mappedNote = AgentNote.outsideInterference;
+        break;
+      case FinishStyle.squash:
+        mappedNote = AgentNote.putOver;
+        break;
+      case FinishStyle.callItInTheRing:
+        mappedNote = AgentNote.standard;
+        break;
+    }
+    state = state.copyWith(
+      selectedFinishStyle: style,
+      selectedNote: mappedNote,
+    );
+  }
+
+  void setPromoType(PromoSegmentType type) =>
+      state = state.copyWith(selectedPromoType: type);
+
+  void setTitleMatch(String title) =>
+      state = state.copyWith(selectedTitle: title);
+
   void setWinner(Wrestler? w) => state = state.copyWith(selectedWinner: w);
-  
+
   void reset() {
-    state = BookingState(participants: []); 
+    _simTimer?.cancel();
+    state = BookingState(participants: []);
   }
 
   double calculateShowPacingModifier(List<Match> bookedMatches) {
     double pacingMultiplier = 1.0;
-    
     if (bookedMatches.isEmpty) return pacingMultiplier;
 
     Match opener = bookedMatches.first;
     if (opener.wrestlers.isNotEmpty && opener.wrestlers.length >= 2) {
       Wrestler w1 = opener.wrestlers.elementAt(0);
       Wrestler w2 = opener.wrestlers.elementAt(1);
-      
-      bool hasFastPaced = (w1.style == WrestlingStyle.highFlyer || w2.style == WrestlingStyle.highFlyer || w1.style == WrestlingStyle.brawler || w2.style == WrestlingStyle.brawler);
-      bool isSluggish = (w1.style == WrestlingStyle.powerhouse && w2.style == WrestlingStyle.powerhouse);
 
-      if (hasFastPaced) pacingMultiplier += 0.15; 
-      if (isSluggish) pacingMultiplier -= 0.10; 
+      bool hasFastPaced = (w1.style == WrestlingStyle.highFlyer ||
+          w2.style == WrestlingStyle.highFlyer ||
+          w1.style == WrestlingStyle.brawler ||
+          w2.style == WrestlingStyle.brawler);
+      bool isSluggish = (w1.style == WrestlingStyle.powerhouse &&
+          w2.style == WrestlingStyle.powerhouse);
+
+      if (hasFastPaced) pacingMultiplier += 0.15;
+      if (isSluggish) pacingMultiplier -= 0.10;
     }
-    
-    if (bookedMatches.length == 4) {
-      Match slot3 = bookedMatches[2]; 
-      Match slot4 = bookedMatches[3]; 
-      
-      if (slot3.wrestlers.length >= 2 && slot4.wrestlers.length >= 2) {
-        int slot3Pop = slot3.wrestlers.elementAt(0).pop + slot3.wrestlers.elementAt(1).pop;
-        int slot4Pop = slot4.wrestlers.elementAt(0).pop + slot4.wrestlers.elementAt(1).pop;
-        
-        if (slot3Pop > slot4Pop) {
-          pacingMultiplier -= 0.20; 
+
+    if (bookedMatches.length >= 4) {
+      Match coMain = bookedMatches[bookedMatches.length - 2];
+      Match mainEvent = bookedMatches.last;
+
+      if (coMain.wrestlers.length >= 2 && mainEvent.wrestlers.length >= 2) {
+        int coMainPop =
+            coMain.wrestlers.elementAt(0).pop + coMain.wrestlers.elementAt(1).pop;
+        int mainPop = mainEvent.wrestlers.elementAt(0).pop +
+            mainEvent.wrestlers.elementAt(1).pop;
+
+        if (coMainPop > mainPop) {
+          pacingMultiplier -= 0.15;
         }
       }
     }
-    
+
     return pacingMultiplier;
   }
 
   Future<void> startMatchSimulation(List<Wrestler> participants) async {
     if (participants.isEmpty) return;
+    _simTimer?.cancel();
+
     final gameState = ref.read(gameProvider);
     final rosterState = ref.read(rosterProvider);
-    
-    double targetRating = 1.0;
-    double startRating = 0.5;
-    
-    List<CommentaryLog> initialLogs = [];
+    final String difficulty = ref.read(settingsProvider).difficulty;
 
-    if (participants.length == 2 && state.selectedType != MatchType.promo && state.selectedType != MatchType.ambush) {
-      
-      List<db.Rivalry> engineRivalries = [];
-      for (var localRivalry in rosterState.activeRivalries) {
+    final bool isPromoSegment = state.selectedType == MatchType.promo ||
+        state.selectedType == MatchType.ambush;
+
+    double targetRating = 1.0;
+    const double startRating = 0.5;
+    final List<CommentaryLog> initialLogs = [];
+
+    MatchOutcome? rolledMatchOutcome;
+    ChaosRollEvent? rolledChaos;
+    PromoOutcome? rolledPromoOutcome;
+
+    if (!isPromoSegment && participants.length == 2) {
+      final List<db.Rivalry> engineRivalries = [];
+      for (final localRivalry in rosterState.activeRivalries) {
         engineRivalries.add(
           db.Rivalry(
             wrestler1Name: localRivalry.wrestlerA.name,
             wrestler2Name: localRivalry.wrestlerB.name,
             heat: localRivalry.heat,
             status: db.RivalryStatus.active,
-          )
+          ),
         );
       }
 
       targetRating = MatchRatingEngine.calculateMatchRating(
         wrestlerA: participants[0],
         wrestlerB: participants[1],
-        activeRivalries: engineRivalries, 
+        activeRivalries: engineRivalries,
         venueLevel: gameState.venueLevel,
-        currentFans: gameState.fans, 
+        currentFans: gameState.fans,
+        matchType: state.selectedType,
+        difficulty: difficulty,
       );
 
-      if (state.selectedNote == AgentNote.cleanFinish) targetRating += 0.25; 
-      if (state.selectedNote == AgentNote.screwjob) targetRating -= 0.50;    
-
-      if (state.selectedType == MatchType.cage || state.selectedType == MatchType.ladder) targetRating += 0.5;
-      if (state.selectedType == MatchType.hardcore) targetRating += 0.25;
-      
-      // 🚨 UPDATED: Check if string is not empty
-      if (state.selectedTitle.isNotEmpty) targetRating += 0.5;
-
-      bool isW1Heel = participants[0].isHeel;
-      bool isW2Heel = participants[1].isHeel;
-
-      if (isW1Heel && isW2Heel) {
-        initialLogs.add(CommentaryLog("The crowd has no one to cheer for here. Two villains in the ring, and the fans are sitting on their hands.", "INFO", "CYRUS"));
-      } else if (!isW1Heel && !isW2Heel) {
-        initialLogs.add(CommentaryLog("Two fan favorites going at it. It's a great athletic contest, but it lacks that bitter hatred.", "INFO", "VIC"));
-      } else {
-        initialLogs.add(CommentaryLog("Classic good versus evil here, Vic! The crowd is absolutely eating this up!", "INFO", "CYRUS"));
+      final chem = MatchRatingEngine.evaluateStyleChemistry(
+        participants[0].style,
+        participants[1].style,
+      );
+      if (chem.multiplier >= 1.15) {
+        initialLogs.add(
+          CommentaryLog(
+            "STYLE CLASH: ${chem.label} — ${chem.description}",
+            "INFO",
+            "VIC",
+          ),
+        );
       }
 
+      rolledMatchOutcome =
+          MatchOutcomesEngine.pickOutcome(state.selectedFinishStyle, _rng);
+      rolledChaos = MatchOutcomesEngine.rollChaosEvent(
+        participants[0],
+        participants[1],
+        _rng,
+      );
+
+      targetRating += rolledMatchOutcome.ratingDelta;
+      if (rolledChaos != null) {
+        targetRating += rolledChaos.ratingDelta;
+      }
+
+      if (state.selectedType == MatchType.cage ||
+          state.selectedType == MatchType.ladder) {
+        targetRating += 0.35;
+      }
+      if (state.selectedType == MatchType.hardcore) {
+        targetRating += 0.20;
+      }
+      if (state.selectedTitle.isNotEmpty) {
+        targetRating += 0.45;
+      }
+
+      final bool isW1Heel = participants[0].isHeel;
+      final bool isW2Heel = participants[1].isHeel;
+      if (isW1Heel && isW2Heel) {
+        initialLogs.add(
+          CommentaryLog(
+            "The crowd has no one to cheer for here. Two villains in the ring, and the fans are split.",
+            "INFO",
+            "CYRUS",
+          ),
+        );
+      } else if (!isW1Heel && !isW2Heel) {
+        initialLogs.add(
+          CommentaryLog(
+            "Two fan favorites going at it! Pure sporting competition inside the squared circle.",
+            "INFO",
+            "VIC",
+          ),
+        );
+      } else {
+        initialLogs.add(
+          CommentaryLog(
+            "Classic good versus evil here, Vic! The crowd is absolutely eating this up!",
+            "INFO",
+            "CYRUS",
+          ),
+        );
+      }
     } else {
-      double avgMic = participants.fold(0, (sum, w) => sum + w.micSkill) / participants.length;
-      targetRating = (avgMic / 20.0); 
+      final PromoSegmentType promoType =
+          state.selectedType == MatchType.ambush &&
+                  state.selectedPromoType == PromoSegmentType.inRingCallOut
+              ? PromoSegmentType.backstageAmbush
+              : state.selectedPromoType;
+      rolledPromoOutcome = PromoOutcomesEngine.pickOutcome(promoType, _rng);
+
+      final double avgMic =
+          participants.fold<int>(0, (sum, w) => sum + w.micSkill) /
+              participants.length;
+      final double avgPop =
+          participants.fold<int>(0, (sum, w) => sum + w.pop) /
+              participants.length;
+      targetRating = ((avgMic * 0.65 + avgPop * 0.35) / 20.0) +
+          rolledPromoOutcome.ratingDelta;
+
+      initialLogs.add(
+        CommentaryLog(
+          "SEGMENT: ${PromoOutcomesEngine.segmentLabel(promoType)}",
+          "INFO",
+          "VIC",
+        ),
+      );
     }
 
-    targetRating = targetRating.clamp(0.5, 5.0);
+    final double minFloor = difficulty == "EASY" ? 1.5 : 0.5;
+    targetRating = targetRating.clamp(minFloor, 5.0);
 
-    if (targetRating >= 4.0) {
-       initialLogs.add(CommentaryLog("The atmosphere in the building is absolutely electric!", "INFO", "VIC"));
-    } else if (targetRating <= 1.5) {
-       initialLogs.add(CommentaryLog("The crowd seems a bit dead tonight. They need to work hard to win them over.", "INFO", "CYRUS"));
-    }
-
-    if (state.selectedNote == AgentNote.screwjob) {
-       initialLogs.add(CommentaryLog("I have a bad feeling about this one, Vic. Keep your eyes peeled.", "INFO", "CYRUS"));
+    if (targetRating >= 4.2) {
+      initialLogs.add(
+        CommentaryLog(
+          "The atmosphere in the building is absolutely electric!",
+          "INFO",
+          "VIC",
+        ),
+      );
+    } else if (targetRating <= 1.6) {
+      initialLogs.add(
+        CommentaryLog(
+          "The crowd seems restless tonight. They need to work hard to win them over.",
+          "INFO",
+          "CYRUS",
+        ),
+      );
     }
 
     state = state.copyWith(
-      isSimulating: true, 
-      isFinished: false, 
-      liveLogs: initialLogs, 
-      currentMatchRating: startRating, 
-      momentum: 0.5
+      isSimulating: true,
+      isFinished: false,
+      liveLogs: initialLogs,
+      currentMatchRating: startRating,
+      momentum: 0.5,
     );
 
-    try { ref.read(soundProvider).playSound("bell.mp3"); } catch(e) {}
+    try {
+      ref.read(soundProvider).playSound("bell.mp3");
+    } catch (_) {}
 
-    List<String> moves = ["Headlock", "Suplex", "DDT", "Chop", "Powerbomb", "Top Rope Move", "Submission Hold"];
-    List<String> hardcore = ["Hit with a Trash Can!", "Kendo Stick Shot!", "Thrown through a Table!", "Hit with a Chair!"];
-    List<String> cage = ["Thrown into the steel!", "Climbing the cage...", "Diving off the top!", "Smashed into the mesh!"];
-    List<String> promos = ["Grabs the mic...", "Insults the local sports team!", "Calls out the champion!", "Crowd is erupting!"];
-    List<String> ambushes = ["Attacks from behind!", "It's a chaotic brawl!", "Security is rushing out!", "Low blow!"];
+    const List<String> moves = [
+      "Headlock",
+      "Suplex",
+      "DDT",
+      "Knife-Edge Chop",
+      "Powerbomb",
+      "Top Rope Splash",
+      "Submission Hold",
+      "Enzuigiri",
+    ];
+    const List<String> hardcore = [
+      "Hit with a Trash Can!",
+      "Kendo Stick Shot!",
+      "Thrown through a Table!",
+      "Steel Chair Shot!",
+    ];
+    const List<String> cage = [
+      "Thrown into the steel!",
+      "Climbing the cage...",
+      "Diving off the top of the steel!",
+      "Smashed into the mesh!",
+    ];
+    const List<String> promos = [
+      "Grabs the mic...",
+      "Fires up the crowd!",
+      "Calls out the locker room!",
+      "Drops a scorching verbal jab!",
+    ];
+    const List<String> ambushes = [
+      "Attacks from behind!",
+      "It's a chaotic brawl!",
+      "Security is rushing out!",
+      "Smashes them into the barricade!",
+    ];
 
     List<String> currentPool = moves;
     if (state.selectedType == MatchType.hardcore) currentPool = hardcore;
@@ -222,117 +388,269 @@ class BookingNotifier extends StateNotifier<BookingState> {
     if (state.selectedType == MatchType.promo) currentPool = promos;
     if (state.selectedType == MatchType.ambush) currentPool = ambushes;
 
-    int duration = 8 + _rng.nextInt(6); 
+    final int duration = 7 + _rng.nextInt(5);
     int currentTick = 0;
-    
+    final int chaosTick =
+        rolledChaos != null ? (duration ~/ 2).clamp(2, duration - 1) : -1;
+
     double ratingIncrement = (targetRating - startRating) / duration;
     if (ratingIncrement < 0) ratingIncrement = 0;
 
-    _simTimer = Timer.periodic(const Duration(milliseconds: 1000), (timer) {
-      if (!mounted) { timer.cancel(); return; }
+    _simTimer = Timer.periodic(const Duration(milliseconds: 900), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       currentTick++;
-      
-      Wrestler actor = participants[_rng.nextInt(participants.length)];
-      String action = currentPool[_rng.nextInt(currentPool.length)];
-      
-      if (action.contains("Suplex") || action.contains("Powerbomb") || action.contains("Table") || action.contains("steel")) {
-         try { ref.read(soundProvider).playSound("slam.mp3"); } catch(e) {}
+
+      if (currentTick == chaosTick && rolledChaos != null) {
+        state = state.copyWith(
+          liveLogs: [
+            ...state.liveLogs,
+            CommentaryLog(
+              rolledChaos.commentaryLine,
+              "INFO",
+              rolledChaos.speaker,
+            ),
+          ],
+          momentum:
+              (state.momentum + (_rng.nextDouble() * 0.3 - 0.15)).clamp(0.0, 1.0),
+          currentMatchRating:
+              (state.currentMatchRating + ratingIncrement).clamp(0.0, 5.0),
+        );
+        return;
+      }
+
+      final Wrestler actor = participants[_rng.nextInt(participants.length)];
+      final String action = currentPool[_rng.nextInt(currentPool.length)];
+
+      if (action.contains("Suplex") ||
+          action.contains("Powerbomb") ||
+          action.contains("Table") ||
+          action.contains("steel")) {
+        try {
+          ref.read(soundProvider).playSound("slam.mp3");
+        } catch (_) {}
       }
 
       if (currentTick >= duration) {
         timer.cancel();
-        _finishMatch(participants, targetRating); 
+        _finishMatch(
+          participants,
+          targetRating,
+          outcome: rolledMatchOutcome,
+          chaos: rolledChaos,
+          promoOutcome: rolledPromoOutcome,
+        );
       } else {
         String logText = "${actor.name} performs: $action";
-        if (state.selectedType == MatchType.promo) logText = "${actor.name}: $action";
-        
-        String speaker = _rng.nextBool() ? "VIC" : "CYRUS";
+        if (isPromoSegment) {
+          logText = "${actor.name}: $action";
+        }
+
+        final String speaker = _rng.nextBool() ? "VIC" : "CYRUS";
 
         state = state.copyWith(
-          liveLogs: [...state.liveLogs, CommentaryLog(logText, "MOVE", speaker)],
-          momentum: (state.momentum + (_rng.nextDouble() * 0.2 - 0.1)).clamp(0.0, 1.0),
-          currentMatchRating: (state.currentMatchRating + ratingIncrement).clamp(0.0, 5.0)
+          liveLogs: [
+            ...state.liveLogs,
+            CommentaryLog(logText, "MOVE", speaker),
+          ],
+          momentum:
+              (state.momentum + (_rng.nextDouble() * 0.2 - 0.1)).clamp(0.0, 1.0),
+          currentMatchRating:
+              (state.currentMatchRating + ratingIncrement).clamp(0.0, 5.0),
         );
       }
     });
   }
 
-  void _finishMatch(List<Wrestler> participants, double finalEngineScore) {
-    Wrestler winner = state.selectedWinner ?? participants[_rng.nextInt(participants.length)];
-    
+  void _finishMatch(
+    List<Wrestler> participants,
+    double finalEngineScore, {
+    MatchOutcome? outcome,
+    ChaosRollEvent? chaos,
+    PromoOutcome? promoOutcome,
+  }) {
+    final bool isPromoSegment = state.selectedType == MatchType.promo ||
+        state.selectedType == MatchType.ambush;
+
+    Wrestler winner =
+        state.selectedWinner ?? participants[_rng.nextInt(participants.length)];
+    Wrestler? loserObj;
     String designatedLoser = "Unknown";
-    
+    final List<CommentaryLog> finishLogs = [];
+
     if (participants.length == 2) {
-      Wrestler loserObj = participants.firstWhere((p) => p.name != winner.name, orElse: () => participants[0]);
-      
-      if (loserObj.hasCreativeControl && state.selectedWinner != null) {
-        winner = loserObj; 
-        designatedLoser = participants.firstWhere((p) => p.name != winner.name).name;
-        state = state.copyWith(
-          liveLogs: [...state.liveLogs, CommentaryLog("WAIT! ${loserObj.name} is refusing to follow the script! They just hijacked the match!", "INFO", "VIC")]
+      loserObj = participants.firstWhere(
+        (p) => p.name != winner.name,
+        orElse: () => participants[0],
+      );
+
+      // Creative Control check (only for wrestling matches)
+      if (!isPromoSegment &&
+          loserObj.hasCreativeControl &&
+          state.selectedWinner != null) {
+        winner = loserObj;
+        loserObj = participants.firstWhere((p) => p.name != winner.name);
+        designatedLoser = loserObj.name;
+        finishLogs.add(
+          CommentaryLog(
+            "WAIT! ${winner.name} invoked Creative Control and hijacked the finish!",
+            "INFO",
+            "VIC",
+          ),
         );
+      } else if (!isPromoSegment && (outcome?.flipsWinner ?? false)) {
+        // Upset / Reversal outcome swaps the booked winner!
+        final Wrestler prevWinner = winner;
+        winner = loserObj;
+        loserObj = prevWinner;
+        designatedLoser = loserObj.name;
       } else {
-        designatedLoser = loserObj.name; 
+        designatedLoser = loserObj.name;
       }
     } else if (participants.length == 1) {
-      designatedLoser = "Local Jobber";
+      designatedLoser = isPromoSegment ? "The Locker Room" : "Local Jobber";
     }
 
-    String finishText = "🔔 Winner: ${winner.name}!";
-    
-    // 🚨 UPDATED: Dynamically announce EXACTLY which belt was won!
-    if (state.selectedTitle.isNotEmpty) {
-      finishText = "🏆 AND NEW ${state.selectedTitle.toUpperCase()} CHAMPION: ${winner.name}!";
-    }
+    String finishText;
+    String finishLabel;
+    String winnerNameToSave = winner.name;
 
-    if (state.selectedNote == AgentNote.screwjob) {
-       finishText = "WAIT! We have a Screwjob! Outside interference costs the match!";
-       state = state.copyWith(liveLogs: [...state.liveLogs, CommentaryLog("This is a travesty! The fans are throwing garbage into the ring!", "INFO", "VIC")]);
-       try { ref.read(soundProvider).playCrowd("BOO"); } catch(e) {} 
+    if (isPromoSegment && promoOutcome != null) {
+      final String targetName = loserObj?.name ?? "the entire locker room";
+      finishLogs.add(
+        CommentaryLog(
+          promoOutcome.commentary(winner.name, targetName),
+          "INFO",
+          "VIC",
+        ),
+      );
+      finishText = "🎤 ${promoOutcome.title}: ${winner.name}";
+      finishLabel = promoOutcome.title;
+
+      ref.read(rosterProvider.notifier).applySegmentEffects(
+            primary: winner,
+            secondary: loserObj,
+            primaryPopDelta: promoOutcome.speakerPopDelta,
+            secondaryPopDelta: promoOutcome.rivalPopDelta,
+            flipPrimaryAlignment: promoOutcome.flipsAlignment,
+            rivalryHeatDelta: promoOutcome.heatDelta,
+          );
+    } else if (outcome != null) {
+      final String finisherName = (winner.finisherName?.trim().isNotEmpty ?? false)
+          ? winner.finisherName!.trim()
+          : "Signature Finisher";
+      finishLogs.add(
+        CommentaryLog(
+          outcome.commentary(winner.name, designatedLoser, finisherName),
+          "INFO",
+          "VIC",
+        ),
+      );
+
+      if (outcome.isDraw) {
+        winnerNameToSave = "Draw";
+        finishText = "🔔 ${outcome.title.toUpperCase()}!";
+      } else if (state.selectedTitle.isNotEmpty) {
+        finishText =
+            "🏆 AND NEW ${state.selectedTitle.toUpperCase()} CHAMPION: ${winner.name}!";
+      } else {
+        finishText = "🔔 Winner (${outcome.finishLabel}): ${winner.name}!";
+      }
+      finishLabel = outcome.finishLabel;
+
+      ref.read(rosterProvider.notifier).applySegmentEffects(
+            primary: winner,
+            secondary: loserObj,
+            primaryPopDelta:
+                outcome.winnerPopDelta + (chaos?.winnerPopDelta ?? 0),
+            secondaryPopDelta:
+                outcome.loserPopDelta + (chaos?.loserPopDelta ?? 0),
+            extraStaminaDrain:
+                outcome.extraStaminaDrain + (chaos?.extraStaminaDrain ?? 0),
+            moraleDelta: chaos?.moraleDelta ?? 0,
+            injuryScareChance: chaos?.injuryScareChance ?? 0.0,
+            rivalryHeatDelta: outcome.rivalryHeatDelta + (chaos?.heatDelta ?? 0),
+          );
     } else {
-       try {
-         ref.read(soundProvider).playSound("bell.mp3"); 
-         Future.delayed(const Duration(milliseconds: 600), () {
-           if (winner.isHeel) {
-             ref.read(soundProvider).playCrowd("BOO");
-           } else {
-             ref.read(soundProvider).playCrowd("POP");
-           }
-         });
-       } catch(e) {}
+      finishText = state.selectedTitle.isNotEmpty
+          ? "🏆 AND NEW ${state.selectedTitle.toUpperCase()} CHAMPION: ${winner.name}!"
+          : "🔔 Winner: ${winner.name}!";
+      finishLabel = "Pinfall";
     }
-    
+
+    if (state.selectedNote == AgentNote.screwjob ||
+        state.selectedFinishStyle == FinishStyle.dustyCheap ||
+        state.selectedFinishStyle == FinishStyle.interference) {
+      try {
+        ref.read(soundProvider).playCrowd("BOO");
+      } catch (_) {}
+    } else {
+      try {
+        ref.read(soundProvider).playSound("bell.mp3");
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (winner.isHeel) {
+            ref.read(soundProvider).playCrowd("BOO");
+          } else {
+            ref.read(soundProvider).playCrowd("POP");
+          }
+        });
+      } catch (_) {}
+    }
+
     final match = Match()
       ..id = 100000
-      ..winnerName = winner.name
-      ..loserName = designatedLoser 
+      ..winnerName = winnerNameToSave
+      ..loserName = designatedLoser
+      ..finishType = finishLabel
       ..type = state.selectedType
-      ..agentNote = state.selectedNote 
-      ..rating = double.parse(finalEngineScore.toStringAsFixed(1)); 
-    
+      ..agentNote = state.selectedNote
+      ..rating = double.parse(finalEngineScore.toStringAsFixed(1))
+      ..chaosEventNote = chaos?.title
+      ..promoSubtype =
+          isPromoSegment ? PromoOutcomesEngine.segmentLabel(state.selectedPromoType) : null;
+
     match.wrestlers.addAll(participants);
 
     if (participants.length >= 2) {
-      if (state.selectedNote == AgentNote.screwjob) {
-         ref.read(rosterProvider.notifier).addMatchInteraction(participants[0].name, participants[1].name); 
-         ref.read(rosterProvider.notifier).addMatchInteraction(participants[0].name, participants[1].name); 
+      if (state.selectedNote == AgentNote.screwjob ||
+          state.selectedFinishStyle == FinishStyle.interference) {
+        ref
+            .read(rosterProvider.notifier)
+            .addMatchInteraction(participants[0].name, participants[1].name);
+        ref
+            .read(rosterProvider.notifier)
+            .addMatchInteraction(participants[0].name, participants[1].name);
       } else {
-         ref.read(rosterProvider.notifier).addMatchInteraction(participants[0].name, participants[1].name);
+        ref
+            .read(rosterProvider.notifier)
+            .addMatchInteraction(participants[0].name, participants[1].name);
       }
     }
 
     ref.read(gameProvider.notifier).addMatchToCard(match);
-    
+
     state = state.copyWith(
-      isSimulating: true, 
+      isSimulating: true,
       isFinished: true,
-      currentMatchRating: finalEngineScore, 
-      liveLogs: [...state.liveLogs, CommentaryLog(finishText, "FINISH", "RING")],
+      currentMatchRating: finalEngineScore,
+      liveLogs: [
+        ...state.liveLogs,
+        ...finishLogs,
+        CommentaryLog(finishText, "FINISH", "RING"),
+      ],
     );
   }
 
   @override
-  void dispose() { _simTimer?.cancel(); super.dispose(); }
+  void dispose() {
+    _simTimer?.cancel();
+    super.dispose();
+  }
 }
 
-final bookingProvider = StateNotifierProvider.autoDispose<BookingNotifier, BookingState>((ref) => BookingNotifier(ref));
+final bookingProvider =
+    StateNotifierProvider.autoDispose<BookingNotifier, BookingState>(
+  (ref) => BookingNotifier(ref),
+);

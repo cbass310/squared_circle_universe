@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../modes/network/global_network_auth_screen.dart';
 
 class PromoterAuthGateScreen extends StatelessWidget {
