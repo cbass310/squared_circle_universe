@@ -16,6 +16,13 @@ class NewsItem {
   // If true, the "Advance Week" button is locked until this is read/resolved!
   late bool actionRequired; 
   
-  // "EMAIL" for inbox, "DIRT_SHEET" for rumors
+  // "EMAIL" for inbox, "DIRT_SHEET" for rumors, "SOCIAL" for fan feed
   late String type; 
+
+  // --- v1.1 NULLABLE RPG EMAIL ENGINE FIELDS (Backward-Compatible) ---
+  String? eventType;
+  String? targetWrestlerName;
+  String? resolvedAction;
+  int? proposedCashAmount;
+  String? curveballId;
 }

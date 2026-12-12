@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../logic/sound_manager.dart';
 
@@ -56,7 +57,7 @@ class _VenueScreenState extends ConsumerState<VenueScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 800;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           return Scaffold(
@@ -257,37 +258,48 @@ class _VenueScreenState extends ConsumerState<VenueScreen> {
               ),
             ),
           ),
-          Positioned(
-            bottom: 0, left: 0, right: 0,
-            child: Padding(
-              padding: const EdgeInsets.all(40.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white24)), child: Text("TIER $_selectedVenueLevel", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
-                      const SizedBox(width: 12),
-                      if (isCurrent) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.greenAccent.withOpacity(0.2), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.greenAccent)), child: const Text("CURRENT HQ", style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12))),
-                    ],
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(32.0),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: (box.maxHeight - 64).clamp(0, double.infinity)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Row(
+                          children: [
+                            Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white24)), child: Text("TIER $_selectedVenueLevel", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
+                            const SizedBox(width: 12),
+                            if (isCurrent) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.greenAccent.withOpacity(0.2), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.greenAccent)), child: const Text("CURRENT HQ", style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12))),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(name.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900, letterSpacing: 1.5, height: 1.1)),
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 12,
+                          children: [
+                            _buildStatBadge(Icons.groups_rounded, "CAPACITY", cap, Colors.amber),
+                            _buildStatBadge(Icons.receipt_long_rounded, "WEEKLY RENT", "\$${rent.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", Colors.redAccent),
+                          ],
+                        ),
+                        const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider(color: Colors.white24, thickness: 1)),
+                        Text(desc, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.5, fontStyle: FontStyle.italic)),
+                        const SizedBox(height: 28),
+                        _buildActionButton(isNext, isLocked, isCurrent, cost, requiredFans, gameState, notifier),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(name.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 1.5, height: 1.1)),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      _buildStatBadge(Icons.groups_rounded, "CAPACITY", cap, Colors.amber),
-                      const SizedBox(width: 20),
-                      _buildStatBadge(Icons.receipt_long_rounded, "WEEKLY RENT", "\$${rent.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", Colors.redAccent),
-                    ],
-                  ),
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Divider(color: Colors.white24, thickness: 1)),
-                  Text(desc, style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.5, fontStyle: FontStyle.italic)),
-                  const SizedBox(height: 40),
-                  _buildActionButton(isNext, isLocked, isCurrent, cost, requiredFans, gameState, notifier),
-                ],
-              ),
+                );
+              },
             ),
           )
         ],

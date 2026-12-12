@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:isar/isar.dart';
 import 'package:intl/intl.dart';
+import '../../../../data/isar_service.dart';
 import '../../../../data/models/milestone.dart';
 
 class TrophyRoomScreen extends StatefulWidget {
@@ -13,6 +14,7 @@ class TrophyRoomScreen extends StatefulWidget {
 class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
   List<Milestone> _milestones = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -21,12 +23,42 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
   }
 
   Future<void> _loadMilestones() async {
-    final isar = Isar.getInstance();
-    if (isar != null) {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final isar = Isar.getInstance() ??
+          await IsarService.open(rethrowOnError: true).timeout(const Duration(seconds: 15));
+
+      if (isar == null) {
+        if (mounted) {
+          setState(() {
+            _milestones = [];
+            _errorMessage = IsarService.lastError ??
+                "Local database is unavailable on this platform.";
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
       final milestones = await isar.milestones.where().findAll();
       if (mounted) {
         setState(() {
           _milestones = milestones;
+          _errorMessage = null;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _milestones = [];
+          _errorMessage = e.toString().replaceAll("Exception: ", "");
           _isLoading = false;
         });
       }
@@ -118,6 +150,46 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
       ),
       body: _isLoading 
         ? const Center(child: CircularProgressIndicator(color: Colors.amber))
+        : _errorMessage != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A1A1A),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.redAccent.withOpacity(0.6), width: 1.5),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+                        const SizedBox(height: 12),
+                        const Text(
+                          "UNABLE TO LOAD MILESTONES",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.2),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _errorMessage!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text("RETRY", style: TextStyle(fontWeight: FontWeight.w900)),
+                          onPressed: _loadMilestones,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
         : Column(
             children: [
               // HEADER PROGRESS BAR

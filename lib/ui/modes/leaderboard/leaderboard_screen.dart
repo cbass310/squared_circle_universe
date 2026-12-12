@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // --- IMPORT FOR THE WATERMARK ---
@@ -59,7 +59,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (index == 1) return const Color(0xFFC0C0C0); // 2nd Place Silver
     if (index == 2) return const Color(0xFFCD7F32); // 3rd Place Bronze
     // Tycoon gets Amber fallback, Pick 'Em gets Purple fallback
-    return isTycoon ? Colors.amber.withOpacity(0.5) : Colors.purpleAccent; 
+    return isTycoon ? Colors.amber.withValues(alpha: 0.5) : Colors.purpleAccent; 
   }
 
   @override
@@ -102,7 +102,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Colors.black.withOpacity(0.4), Colors.black],
+                              colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                               stops: const [0.5, 1.0],
                             ),
                           ),
@@ -241,10 +241,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: isTopThree ? rankColor.withOpacity(0.1) : const Color(0xFF1A1A1A),
+            color: isTopThree ? rankColor.withValues(alpha: 0.1) : const Color(0xFF1A1A1A),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: isTopThree ? rankColor : Colors.white10, width: isTopThree ? 2 : 1),
-            boxShadow: isTopThree ? [BoxShadow(color: rankColor.withOpacity(0.2), blurRadius: 10)] : [],
+            boxShadow: isTopThree ? [BoxShadow(color: rankColor.withValues(alpha: 0.2), blurRadius: 10)] : [],
           ),
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -307,7 +307,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           const SizedBox(height: 20),
           Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
           const SizedBox(height: 8),
-          Text(sub, textAlign: TextAlign.center, style: TextStyle(color: themeColor.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+          Text(sub, textAlign: TextAlign.center, style: TextStyle(color: themeColor.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
         ],
       ),
     );
@@ -332,7 +332,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),

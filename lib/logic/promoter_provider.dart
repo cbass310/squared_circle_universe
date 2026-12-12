@@ -1,7 +1,9 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
-import 'package:path_provider/path_provider.dart';
+import '../data/isar_service.dart';
+import '../data/services/roster_name_pools.dart';
 import '../data/models/wrestler.dart';
 import '../data/models/match.dart'; 
 import '../data/models/show_history.dart';
@@ -12,6 +14,8 @@ import '../data/models/show_card.dart';
 import '../data/models/tv_network_deal.dart'; 
 import '../data/models/sponsorship_deal.dart'; 
 import '../data/models/financial_record.dart';
+import '../data/models/milestone.dart';
+import '../data/models/yearly_archive.dart';
 import 'game_state_provider.dart'; 
 import 'rival_provider.dart';      
 
@@ -82,6 +86,7 @@ class RandomEvent {
 class RosterState {
   final List<Wrestler> roster;
   final List<Wrestler> injuredReserve; 
+  final List<Wrestler> academyProspects;
   final List<Wrestler> freeAgents;
   final List<Wrestler> unscoutedProspects; 
   final List<UIRivalry> activeRivalries; 
@@ -93,6 +98,7 @@ class RosterState {
   RosterState({
     this.roster = const [], 
     this.injuredReserve = const [],
+    this.academyProspects = const [],
     this.freeAgents = const [], 
     this.unscoutedProspects = const [],
     this.activeRivalries = const [],
@@ -105,6 +111,7 @@ class RosterState {
   RosterState copyWith({
     List<Wrestler>? roster, 
     List<Wrestler>? injuredReserve,
+    List<Wrestler>? academyProspects,
     List<Wrestler>? freeAgents, 
     List<Wrestler>? unscoutedProspects,
     List<UIRivalry>? activeRivalries, 
@@ -116,6 +123,7 @@ class RosterState {
     return RosterState(
       roster: roster ?? this.roster,
       injuredReserve: injuredReserve ?? this.injuredReserve,
+      academyProspects: academyProspects ?? this.academyProspects,
       freeAgents: freeAgents ?? this.freeAgents,
       unscoutedProspects: unscoutedProspects ?? this.unscoutedProspects,
       activeRivalries: activeRivalries ?? this.activeRivalries,
@@ -137,24 +145,72 @@ class RosterNotifier extends StateNotifier<RosterState> {
   }
 
   Future<void> _init() async {
-    final dir = await getApplicationDocumentsDirectory();
-
-    if (Isar.instanceNames.isEmpty) {
-      _isar = await Isar.open(
-        [WrestlerSchema, MatchSchema, ShowHistorySchema, GameSaveSchema, RivalrySchema, NewsItemSchema, ShowCardSchema, TvNetworkDealSchema, SponsorshipDealSchema, FinancialRecordSchema], 
-        directory: dir.path
-      );
-    } else {
-      _isar = Isar.getInstance();
+    if (kIsWeb) {
+      _seedInMemoryRoster();
+      return;
     }
 
-    final count = await _isar!.wrestlers.count();
-    if (count < 12) { 
-      await factoryReset(); 
-    } else {
-      await loadRoster();
-      _initTitles(); 
+    try {
+      _isar = await IsarService.open(rethrowOnError: true);
+      if (_isar == null) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
+
+      final count = await _isar!.wrestlers.count();
+      if (count < 24) { 
+        await factoryReset(); 
+      } else {
+        await loadRoster();
+        _initTitles(); 
+      }
+    } catch (e) {
+      debugPrint('RosterNotifier._init failed: $e');
+      state = state.copyWith(isLoading: false);
     }
+  }
+
+  void _seedInMemoryRoster() {
+    final bosses = _generateBossCharacters();
+    final generatedPool = _generateRandomRoster(90);
+    generatedPool.sort((a, b) => b.pop.compareTo(a.pop));
+
+    for (int i = 0; i < 24; i++) {
+      generatedPool[i * 2].companyId = 0;
+      generatedPool[i * 2].cardPosition = i < 6 ? "Main Eventer" : i < 16 ? "Mid-Carder" : "Opener";
+      if (i == 0) generatedPool[i * 2].isChampion = true;
+      if (i == 4) generatedPool[i * 2].isTVChampion = true;
+
+      generatedPool[(i * 2) + 1].companyId = 1;
+      generatedPool[(i * 2) + 1].cardPosition = i < 6 ? "Main Eventer" : i < 16 ? "Mid-Carder" : "Opener";
+    }
+
+    final prospectPool = _generateRandomRoster(20, isRookie: true);
+    // Seed 2 starter prospects directly into the SCW Academy
+    for (int i = 0; i < 2 && i < prospectPool.length; i++) {
+      prospectPool[i].companyId = 0;
+      prospectPool[i].isInAcademy = true;
+      prospectPool[i].isScouted = true;
+      prospectPool[i].salary = 200;
+      prospectPool[i].pop = (54 + _rng.nextInt(12)).clamp(50, 68);
+      prospectPool[i].ringSkill = (58 + _rng.nextInt(12)).clamp(52, 70);
+      prospectPool[i].micSkill = (50 + _rng.nextInt(14)).clamp(45, 66);
+      prospectPool[i].popPotential = (82 + _rng.nextInt(13)).clamp(80, 96);
+      prospectPool[i].potentialSkill = prospectPool[i].popPotential;
+    }
+    final all = [...bosses, ...generatedPool];
+
+    state = state.copyWith(
+      roster: all.where((w) => w.companyId == 0 && !(w.isInAcademy ?? false) && !(w.isRetired ?? false)).toList(),
+      injuredReserve: const [],
+      academyProspects: prospectPool.where((w) => w.companyId == 0 && (w.isInAcademy ?? false)).toList(),
+      freeAgents: all.where((w) => w.companyId == -1 && !(w.isRetired ?? false)).toList(),
+      unscoutedProspects: prospectPool.where((w) => w.companyId == -1).toList(),
+      activeRivalries: const [],
+      titleHistory: const [],
+      isLoading: false,
+    );
+    _initTitles();
   }
 
   // 🚨 THE NEW DYNAMIC ECONOMY CALCULATOR 🚨
@@ -165,11 +221,11 @@ class RosterNotifier extends StateNotifier<RosterState> {
     if (pop >= 85) baseValue = pop * 60.0;
     if (pop >= 95) baseValue = pop * 100.0;
 
-    // 2. The Venue Tax: Richer companies pay more
-    double venueMultiplier = 1.0;
-    if (venueLevel == 2) venueMultiplier = 2.0;
-    if (venueLevel == 3) venueMultiplier = 5.0;
-    if (venueLevel == 4) venueMultiplier = 12.0;
+    // 2. The Venue Tax: Indie Tier 1 stays affordable for 24-wrestler rosters; scales up with larger venues
+    double venueMultiplier = 0.45;
+    if (venueLevel == 2) venueMultiplier = 1.2;
+    if (venueLevel == 3) venueMultiplier = 3.5;
+    if (venueLevel == 4) venueMultiplier = 9.0;
 
     // 3. The Greed Factor (0.7x to 1.7x)
     double greedMultiplier = 0.7 + (greed / 100.0);
@@ -200,16 +256,37 @@ class RosterNotifier extends StateNotifier<RosterState> {
       final gameState = ref.read(gameProvider);
       int absoluteWeek = (gameState.year * 48) + gameState.week;
       
-      final rosterList = allWrestlers.where((w) => w.companyId == 0 && w.isOnIR != true).toList();
-      final irList = allWrestlers.where((w) => w.companyId == 0 && w.isOnIR == true).toList();
+      final rosterList = allWrestlers
+          .where((w) =>
+              w.companyId == 0 &&
+              w.isOnIR != true &&
+              !(w.isInAcademy ?? false) &&
+              !(w.isRetired ?? false))
+          .toList();
+      final irList = allWrestlers
+          .where((w) =>
+              w.companyId == 0 &&
+              w.isOnIR == true &&
+              !(w.isInAcademy ?? false) &&
+              !(w.isRetired ?? false))
+          .toList();
+      final academyList = allWrestlers
+          .where((w) =>
+              w.companyId == 0 &&
+              (w.isInAcademy ?? false) &&
+              !(w.isRetired ?? false))
+          .toList();
       
       final freeAgentList = allWrestlers.where((w) => 
         w.companyId == -1 && 
         w.isRookie != true && 
+        !(w.isRetired ?? false) &&
         absoluteWeek >= w.cooldownUntilWeek
       ).toList();
       
-      final prospectList = allWrestlers.where((w) => w.companyId == -1 && w.isRookie == true).toList();
+      final prospectList = allWrestlers
+          .where((w) => w.companyId == -1 && w.isRookie == true && !(w.isRetired ?? false))
+          .toList();
       
       List<UIRivalry> mappedRivalries = [];
       
@@ -247,6 +324,7 @@ class RosterNotifier extends StateNotifier<RosterState> {
       state = state.copyWith(
         roster: rosterList, 
         injuredReserve: irList,
+        academyProspects: academyList,
         freeAgents: freeAgentList, 
         unscoutedProspects: prospectList,
         activeRivalries: mappedRivalries, 
@@ -314,7 +392,7 @@ class RosterNotifier extends StateNotifier<RosterState> {
 
   Future<void> removeFromIR(Wrestler w) async {
     if (_isar == null) return;
-    if (state.roster.length >= 12) return; 
+    if (state.roster.length >= 24) return; 
 
     await _isar!.writeTxn(() async {
       w.isOnIR = false;
@@ -349,12 +427,29 @@ class RosterNotifier extends StateNotifier<RosterState> {
       final allWrestlers = await _isar!.wrestlers.where().findAll();
       
       for (var m in completedCard) {
+        final bool isDraw = m.winnerName == "Draw" || m.winnerName.isEmpty;
         for (String wName in [m.winnerName, m.loserName]) {
-          if (wName.isEmpty || wName == "Draw") continue;
+          if (wName.isEmpty || wName == "Draw" || wName == "Unknown") continue;
 
           try {
             final w = allWrestlers.firstWhere((w) => w.name == wName);
             w.matchesWorked += 1;
+            final int mileageAdded = (m.type == MatchType.hardcore || m.type == MatchType.cage || m.type == MatchType.ladder) ? 3 : 2;
+            w.careerMileage = (w.careerMileage ?? 0) + mileageAdded;
+
+            if (!isDraw) {
+              if (w.name == m.winnerName) {
+                w.winStreak = (w.winStreak ?? 0) + 1;
+                w.lossStreak = 0;
+                // AgentNote.putOver grants immediate +1 Pop boost (up to potential)
+                if (m.agentNote == AgentNote.putOver && w.pop < w.popPotential) {
+                  w.pop = (w.pop + 1).clamp(0, w.popPotential);
+                }
+              } else if (w.name == m.loserName) {
+                w.lossStreak = (w.lossStreak ?? 0) + 1;
+                w.winStreak = 0;
+              }
+            }
 
             // Every 5 matches, they grow +1 POP (Up to their potential cap)
             if (w.matchesWorked % 5 == 0 && w.pop < w.popPotential) {
@@ -437,6 +532,54 @@ class RosterNotifier extends StateNotifier<RosterState> {
     await loadRoster();
   }
 
+  /// Creative Hub: Manually start a rivalry between two active roster stars.
+  Future<void> startManualRivalry(String w1, String w2) async {
+    _isar ??= await IsarService.open();
+    if (_isar == null || w1 == w2) return;
+    await addMatchInteraction(w1, w2);
+  }
+
+  /// Creative Hub: Escalate an active rivalry with a promo angle ($500 via Master Ledger).
+  Future<void> escalateRivalry(int rivalryId, {int cost = 500}) async {
+    _isar ??= await IsarService.open();
+    if (_isar == null) return;
+    final gameState = ref.read(gameProvider);
+    if (gameState.cash < cost) {
+      throw Exception("Insufficient funds! Promo angle costs \$$cost.");
+    }
+    final r = await _isar!.rivalrys.get(rivalryId);
+    if (r == null) return;
+
+    final ok = ref.read(gameProvider.notifier).recordTransaction(
+      delta: -cost,
+      category: LedgerCategory.rpgEvent,
+      note: "Rivalry Escalation: ${r.wrestler1Name} vs ${r.wrestler2Name}",
+    );
+    if (!ok) throw Exception("Insufficient funds!");
+
+    await _isar!.writeTxn(() async {
+      r.heat = (r.heat + 15).clamp(0, 100);
+      r.status = RivalryStatus.active;
+      await _isar!.rivalrys.put(r);
+    });
+    if (r.heat >= 60) await ref.read(gameProvider.notifier).unlockMilestone("red_hot");
+    if (r.heat >= 90) await ref.read(gameProvider.notifier).unlockMilestone("legendary_grudge");
+    await loadRoster();
+  }
+
+  /// Creative Hub: Conclude an active rivalry cleanly.
+  Future<void> concludeRivalry(int rivalryId) async {
+    _isar ??= await IsarService.open();
+    if (_isar == null) return;
+    final r = await _isar!.rivalrys.get(rivalryId);
+    if (r == null) return;
+    await _isar!.writeTxn(() async {
+      r.status = RivalryStatus.concluded;
+      await _isar!.rivalrys.put(r);
+    });
+    await loadRoster();
+  }
+
   Future<void> decayRivalries() async {
     if (_isar == null) return;
     
@@ -478,7 +621,7 @@ class RosterNotifier extends StateNotifier<RosterState> {
       List<Wrestler> toUpdate = [];
 
       for (var w in allWrestlers) {
-        if (w.companyId != -1) {
+        if (w.companyId != -1 && !(w.isInAcademy ?? false) && !(w.isRetired ?? false)) {
           w.contractWeeks -= 1;
 
           // Contract Expired!
@@ -539,10 +682,10 @@ class RosterNotifier extends StateNotifier<RosterState> {
     await loadRoster();
   }
 
-  Future<void> hireWrestler(Wrestler wrestler) async {
+  Future<void> hireWrestler(Wrestler wrestler, {bool preserveNegotiatedTerms = false}) async {
     if (_isar == null) return;
-    if (state.roster.length >= 12) {
-      throw Exception("Roster Full! Place an injured star on the IR or release someone first.");
+    if (state.roster.length >= 24) {
+      throw Exception("Roster Full (24/24)! Place an injured star on the IR or release someone first.");
     }
 
     final gameState = ref.read(gameProvider);
@@ -550,11 +693,11 @@ class RosterNotifier extends StateNotifier<RosterState> {
     await _isar!.writeTxn(() async { 
       wrestler.companyId = 0; 
       wrestler.contractedPop = wrestler.pop;
-      wrestler.contractWeeks = 12 + _rng.nextInt(12);
-      
-      // 🚨 THE FIX: When you hire them, their salary adjusts to YOUR promotion's wealth/venue!
-      wrestler.salary = calculateDynamicSalary(wrestler.pop, wrestler.greed, gameState.venueLevel, gameState.cash);
-      
+      if (!preserveNegotiatedTerms) {
+        wrestler.contractWeeks = 12 + _rng.nextInt(12);
+        // When signed directly without custom negotiation, adjust salary to promotion's wealth/venue
+        wrestler.salary = calculateDynamicSalary(wrestler.pop, wrestler.greed, gameState.venueLevel, gameState.cash);
+      }
       wrestler.isHoldingOut = false; 
       wrestler.isRookie = false; 
       wrestler.isScouted = true;
@@ -599,21 +742,33 @@ class RosterNotifier extends StateNotifier<RosterState> {
     List<Wrestler> databaseInjection = [];
 
     databaseInjection.addAll(_generateBossCharacters());
-    List<Wrestler> generatedPool = _generateRandomRoster(60);
+    List<Wrestler> generatedPool = _generateRandomRoster(90);
     generatedPool.sort((a, b) => b.pop.compareTo(a.pop));
 
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 24; i++) {
       generatedPool[i * 2].companyId = 0;
-      generatedPool[i * 2].cardPosition = i < 3 ? "Main Eventer" : i < 8 ? "Mid-Carder" : "Opener"; 
+      generatedPool[i * 2].cardPosition = i < 6 ? "Main Eventer" : i < 16 ? "Mid-Carder" : "Opener"; 
       
       if (i == 0) generatedPool[i * 2].isChampion = true; 
-      if (i == 3) generatedPool[i * 2].isTVChampion = true; 
+      if (i == 4) generatedPool[i * 2].isTVChampion = true; 
       
       generatedPool[(i * 2) + 1].companyId = 1;
-      generatedPool[(i * 2) + 1].cardPosition = i < 3 ? "Main Eventer" : i < 8 ? "Mid-Carder" : "Opener";
+      generatedPool[(i * 2) + 1].cardPosition = i < 6 ? "Main Eventer" : i < 16 ? "Mid-Carder" : "Opener";
     }
 
     List<Wrestler> prospectPool = _generateRandomRoster(20, isRookie: true);
+    // Enroll 2 starter prospects directly into the SCW Academy so the facility is active Day 1
+    for (int i = 0; i < 2 && i < prospectPool.length; i++) {
+      prospectPool[i].companyId = 0;
+      prospectPool[i].isInAcademy = true;
+      prospectPool[i].isScouted = true;
+      prospectPool[i].salary = 200;
+      prospectPool[i].pop = (54 + _rng.nextInt(12)).clamp(50, 68);
+      prospectPool[i].ringSkill = (58 + _rng.nextInt(12)).clamp(52, 70);
+      prospectPool[i].micSkill = (50 + _rng.nextInt(14)).clamp(45, 66);
+      prospectPool[i].popPotential = (82 + _rng.nextInt(13)).clamp(80, 96);
+      prospectPool[i].potentialSkill = prospectPool[i].popPotential;
+    }
 
     databaseInjection.addAll(generatedPool);
     databaseInjection.addAll(prospectPool);
@@ -660,13 +815,76 @@ class RosterNotifier extends StateNotifier<RosterState> {
       ..isTVChampion = false
       ..isHoldingOut = false
       ..imagePath = imagePath
-      ..cardPosition = "Main Eventer";
+      ..cardPosition = "Main Eventer"
+      ..age = 34 + _rng.nextInt(6)
+      ..careerMileage = 42 + _rng.nextInt(25);
+  }
+
+  String _avatarForStyle(WrestlingStyle style) {
+    switch (style) {
+      case WrestlingStyle.brawler: return "assets/images/avatar_brawler.png";
+      case WrestlingStyle.technician: return "assets/images/avatar_technician.png";
+      case WrestlingStyle.highFlyer: return "assets/images/avatar_highflyer.png";
+      case WrestlingStyle.powerhouse: return "assets/images/avatar_powerhouse.png";
+      case WrestlingStyle.giant: return "assets/images/avatar_giant.png";
+      case WrestlingStyle.luchador: return "assets/images/avatar_luchador.png";
+      case WrestlingStyle.entertainer: return "assets/images/avatar_entertainer.png";
+      case WrestlingStyle.hardcore: return "assets/images/avatar_hardcore.png";
+      case WrestlingStyle.strongStyle: return "assets/images/avatar_brawler.png";
+      case WrestlingStyle.submissionSpecialist: return "assets/images/avatar_technician.png";
+    }
+  }
+
+  String _finisherForStyle(WrestlingStyle style) {
+    const map = <WrestlingStyle, List<String>>{
+      WrestlingStyle.brawler: ["Concrete Lariat", "Street Sweeper", "Lights Out Elbow", "Back Alley Buster"],
+      WrestlingStyle.technician: ["Noir Crossface", "Scorpion Clutch", "Bridging German Suplex", "Iron Armbar"],
+      WrestlingStyle.highFlyer: ["Skyline 450", "Shooting Star Drop", "Phoenix Spiral", "Midnight Moonsault"],
+      WrestlingStyle.powerhouse: ["Jackhammer Bomb", "Spine Shatterer", "Titan Press", "Powerhouse Driver"],
+      WrestlingStyle.giant: ["Colossus Chokeslam", "Earthquake Splash", "Tower of Doom", "World Ender"],
+      WrestlingStyle.luchador: ["La Mística", "Tornado Hurricanrana", "El Fuego Splash", "Estrella Driver"],
+      WrestlingStyle.entertainer: ["Showstopper Cutter", "Spotlight DDT", "Velvet Curtain", "Box Office Slam"],
+      WrestlingStyle.hardcore: ["Barbed Wire Driver", "Table Breaker", "Death Valley Crash", "Chairshot Finale"],
+      WrestlingStyle.strongStyle: ["Rainmaker Lariat", "Kinshasa Knee", "Kamigoye Strike", "Hidden Blade Elbow"],
+      WrestlingStyle.submissionSpecialist: ["Guillotine Choke", "Calf Crusher", "Triangle Armbar", "Sleeper Hold"],
+    };
+    final list = map[style] ?? const ["Signature Finisher"];
+    return list[_rng.nextInt(list.length)];
+  }
+
+  /// Registers first, last, and full name tokens for strict deduplication.
+  void _registerExistingNames(
+    Iterable<String> names,
+    Set<String> usedFirsts,
+    Set<String> usedLasts,
+    Set<String> usedFulls,
+  ) {
+    for (final name in names) {
+      final cleaned = name.trim();
+      if (cleaned.isEmpty) continue;
+      usedFulls.add(cleaned.toLowerCase());
+      final parts = cleaned.split(RegExp(r'\s+'));
+      if (parts.isNotEmpty) usedFirsts.add(parts.first.toLowerCase());
+      if (parts.length > 1) usedLasts.add(parts.last.toLowerCase());
+    }
   }
 
   List<Wrestler> _generateRandomRoster(int count, {bool isRookie = false}) {
     List<Wrestler> pool = [];
-    List<String> firstNames = ["Rex", "Jimmy", "Johnny", "Tommy", "Big", "Sly", "Mad", "King", "El", "Kid", "Doc", "Shadow", "Ace", "Duke", "Jack", "Max", "Zack", "Blade", "Axel", "Steel"];
-    List<String> lastNames = ["Danger", "Flash", "Strong", "Storm", "Black", "Justice", "Ruckus", "Steele", "Havoc", "Viper", "Gato", "Cross", "Stone", "Wolf", "Hunter", "Rage", "Knight", "Blood"];
+    final Set<String> usedFirsts = {};
+    final Set<String> usedLasts = {};
+    final Set<String> usedFulls = {};
+    _registerExistingNames(
+      const [
+        "Kid Ariel", "Richard Sterling", "Major Tom Justice", "Jax Cassidy",
+        "Smiley Pete Carnage", "Malachi the Harbinger", "The Iron Saint",
+        "Velvet Rico", "Tank Abbott", "Chuck The Hammer",
+      ],
+      usedFirsts,
+      usedLasts,
+      usedFulls,
+    );
+    const regions = ["North America", "South America", "Asia", "Europe"];
     
     if (isRookie && count == 20) {
       List<String> archetypes = [
@@ -679,8 +897,15 @@ class RosterNotifier extends StateNotifier<RosterState> {
       archetypes.shuffle(_rng); 
 
       for (int i = 0; i < count; i++) {
-        String name = "${firstNames[_rng.nextInt(firstNames.length)]} ${lastNames[_rng.nextInt(lastNames.length)]}";
-        WrestlingStyle style = WrestlingStyle.values[_rng.nextInt(WrestlingStyle.values.length)];
+        final String region = regions[i % regions.length];
+        final identity = RosterNamePools.generateUniqueIdentity(
+          region: region,
+          usedFirstNames: usedFirsts,
+          usedLastNames: usedLasts,
+          usedFullNames: usedFulls,
+          rng: _rng,
+        );
+        final WrestlingStyle style = RosterNamePools.pickStyleForRegion(region, _rng);
         
         int basePop;
         int baseRing;
@@ -689,27 +914,32 @@ class RosterNotifier extends StateNotifier<RosterState> {
         if (archetypes[i] == "GENERATIONAL") {
           basePop = 60 + _rng.nextInt(15); 
           baseRing = 70 + _rng.nextInt(15); 
-          potential = 99; 
+          potential = 95 + _rng.nextInt(5); 
         } else if (archetypes[i] == "DECENT") {
           basePop = 35 + _rng.nextInt(15); 
           baseRing = 45 + _rng.nextInt(15); 
-          potential = 85 + _rng.nextInt(10); 
+          potential = 82 + _rng.nextInt(12); 
         } else {
           basePop = 15 + _rng.nextInt(15); 
           baseRing = 20 + _rng.nextInt(15); 
-          potential = 60 + _rng.nextInt(20); 
+          potential = 60 + _rng.nextInt(20);
         }
         
         int greedVal = 40 + _rng.nextInt(60);
 
         pool.add(
           Wrestler()
-            ..name = name
+            ..name = identity.fullName
+            ..nickname = identity.nickname
             ..style = style
+            ..region = region
+            ..imagePath = _avatarForStyle(style)
+            ..finisherName = _finisherForStyle(style)
             ..pop = basePop
             ..ringSkill = baseRing
             ..micSkill = (basePop * 0.8).toInt() + _rng.nextInt(15)
-            ..popPotential = potential 
+            ..popPotential = potential
+            ..potentialSkill = potential
             ..salary = calculateDynamicSalary(basePop, greedVal, 1, 50000)
             ..companyId = -1 
             ..isHeel = _rng.nextBool()
@@ -723,28 +953,47 @@ class RosterNotifier extends StateNotifier<RosterState> {
             ..isChampion = false
             ..isTVChampion = false
             ..isHoldingOut = false
-            ..cardPosition = "Opener" 
+            ..cardPosition = "Opener"
+            ..age = 19 + _rng.nextInt(5)
+            ..careerMileage = _rng.nextInt(6)
+            ..isInAcademy = false
+            ..academyReadyWeeks = 0
+            ..isInRehabSlot = false
+            ..isRetired = false
         );
       }
       return pool;
     }
 
     for (int i = 0; i < count; i++) {
-      String name = "${firstNames[_rng.nextInt(firstNames.length)]} ${lastNames[_rng.nextInt(lastNames.length)]}";
-      WrestlingStyle style = WrestlingStyle.values[_rng.nextInt(WrestlingStyle.values.length)];
+      final String region = regions[i % regions.length];
+      final identity = RosterNamePools.generateUniqueIdentity(
+        region: region,
+        usedFirstNames: usedFirsts,
+        usedLastNames: usedLasts,
+        usedFullNames: usedFulls,
+        rng: _rng,
+      );
+      final WrestlingStyle style = RosterNamePools.pickStyleForRegion(region, _rng);
       
       int basePop = 30 + _rng.nextInt(40); 
       int baseRing = 40 + _rng.nextInt(40); 
       int greedVal = 40 + _rng.nextInt(60);
+      int potential = (basePop + 10 + _rng.nextInt(30)).clamp(basePop, 99);
       
       pool.add(
         Wrestler()
-          ..name = name
+          ..name = identity.fullName
+          ..nickname = identity.nickname
           ..style = style
+          ..region = region
+          ..imagePath = _avatarForStyle(style)
+          ..finisherName = _finisherForStyle(style)
           ..pop = basePop
           ..ringSkill = baseRing
           ..micSkill = (basePop * 0.8).toInt() + _rng.nextInt(15)
-          ..popPotential = basePop + 10 + _rng.nextInt(30) 
+          ..popPotential = potential
+          ..potentialSkill = potential
           ..salary = calculateDynamicSalary(basePop, greedVal, 1, 50000)
           ..companyId = -1 
           ..isHeel = _rng.nextBool()
@@ -758,47 +1007,74 @@ class RosterNotifier extends StateNotifier<RosterState> {
           ..isChampion = false
           ..isTVChampion = false
           ..isHoldingOut = false
-          ..cardPosition = "Opener" 
+          ..cardPosition = "Opener"
+          ..age = 23 + _rng.nextInt(15)
+          ..careerMileage = 8 + _rng.nextInt(48)
+          ..isInAcademy = false
+          ..academyReadyWeeks = 0
+          ..isInRehabSlot = false
+          ..isRetired = false
       );
     }
     return pool;
   }
 
-  Future<void> factoryReset() async {
-    if (_isar == null) return;
+  Future<void> factoryReset({bool resetGameState = true}) async {
+    if (kIsWeb) {
+      if (resetGameState) {
+        try { await ref.read(gameProvider.notifier).resetGame(); } catch (_) {}
+      }
+      _seedInMemoryRoster();
+      return;
+    }
+
+    _isar ??= await IsarService.open(rethrowOnError: true);
+    if (_isar == null) {
+      state = state.copyWith(isLoading: false);
+      throw StateError(IsarService.lastError ?? 'Could not open local Isar database.');
+    }
     
-    await _isar!.writeTxn(() async {
-      await _isar!.wrestlers.clear();
-      await _isar!.matchs.clear();        
-      await _isar!.showHistorys.clear(); 
-      await _isar!.gameSaves.clear();    
-      
-      try { await _isar!.rivalrys.clear(); } catch(e) {} 
-      
-      await _isar!.newsItems.clear(); 
-      await _isar!.tvNetworkDeals.clear(); 
-      await _isar!.sponsorshipDeals.clear(); 
-      await _isar!.financialRecords.clear(); 
-    });
+    try {
+      await _isar!.writeTxn(() async {
+        await _isar!.wrestlers.clear();
+        await _isar!.matchs.clear();        
+        await _isar!.showHistorys.clear(); 
+        try { await _isar!.rivalrys.clear(); } catch(e) {} 
+        if (resetGameState) {
+          await _isar!.gameSaves.clear();    
+          await _isar!.newsItems.clear(); 
+          await _isar!.tvNetworkDeals.clear(); 
+          await _isar!.sponsorshipDeals.clear(); 
+          await _isar!.financialRecords.clear(); 
+        }
+      });
 
-    state = RosterState(
-        roster: [], 
-        injuredReserve: [],
-        freeAgents: [], 
-        unscoutedProspects: [],
-        activeRivalries: [], 
-        titleHistory: [], 
-        venueLevel: 1, 
-        bankAccount: 50000, 
-        isLoading: true
-    );
+      state = RosterState(
+          roster: [], 
+          injuredReserve: [],
+          academyProspects: [],
+          freeAgents: [], 
+          unscoutedProspects: [],
+          activeRivalries: [], 
+          titleHistory: [], 
+          venueLevel: 1, 
+          bankAccount: 50000, 
+          isLoading: true
+      );
 
-    try { await ref.read(gameProvider.notifier).resetGame(); } catch (e) {}
-    try { ref.refresh(rivalProvider); } catch (e) {}
+      if (resetGameState) {
+        await ref.read(gameProvider.notifier).resetGame();
+      }
+      try { ref.refresh(rivalProvider); } catch (e) {}
 
-    await _seedInitialRoster();
-    await loadRoster(); 
-    _initTitles(); 
+      await _seedInitialRoster();
+      await loadRoster(); 
+      _initTitles();
+    } finally {
+      if (state.isLoading) {
+        state = state.copyWith(isLoading: false);
+      }
+    }
   }
 
   Future<void> renameWrestler(Wrestler w, String newName) async {
@@ -824,55 +1100,455 @@ class RosterNotifier extends StateNotifier<RosterState> {
       );
   }
 
-  RandomEvent? checkForRandomEvent() { return null; }
+  Future<void> _adjustAllRosterMorale(int delta) async {
+    if (_isar == null) return;
+    await _isar!.writeTxn(() async {
+      final active = await _isar!.wrestlers.filter().companyIdEqualTo(0).findAll();
+      for (final w in active) {
+        w.morale = (w.morale + delta).clamp(0, 100);
+      }
+      await _isar!.wrestlers.putAll(active);
+    });
+    await loadRoster();
+  }
 
+  /// Generates a backstage promoter RPG scenario whose financial choices
+  /// route strictly through GameNotifier.recordTransaction (Master Ledger).
+  RandomEvent? checkForRandomEvent({bool force = false}) {
+    if (!force && _rng.nextDouble() > 0.35) return null;
+    final gameState = ref.read(gameProvider);
+    final int scale = gameState.venueLevel;
+
+    final List<RandomEvent> scenarios = [
+      RandomEvent(
+        title: "VIRAL BACKSTAGE CLIP",
+        description: "A heated backstage exchange from your locker room just went viral online! Local press wants an exclusive paid interview.",
+        optionA: "Sell Exclusive (+\$${2500 * scale}, +${150 * scale} Fans)",
+        optionB: "Keep It Kayfabe (+3 Rep, Locker Room +8 Morale)",
+        onOptionA: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: 2500 * scale,
+            category: LedgerCategory.rpgEvent,
+            note: "Viral Clip Licensing",
+          );
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(fanDelta: 150 * scale);
+        },
+        onOptionB: (wRef) {
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(repDelta: 3);
+          _adjustAllRosterMorale(8);
+        },
+      ),
+      RandomEvent(
+        title: "MERCH TRUCK OVERRUN",
+        description: "Fans are lining up around the block for limited-edition noir T-shirts. Your printer offers an emergency rush batch.",
+        optionA: "Rush Print (-\$${1500 * scale} -> +\$${4000 * scale} revenue)",
+        optionB: "Pass on Risk (+${100 * scale} Fans)",
+        onOptionA: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: -(1500 * scale),
+            category: LedgerCategory.rpgEvent,
+            note: "Merch Rush Print Cost",
+            allowNegative: true,
+          );
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: 4000 * scale,
+            category: LedgerCategory.rpgEvent,
+            note: "Limited Merch Surge",
+          );
+        },
+        onOptionB: (wRef) {
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(fanDelta: 100 * scale);
+        },
+      ),
+      RandomEvent(
+        title: "EQUIPMENT TRUCK BREAKDOWN",
+        description: "The lighting rig van broke down 40 miles from the arena! You can pay emergency tow & rental fees or run a stripped-down underground setup.",
+        optionA: "Pay Emergency Rental (-\$${2000 * scale}, +2 Rep)",
+        optionB: "Run Gritty Underground (-2 Rep, +${100 * scale} Cult Fans)",
+        onOptionA: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: -(2000 * scale),
+            category: LedgerCategory.rpgEvent,
+            note: "Emergency Rig Rental",
+            allowNegative: true,
+          );
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(repDelta: 2);
+        },
+        onOptionB: (wRef) {
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(fanDelta: 100 * scale, repDelta: -2);
+        },
+      ),
+      RandomEvent(
+        title: "CHARITY GALA INVITATION",
+        description: "City officials invited your top stars to headline a local charity banquet ahead of the next broadcast.",
+        optionA: "Sponsor Banquet (-\$${1500 * scale}, +4 Rep, +${250 * scale} Fans)",
+        optionB: "Send Autographed Gear (+1 Rep)",
+        onOptionA: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: -(1500 * scale),
+            category: LedgerCategory.rpgEvent,
+            note: "Charity Gala Sponsorship",
+            allowNegative: true,
+          );
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(fanDelta: 250 * scale, repDelta: 4);
+        },
+        onOptionB: (wRef) {
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(repDelta: 1);
+        },
+      ),
+      RandomEvent(
+        title: "LOCKER ROOM TENSION",
+        description: "Two veterans got into a loud argument in catering over who goes on last. The locker room is watching how you lead.",
+        optionA: "Cater Steak Dinner (-\$${1000 * scale}, +12 All Morale)",
+        optionB: "Fine Both Troublemakers (+\$${1500 * scale}, -8 All Morale)",
+        onOptionA: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: -(1000 * scale),
+            category: LedgerCategory.rpgEvent,
+            note: "Locker Room Catering",
+            allowNegative: true,
+          );
+          _adjustAllRosterMorale(12);
+        },
+        onOptionB: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: 1500 * scale,
+            category: LedgerCategory.rpgEvent,
+            note: "Locker Room Conduct Fines",
+          );
+          _adjustAllRosterMorale(-8);
+        },
+      ),
+      RandomEvent(
+        title: "LOCAL SPONSOR CROSS-PROMO",
+        description: "A regional energy brand wants a quick backstage vignette featuring your promotion's logo.",
+        optionA: "Film Spot (+\$${3000 * scale}, -1 Rep)",
+        optionB: "Decline Commercialization (+2 Rep, +5 Morale)",
+        onOptionA: (wRef) {
+          wRef.read(gameProvider.notifier).recordTransaction(
+            delta: 3000 * scale,
+            category: LedgerCategory.rpgEvent,
+            note: "Backstage Sponsor Vignette",
+          );
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(repDelta: -1);
+        },
+        onOptionB: (wRef) {
+          wRef.read(gameProvider.notifier).adjustFansAndReputation(repDelta: 2);
+          _adjustAllRosterMorale(5);
+        },
+      ),
+    ];
+
+    return scenarios[_rng.nextInt(scenarios.length)];
+  }
+
+  /// Region-authentic scouting (L1 North America -> L2 South America -> L3 Asia -> L4 Europe).
+  /// Checks funds & regional caps before deducting through the Master Ledger.
   Future<Wrestler?> scoutRegion(String region, int cost) async { 
     if (_isar == null) return null;
-    
-    Wrestler? prospect;
-    
-    final allUnsigned = await _isar!.wrestlers.filter().companyIdEqualTo(-1).findAll();
-    final prospectList = allUnsigned.where((w) => w.isRookie == true && w.isScouted != true).toList();
-    if (prospectList.isNotEmpty) {
-      prospect = prospectList.first;
+    final gameState = ref.read(gameProvider);
+    final int currentCount = gameState.scoutingLimits[region] ?? 0;
+    if (currentCount >= 5) {
+      throw Exception("$region has been fully scouted (5/5)!");
+    }
+    if (gameState.cash < cost) {
+      throw Exception("Insufficient funds to scout $region!");
     }
 
-    if (prospect != null) {
+    final allWrestlers = await _isar!.wrestlers.where().findAll();
+    final Set<String> usedFirsts = {};
+    final Set<String> usedLasts = {};
+    final Set<String> usedFulls = {};
+    _registerExistingNames(
+      allWrestlers.where((w) => !(w.isRetired ?? false)).map((w) => w.name),
+      usedFirsts,
+      usedLasts,
+      usedFulls,
+    );
+
+    // Try matching an unscouted rookie from this exact region first
+    Wrestler? prospect;
+    final regionalRookies = allWrestlers
+        .where((w) => w.companyId == -1 && w.isRookie == true && w.isScouted != true && w.region == region)
+        .toList();
+
+    if (regionalRookies.isNotEmpty) {
+      prospect = regionalRookies.first;
       await _isar!.writeTxn(() async {
         prospect!.isScouted = true;
-        prospect.isRookie = false; 
+        prospect.isRookie = false;
+        prospect.potentialSkill = prospect.popPotential;
         await _isar!.wrestlers.put(prospect);
       });
+    } else {
+      // Generate a fresh, region-authentic prospect scaled by region tier + Academy level!
+      final int tier = region == "Europe"
+          ? 4
+          : region == "Asia"
+              ? 3
+              : region == "South America"
+                  ? 2
+                  : 1;
+      final int academyBonus = gameState.techAcademy >= 4
+          ? 12
+          : (gameState.techAcademy - 1) * 4;
+      final double genChance = (0.10 + (tier * 0.08) + ((gameState.techAcademy - 1) * 0.06)).clamp(0.10, 0.55);
+      final double decentChance = 0.45 + (tier * 0.08);
+      final double roll = _rng.nextDouble();
+
+      int basePop;
+      int baseRing;
+      int potential;
+      if (roll < genChance) {
+        basePop = (55 + tier * 5 + _rng.nextInt(12)).clamp(40, 88);
+        baseRing = (62 + tier * 6 + _rng.nextInt(12)).clamp(45, 94);
+        potential = (92 + _rng.nextInt(8)).clamp(90, 99);
+      } else if (roll < genChance + decentChance || gameState.techAcademy >= 4) {
+        basePop = (35 + tier * 4 + _rng.nextInt(14)).clamp(25, 78);
+        baseRing = (42 + tier * 5 + _rng.nextInt(14)).clamp(30, 85);
+        potential = (78 + tier * 3 + academyBonus + _rng.nextInt(8)).clamp(78, 96);
+      } else {
+        basePop = (18 + tier * 3 + _rng.nextInt(12)).clamp(15, 55);
+        baseRing = (22 + tier * 4 + _rng.nextInt(12)).clamp(20, 60);
+        potential = (62 + tier * 3 + academyBonus + _rng.nextInt(14)).clamp(60, 86);
+      }
+
+      final style = RosterNamePools.pickStyleForRegion(region, _rng);
+      final identity = RosterNamePools.generateUniqueIdentity(
+        region: region,
+        usedFirstNames: usedFirsts,
+        usedLastNames: usedLasts,
+        usedFullNames: usedFulls,
+        rng: _rng,
+      );
+      final greedVal = 35 + _rng.nextInt(60);
+      final newProspect = Wrestler()
+        ..name = identity.fullName
+        ..nickname = identity.nickname
+        ..style = style
+        ..region = region
+        ..imagePath = _avatarForStyle(style)
+        ..finisherName = _finisherForStyle(style)
+        ..pop = basePop
+        ..ringSkill = baseRing
+        ..micSkill = (basePop * 0.85).toInt() + _rng.nextInt(15)
+        ..popPotential = potential
+        ..potentialSkill = potential
+        ..salary = calculateDynamicSalary(basePop, greedVal, gameState.venueLevel, gameState.cash)
+        ..companyId = -1
+        ..isHeel = _rng.nextBool()
+        ..greed = greedVal
+        ..loyalty = 40 + _rng.nextInt(60)
+        ..contractWeeks = 12 + _rng.nextInt(36)
+        ..contractedPop = basePop
+        ..isRookie = false
+        ..isScouted = true
+        ..isOnIR = false
+        ..isChampion = false
+        ..isTVChampion = false
+        ..isHoldingOut = false
+        ..cardPosition = "Opener"
+        ..age = 19 + _rng.nextInt(5)
+        ..careerMileage = _rng.nextInt(5)
+        ..isInAcademy = false
+        ..academyReadyWeeks = 0
+        ..isInRehabSlot = false
+        ..isRetired = false;
+
+      await _isar!.writeTxn(() async {
+        await _isar!.wrestlers.put(newProspect);
+      });
+      prospect = newProspect;
     }
 
-    try {
-      dynamic gameNotifier = ref.read(gameProvider.notifier);
-      gameNotifier.spendCash(cost);
-    } catch (e) {
-      deductCash(cost);
-    }
+    // Deduct via Master Ledger & persist regional scouting counter
+    final gameNotifier = ref.read(gameProvider.notifier);
+    gameNotifier.recordTransaction(
+      delta: -cost,
+      category: LedgerCategory.trainingAndScouting,
+      note: "Regional Scout: $region",
+    );
+    gameNotifier.incrementScoutingLimit(region);
 
-    await ref.read(gameProvider.notifier).unlockMilestone("developmental");
+    await gameNotifier.unlockMilestone("developmental");
     await loadRoster();
     return prospect; 
   }
   
   Future<void> scoutProspect(Wrestler w, int cost) async {
     if (_isar == null) return;
+    final gameState = ref.read(gameProvider);
+    if (gameState.cash < cost) {
+      throw Exception("Insufficient funds to scout ${w.name}!");
+    }
     
     await _isar!.writeTxn(() async {
       w.isScouted = true;
+      w.potentialSkill = w.popPotential;
       await _isar!.wrestlers.put(w);
     });
 
-    try {
-      dynamic gameNotifier = ref.read(gameProvider.notifier);
-      gameNotifier.spendCash(cost);
-    } catch (e) {
-      deductCash(cost);
-    }
+    ref.read(gameProvider.notifier).recordTransaction(
+      delta: -cost,
+      category: LedgerCategory.trainingAndScouting,
+      note: "Deep Scout: ${w.name}",
+    );
 
     await ref.read(gameProvider.notifier).unlockMilestone("developmental");
+    await loadRoster();
+  }
+
+  /// Enrolls a newly scouted prospect directly into the SCW Academy (separate from 12-person main roster cap).
+  Future<void> enrollInAcademy(Wrestler w, {int stipendCost = 1000}) async {
+    if (_isar == null) return;
+    final gameState = ref.read(gameProvider);
+    if (state.academyProspects.length >= 8) {
+      throw Exception("SCW Academy is full (8/8 trainees)! Call up or release a prospect first.");
+    }
+    if (gameState.cash < stipendCost) {
+      throw Exception("Insufficient funds! Academy enrollment stipend costs \$$stipendCost.");
+    }
+
+    await _isar!.writeTxn(() async {
+      w.companyId = 0;
+      w.isInAcademy = true;
+      w.isRookie = true;
+      w.isScouted = true;
+      w.isOnIR = false;
+      w.isHoldingOut = false;
+      w.isRetired = false;
+      w.academyReadyWeeks = 0;
+      w.salary = 200; // Developmental stipend
+      w.contractWeeks = 48;
+      w.age = w.age ?? (19 + _rng.nextInt(5));
+      w.careerMileage = w.careerMileage ?? 0;
+      // Level 4 Global Flagship Academy immediately raises prospect stat ceiling
+      if (gameState.techAcademy >= 4) {
+        w.popPotential = (w.popPotential + 5).clamp(60, 99);
+        w.potentialSkill = w.popPotential;
+      }
+      await _isar!.wrestlers.put(w);
+    });
+
+    ref.read(gameProvider.notifier).recordTransaction(
+      delta: -stipendCost,
+      category: LedgerCategory.trainingAndScouting,
+      note: "Academy Enrollment: ${w.name}",
+    );
+    await loadRoster();
+  }
+
+  /// Calls up an SCW Academy prospect to the active Main Roster and adds their full salary to payroll.
+  Future<void> callUpProspect(Wrestler w) async {
+    if (_isar == null) return;
+    if (state.roster.length >= 24) {
+      throw Exception("Main Roster Full (24/24)! Move an injured star to IR or release someone first.");
+    }
+
+    final gameState = ref.read(gameProvider);
+    final int newSalary = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
+
+    await _isar!.writeTxn(() async {
+      w.companyId = 0;
+      w.isInAcademy = false;
+      w.isRookie = false;
+      w.isScouted = true;
+      w.isOnIR = false;
+      w.isHoldingOut = false;
+      w.academyReadyWeeks = 0;
+      w.contractedPop = w.pop;
+      w.salary = newSalary;
+      w.contractWeeks = 24;
+      w.morale = (w.morale + 15).clamp(0, 100);
+      w.cardPosition = w.overallRating >= 75 ? "Mid-Carder" : "Opener";
+      await _isar!.wrestlers.put(w);
+    });
+
+    await ref.read(gameProvider.notifier).generatePlayerRosterNews(w.name, true);
+    await ref.read(gameProvider.notifier).unlockMilestone("first_signing");
+    await loadRoster();
+  }
+
+  /// Level 2+ Academy: Assign or remove an injured main-roster wrestler from an Injury Rehab slot (2x recovery).
+  Future<void> toggleRehabSlot(Wrestler w) async {
+    if (_isar == null) return;
+    final gameState = ref.read(gameProvider);
+    if (gameState.techAcademy < 2) {
+      throw Exception("Upgrade Academy to Level 2 (Regional Dojo) to unlock Injury Rehab slots!");
+    }
+    if (!w.isInjured) {
+      throw Exception("${w.name} is not currently injured.");
+    }
+
+    final bool currentlyAssigned = w.isInRehabSlot ?? false;
+    if (!currentlyAssigned) {
+      final allPlayer = [...state.roster, ...state.injuredReserve];
+      final int usedSlots = allPlayer.where((x) => x.isInjured && (x.isInRehabSlot ?? false)).length;
+      if (usedSlots >= gameState.maxRehabSlots) {
+        throw Exception("All ${gameState.maxRehabSlots} Rehab Slots are currently occupied!");
+      }
+    }
+
+    await _isar!.writeTxn(() async {
+      w.isInRehabSlot = !currentlyAssigned;
+      await _isar!.wrestlers.put(w);
+    });
+    await loadRoster();
+  }
+
+  /// Level 4 Global Flagship Academy perk: raises stat ceilings for all enrolled Academy prospects.
+  Future<void> boostAcademyProspectCeilings(int bonus) async {
+    if (_isar == null) return;
+    final prospects = await _isar!.wrestlers
+        .filter()
+        .companyIdEqualTo(0)
+        .findAll();
+    final enrolled = prospects.where((w) => w.isInAcademy ?? false).toList();
+    if (enrolled.isEmpty) return;
+
+    await _isar!.writeTxn(() async {
+      for (final p in enrolled) {
+        p.popPotential = (p.popPotential + bonus).clamp(60, 99);
+        p.potentialSkill = p.popPotential;
+      }
+      await _isar!.wrestlers.putAll(enrolled);
+    });
+    await loadRoster();
+  }
+
+  /// Veteran Lifecycle: Transition an aging main-eventer to PPV-only Special Attraction status.
+  Future<void> transitionToSpecialAttraction(Wrestler w, {int bonusCost = 0}) async {
+    if (_isar == null) return;
+    final gameState = ref.read(gameProvider);
+    if (w.contractType == ContractType.specialAttraction) {
+      throw Exception("${w.name} is already a Special Attraction!");
+    }
+    if (w.pop < 75 && !w.isVeteranPlateau) {
+      throw Exception("Only veteran main-eventers (75+ POP or Veteran Plateau) can become Special Attractions.");
+    }
+    if (bonusCost > 0 && gameState.cash < bonusCost) {
+      throw Exception("Insufficient funds for Special Attraction signing bonus (\$$bonusCost)!");
+    }
+
+    if (bonusCost > 0) {
+      final ok = ref.read(gameProvider.notifier).recordTransaction(
+        delta: -bonusCost,
+        category: LedgerCategory.talentBonusAndBuyout,
+        note: "Special Attraction Deal: ${w.name}",
+      );
+      if (!ok) throw Exception("Insufficient funds!");
+    }
+
+    await _isar!.writeTxn(() async {
+      w.contractType = ContractType.specialAttraction;
+      w.hasCreativeControl = true;
+      w.pop = (w.pop + 3).clamp(0, 99);
+      if (w.pop > w.popPotential) w.popPotential = w.pop;
+      w.morale = (w.morale + 20).clamp(0, 100);
+      w.retirementWeeksLeft = null; // Extends career on limited PPV schedule
+      w.salary = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
+      await _isar!.wrestlers.put(w);
+    });
     await loadRoster();
   }
 
@@ -880,35 +1556,128 @@ class RosterNotifier extends StateNotifier<RosterState> {
     if (_isar == null) return;
     
     final gameState = ref.read(gameProvider);
+    if (gameState.cash < cost) {
+      throw Exception("Insufficient funds! Need \$$cost.");
+    }
+
+    final bool isWeeklySlotSession =
+        type != "BONUS" && type != "MORALE" && type != "HEAL" && type != "MEDICAL";
+
+    if (isWeeklySlotSession) {
+      if (gameState.trainedThisWeekNames.contains(w.name)) {
+        throw Exception("${w.name} already completed a session this week!");
+      }
+      if (gameState.trainedThisWeekNames.length >= gameState.maxWeeklyTrainees) {
+        throw Exception(
+          "Weekly Academy capacity reached (${gameState.trainedThisWeekNames.length}/${gameState.maxWeeklyTrainees})! Upgrade the Performance Center to train more talent each week.",
+        );
+      }
+    }
+
+    // Performance Center tier scaling: L1=+2, L2=+3 (Regional Dojo), L3=+3 (+Coach), L4=+4 (+Coach)
+    int skillGain = gameState.techAcademy >= 4
+        ? 4
+        : (gameState.techAcademy >= 2 ? 3 : 2);
+
+    // Level 3+ Specialized Coach bonus
+    final String? coach = gameState.techAcademy >= 3 ? gameState.activeAcademyCoach : null;
+    int coachBonusRing = 0;
+    int coachBonusMic = 0;
+    int coachBonusPop = 0;
+    int coachBonusStamina = 0;
+
+    if (coach == "PROMO") {
+      if (type == "MIC" || type == "MIC SKILL") coachBonusMic = 2;
+      if (type == "POP" || type == "POPULARITY") coachBonusPop = 1;
+    } else if (coach == "TECHNICAL") {
+      if (type == "RING" || type == "RING SKILL") coachBonusRing = 2;
+      if (type == "CONDITIONING") coachBonusRing = 2;
+    } else if (coach == "BRAWLER") {
+      if (type == "RING" || type == "RING SKILL") {
+        coachBonusRing = 2;
+        coachBonusPop = 1;
+      }
+    } else if (coach == "HIGH_FLYER") {
+      if (type == "RING" || type == "RING SKILL" || type == "CONDITIONING") {
+        coachBonusRing = 2;
+        coachBonusStamina = 10;
+      }
+    }
+
+    // Veteran Plateau: aging/high-mileage stars improve at half speed
+    if (w.isVeteranPlateau && isWeeklySlotSession) {
+      skillGain = (skillGain / 2).ceil().clamp(1, 4);
+      coachBonusRing = (coachBonusRing / 2).floor();
+      coachBonusMic = (coachBonusMic / 2).floor();
+    }
+
     bool hitCap = false;
 
     await _isar!.writeTxn(() async {
-      if (type == "MIC" || type == "MIC SKILL") w.micSkill = (w.micSkill + 2).clamp(0, 100);
+      if (type == "MIC" || type == "MIC SKILL") {
+        if (w.micSkill >= 100) {
+          hitCap = true;
+        } else {
+          w.micSkill = (w.micSkill + skillGain + coachBonusMic).clamp(0, 100);
+        }
+      }
       
       if (type == "POP" || type == "POPULARITY") {
         if (w.pop >= w.popPotential) {
           hitCap = true; 
         } else {
-          w.pop = (w.pop + 1).clamp(0, w.popPotential);
+          final int basePopGain = gameState.techAcademy >= 4 ? 2 : 1;
+          final int popGain = w.isVeteranPlateau
+              ? 1
+              : (basePopGain + coachBonusPop);
+          w.pop = (w.pop + popGain).clamp(0, w.popPotential);
           
-          if (w.pop >= 90 && w.contractType != ContractType.specialAttraction) {
+          if (w.pop >= 90 && !(w.isInAcademy ?? false) && w.contractType != ContractType.specialAttraction) {
             w.contractType = ContractType.specialAttraction;
             w.greed = (w.greed + 25).clamp(0, 100);
             w.hasCreativeControl = true;
-            // 🚨 THE FIX: Their salary dynamically skyrockets when they evolve into a special attraction!
             w.salary = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
           }
         }
       }
 
-      if (type == "RING" || type == "RING SKILL") w.ringSkill = (w.ringSkill + 2).clamp(0, 100);
-      if (type == "HEAL" || type == "MEDICAL") { w.stamina = 100; w.condition = 100; } 
+      if (type == "RING" || type == "RING SKILL") {
+        if (w.ringSkill >= 100) {
+          hitCap = true;
+        } else {
+          w.ringSkill = (w.ringSkill + skillGain + coachBonusRing).clamp(0, 100);
+          if (coachBonusPop > 0 && w.pop < w.popPotential) {
+            w.pop = (w.pop + coachBonusPop).clamp(0, w.popPotential);
+          }
+          if (coachBonusStamina > 0) {
+            w.stamina = (w.stamina + coachBonusStamina).clamp(0, 100);
+          }
+        }
+      }
+
+      if (type == "HEAL" || type == "MEDICAL") {
+        w.stamina = 100;
+        w.condition = 100;
+        w.isInjured = false;
+        w.injuryWeeks = 0;
+        w.isInRehabSlot = false;
+      }
+
+      if (type == "GIMMICK" || type == "GIMMICK REFRESH") {
+        w.gimmickStaleness = 0;
+        w.morale = (w.morale + 10).clamp(0, 100);
+      }
+
+      if (type == "CONDITIONING") {
+        w.stamina = 100;
+        w.condition = 100;
+        w.ringSkill = (w.ringSkill + 1 + coachBonusRing).clamp(0, 100);
+      }
       
       if (type == "BONUS" || type == "MORALE") { 
         w.morale = 100; 
         w.isHoldingOut = false; 
         w.contractedPop = w.pop; 
-        // 🚨 THE FIX: When you pay their bonus, you are signing them to a new deal at Current Market Value!
         w.salary = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
       }
 
@@ -918,34 +1687,178 @@ class RosterNotifier extends StateNotifier<RosterState> {
     });
 
     if (hitCap) {
-      throw Exception("${w.name} has already reached their maximum popularity potential!");
+      throw Exception("${w.name} has already reached their maximum cap for $type!");
     }
 
-    try {
-      dynamic gameNotifier = ref.read(gameProvider.notifier);
-      gameNotifier.spendCash(cost);
-    } catch (e) {
-      deductCash(cost);
+    final LedgerCategory category = (type == "BONUS" || type == "MORALE")
+        ? LedgerCategory.talentBonusAndBuyout
+        : LedgerCategory.trainingAndScouting;
+
+    ref.read(gameProvider.notifier).recordTransaction(
+      delta: -cost,
+      category: category,
+      note: "$type: ${w.name}",
+    );
+
+    if (isWeeklySlotSession) {
+      ref.read(gameProvider.notifier).markWrestlerTrainedThisWeek(w.name);
     }
 
     await loadRoster();
   }
 
+  /// Level 4 Performance Center: Pair a veteran mentor with a younger star.
+  Future<String> runMentorSession(Wrestler veteran, Wrestler trainee, int cost) async {
+    if (_isar == null) return "Database Error.";
+    final gameState = ref.read(gameProvider);
+    if (gameState.techAcademy < 4) {
+      throw Exception("Requires Level 4 Global Performance Center!");
+    }
+    if (gameState.cash < cost) {
+      throw Exception("Insufficient funds! Mentor Session costs \$$cost.");
+    }
+    if (veteran.id == trainee.id) {
+      throw Exception("Select two different wrestlers!");
+    }
+
+    bool breakthrough = false;
+    await _isar!.writeTxn(() async {
+      trainee.ringSkill = (trainee.ringSkill + 4).clamp(0, 100);
+      trainee.micSkill = (trainee.micSkill + 3).clamp(0, 100);
+      trainee.morale = (trainee.morale + 10).clamp(0, 100);
+      veteran.morale = (veteran.morale + 5).clamp(0, 100);
+
+      // 30% chance of a generational potential breakthrough!
+      if (trainee.popPotential < 99 && _rng.nextDouble() < 0.30) {
+        trainee.popPotential = (trainee.popPotential + 3).clamp(0, 99);
+        trainee.potentialSkill = trainee.popPotential;
+        breakthrough = true;
+      }
+
+      await _isar!.wrestlers.putAll([veteran, trainee]);
+    });
+
+    ref.read(gameProvider.notifier).recordTransaction(
+      delta: -cost,
+      category: LedgerCategory.trainingAndScouting,
+      note: "Mentor Session: ${veteran.name} -> ${trainee.name}",
+    );
+    ref.read(gameProvider.notifier).markWrestlerTrainedThisWeek(trainee.name);
+    await loadRoster();
+
+    return breakthrough
+        ? "BREAKTHROUGH! ${veteran.name} mentored ${trainee.name} (+4 Ring, +3 Mic) and unlocked +3 MAX POTENTIAL (now ${trainee.popPotential})!"
+        : "${veteran.name} mentored ${trainee.name} in a private clinic (+4 Ring Skill, +3 Mic Skill, +10 Morale)!";
+  }
+
   Future<String> runPracticeMatch(Wrestler a, Wrestler b) async { 
     if (_isar == null) return "Database Error.";
+    final gameState = ref.read(gameProvider);
+
+    if (a.isInjured || b.isInjured) {
+      throw Exception("Injured wrestlers cannot spar! Heal them first.");
+    }
+    if (a.stamina < 30 || b.stamina < 30) {
+      throw Exception("Both wrestlers need at least 30% Stamina to spar safely.");
+    }
+    if (gameState.trainedThisWeekNames.contains(a.name) || gameState.trainedThisWeekNames.contains(b.name)) {
+      throw Exception("One of these wrestlers already completed a Performance Center session this week.");
+    }
+
+    final int ringGain = gameState.techAcademy >= 3 ? 3 : 2;
+    final int staminaCost = gameState.techAcademy >= 3 ? 20 : 25;
 
     await _isar!.writeTxn(() async {
-      a.ringSkill = (a.ringSkill + 2).clamp(0, 100);
-      a.stamina = (a.stamina - 25).clamp(0, 100);
+      a.ringSkill = (a.ringSkill + ringGain).clamp(0, 100);
+      a.stamina = (a.stamina - staminaCost).clamp(0, 100);
       
-      b.ringSkill = (b.ringSkill + 2).clamp(0, 100);
-      b.stamina = (b.stamina - 25).clamp(0, 100);
+      b.ringSkill = (b.ringSkill + ringGain).clamp(0, 100);
+      b.stamina = (b.stamina - staminaCost).clamp(0, 100);
       
       await _isar!.wrestlers.putAll([a, b]);
     });
-    
+
+    ref.read(gameProvider.notifier).markWrestlerTrainedThisWeek(a.name);
+    ref.read(gameProvider.notifier).markWrestlerTrainedThisWeek(b.name);
     await loadRoster();
-    return "${a.name} and ${b.name} completed a grueling sparring session!"; 
+    return "${a.name} and ${b.name} completed a sharp sparring clinic! Both gained +$ringGain Ring Skill (-$staminaCost% Stamina)."; 
+  }
+
+  /// Applies real Phase 3 match/promo/chaos impacts (Pop, Stamina, Morale, Alignment Turn, Injury Scare, Rivalry Heat).
+  Future<void> applySegmentEffects({
+    required Wrestler primary,
+    Wrestler? secondary,
+    int primaryPopDelta = 0,
+    int secondaryPopDelta = 0,
+    int extraStaminaDrain = 0,
+    int moraleDelta = 0,
+    bool flipPrimaryAlignment = false,
+    double injuryScareChance = 0.0,
+    int rivalryHeatDelta = 0,
+  }) async {
+    if (_isar == null) return;
+    await _isar!.writeTxn(() async {
+      final dbPrimary = await _isar!.wrestlers.get(primary.id);
+      final dbSecondary = secondary != null ? await _isar!.wrestlers.get(secondary.id) : null;
+
+      if (dbPrimary != null) {
+        if (primaryPopDelta != 0) {
+          dbPrimary.pop = (dbPrimary.pop + primaryPopDelta).clamp(10, dbPrimary.popPotential);
+        }
+        if (extraStaminaDrain != 0) {
+          dbPrimary.stamina = (dbPrimary.stamina - extraStaminaDrain).clamp(5, 100);
+        }
+        if (moraleDelta != 0) {
+          dbPrimary.morale = (dbPrimary.morale + moraleDelta).clamp(0, 100);
+        }
+        if (flipPrimaryAlignment) {
+          dbPrimary.isHeel = !dbPrimary.isHeel;
+        }
+        await _isar!.wrestlers.put(dbPrimary);
+      }
+
+      if (dbSecondary != null) {
+        if (secondaryPopDelta != 0) {
+          dbSecondary.pop = (dbSecondary.pop + secondaryPopDelta).clamp(10, dbSecondary.popPotential);
+        }
+        if (extraStaminaDrain != 0) {
+          dbSecondary.stamina = (dbSecondary.stamina - extraStaminaDrain).clamp(5, 100);
+        }
+        if (injuryScareChance > 0 && _rng.nextDouble() < injuryScareChance && !dbSecondary.isInjured) {
+          dbSecondary.isInjured = true;
+          dbSecondary.injuryWeeks = 1 + _rng.nextInt(2);
+        }
+        await _isar!.wrestlers.put(dbSecondary);
+      }
+
+      if (secondary != null && rivalryHeatDelta != 0) {
+        final allRivalries = await _isar!.rivalrys.where().findAll();
+        Rivalry? existing;
+        for (final r in allRivalries) {
+          if ((r.wrestler1Name == primary.name && r.wrestler2Name == secondary.name) ||
+              (r.wrestler1Name == secondary.name && r.wrestler2Name == primary.name)) {
+            existing = r;
+            break;
+          }
+        }
+        if (existing != null) {
+          existing.heat = (existing.heat + rivalryHeatDelta).clamp(0, 100);
+          existing.status = RivalryStatus.active;
+          await _isar!.rivalrys.put(existing);
+        } else if (rivalryHeatDelta >= 20) {
+          await _isar!.rivalrys.put(
+            Rivalry(
+              wrestler1Name: primary.name,
+              wrestler2Name: secondary.name,
+              heat: (35 + rivalryHeatDelta).clamp(40, 100),
+              durationWeeks: 0,
+              status: RivalryStatus.active,
+            ),
+          );
+        }
+      }
+    });
+    await loadRoster();
   }
 
   Future<void> turnHeelFace(Wrestler w) async {

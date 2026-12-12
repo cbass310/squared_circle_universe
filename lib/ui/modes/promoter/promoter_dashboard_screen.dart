@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../logic/promoter_provider.dart';
@@ -208,7 +208,7 @@ class PromoterDashboard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF1E1E1E),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isBooked ? Colors.green : Colors.grey.withOpacity(0.3)),
+          border: Border.all(color: isBooked ? Colors.green : Colors.grey.withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
@@ -258,7 +258,7 @@ class PromoterDashboard extends ConsumerWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: gameState.isPPV ? [Colors.amber.shade900.withOpacity(0.8), Colors.red.shade900.withOpacity(0.8)] : [Colors.purple.shade900.withOpacity(0.5), Colors.blue.shade900.withOpacity(0.5)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: LinearGradient(colors: gameState.isPPV ? [Colors.amber.shade900.withValues(alpha: 0.8), Colors.red.shade900.withValues(alpha: 0.8)] : [Colors.purple.shade900.withValues(alpha: 0.5), Colors.blue.shade900.withValues(alpha: 0.5)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: gameState.isPPV ? Colors.amber : Colors.white24, width: gameState.isPPV ? 2 : 1),
         ),
@@ -283,7 +283,7 @@ class PromoterDashboard extends ConsumerWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withOpacity(0.3)), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5, offset: Offset(0, 5))]),
+        decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withValues(alpha: 0.3)), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5, offset: Offset(0, 5))]),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(icon, size: 30, color: color), const SizedBox(height: 10), Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.0))]),
       ),
     );

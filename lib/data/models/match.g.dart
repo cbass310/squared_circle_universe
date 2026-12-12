@@ -15,7 +15,7 @@ extension GetMatchCollection on Isar {
 
 const MatchSchema = CollectionSchema(
   name: r'Match',
-  id: -4384922031457139852,
+  id: (-1020944219 * 0x100000000) + 188121972,
   properties: {
     r'agentNote': PropertySchema(
       id: 0,
@@ -23,39 +23,49 @@ const MatchSchema = CollectionSchema(
       type: IsarType.string,
       enumMap: _MatchagentNoteEnumValueMap,
     ),
-    r'duration': PropertySchema(
+    r'chaosEventNote': PropertySchema(
       id: 1,
+      name: r'chaosEventNote',
+      type: IsarType.string,
+    ),
+    r'duration': PropertySchema(
+      id: 2,
       name: r'duration',
       type: IsarType.long,
     ),
     r'finishType': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'finishType',
       type: IsarType.string,
     ),
     r'heat': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'heat',
       type: IsarType.long,
     ),
     r'loserName': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'loserName',
       type: IsarType.string,
     ),
+    r'promoSubtype': PropertySchema(
+      id: 6,
+      name: r'promoSubtype',
+      type: IsarType.string,
+    ),
     r'rating': PropertySchema(
-      id: 5,
+      id: 7,
       name: r'rating',
       type: IsarType.double,
     ),
     r'type': PropertySchema(
-      id: 6,
+      id: 8,
       name: r'type',
       type: IsarType.string,
       enumMap: _MatchtypeEnumValueMap,
     ),
     r'winnerName': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'winnerName',
       type: IsarType.string,
     )
@@ -68,7 +78,7 @@ const MatchSchema = CollectionSchema(
   indexes: {},
   links: {
     r'wrestlers': LinkSchema(
-      id: -6770233852519899281,
+      id: (-1576317906 * 0x100000000) + 1849302895,
       name: r'wrestlers',
       target: r'Wrestler',
       single: false,
@@ -88,8 +98,20 @@ int _matchEstimateSize(
 ) {
   var bytesCount = offsets.last;
   bytesCount += 3 + object.agentNote.name.length * 3;
+  {
+    final value = object.chaosEventNote;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.finishType.length * 3;
   bytesCount += 3 + object.loserName.length * 3;
+  {
+    final value = object.promoSubtype;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.type.name.length * 3;
   bytesCount += 3 + object.winnerName.length * 3;
   return bytesCount;
@@ -102,13 +124,15 @@ void _matchSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeString(offsets[0], object.agentNote.name);
-  writer.writeLong(offsets[1], object.duration);
-  writer.writeString(offsets[2], object.finishType);
-  writer.writeLong(offsets[3], object.heat);
-  writer.writeString(offsets[4], object.loserName);
-  writer.writeDouble(offsets[5], object.rating);
-  writer.writeString(offsets[6], object.type.name);
-  writer.writeString(offsets[7], object.winnerName);
+  writer.writeString(offsets[1], object.chaosEventNote);
+  writer.writeLong(offsets[2], object.duration);
+  writer.writeString(offsets[3], object.finishType);
+  writer.writeLong(offsets[4], object.heat);
+  writer.writeString(offsets[5], object.loserName);
+  writer.writeString(offsets[6], object.promoSubtype);
+  writer.writeDouble(offsets[7], object.rating);
+  writer.writeString(offsets[8], object.type.name);
+  writer.writeString(offsets[9], object.winnerName);
 }
 
 Match _matchDeserialize(
@@ -121,16 +145,18 @@ Match _matchDeserialize(
     agentNote:
         _MatchagentNoteValueEnumMap[reader.readStringOrNull(offsets[0])] ??
             AgentNote.standard,
-    duration: reader.readLongOrNull(offsets[1]) ?? 10,
-    finishType: reader.readStringOrNull(offsets[2]) ?? "Pinfall",
-    heat: reader.readLongOrNull(offsets[3]) ?? 0,
-    loserName: reader.readStringOrNull(offsets[4]) ?? "Unknown",
-    rating: reader.readDoubleOrNull(offsets[5]) ?? 0.0,
-    type: _MatchtypeValueEnumMap[reader.readStringOrNull(offsets[6])] ??
+    duration: reader.readLongOrNull(offsets[2]) ?? 10,
+    finishType: reader.readStringOrNull(offsets[3]) ?? "Pinfall",
+    heat: reader.readLongOrNull(offsets[4]) ?? 0,
+    loserName: reader.readStringOrNull(offsets[5]) ?? "Unknown",
+    rating: reader.readDoubleOrNull(offsets[7]) ?? 0.0,
+    type: _MatchtypeValueEnumMap[reader.readStringOrNull(offsets[8])] ??
         MatchType.standard,
-    winnerName: reader.readStringOrNull(offsets[7]) ?? "",
+    winnerName: reader.readStringOrNull(offsets[9]) ?? "",
   );
+  object.chaosEventNote = reader.readStringOrNull(offsets[1]);
   object.id = id;
+  object.promoSubtype = reader.readStringOrNull(offsets[6]);
   return object;
 }
 
@@ -145,19 +171,23 @@ P _matchDeserializeProp<P>(
       return (_MatchagentNoteValueEnumMap[reader.readStringOrNull(offset)] ??
           AgentNote.standard) as P;
     case 1:
-      return (reader.readLongOrNull(offset) ?? 10) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
-      return (reader.readStringOrNull(offset) ?? "Pinfall") as P;
+      return (reader.readLongOrNull(offset) ?? 10) as P;
     case 3:
-      return (reader.readLongOrNull(offset) ?? 0) as P;
+      return (reader.readStringOrNull(offset) ?? "Pinfall") as P;
     case 4:
-      return (reader.readStringOrNull(offset) ?? "Unknown") as P;
+      return (reader.readLongOrNull(offset) ?? 0) as P;
     case 5:
-      return (reader.readDoubleOrNull(offset) ?? 0.0) as P;
+      return (reader.readStringOrNull(offset) ?? "Unknown") as P;
     case 6:
+      return (reader.readStringOrNull(offset)) as P;
+    case 7:
+      return (reader.readDoubleOrNull(offset) ?? 0.0) as P;
+    case 8:
       return (_MatchtypeValueEnumMap[reader.readStringOrNull(offset)] ??
           MatchType.standard) as P;
-    case 7:
+    case 9:
       return (reader.readStringOrNull(offset) ?? "") as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -168,11 +198,19 @@ const _MatchagentNoteEnumValueMap = {
   r'standard': r'standard',
   r'cleanFinish': r'cleanFinish',
   r'screwjob': r'screwjob',
+  r'timeLimitDraw': r'timeLimitDraw',
+  r'doubleDQ': r'doubleDQ',
+  r'outsideInterference': r'outsideInterference',
+  r'putOver': r'putOver',
 };
 const _MatchagentNoteValueEnumMap = {
   r'standard': AgentNote.standard,
   r'cleanFinish': AgentNote.cleanFinish,
   r'screwjob': AgentNote.screwjob,
+  r'timeLimitDraw': AgentNote.timeLimitDraw,
+  r'doubleDQ': AgentNote.doubleDQ,
+  r'outsideInterference': AgentNote.outsideInterference,
+  r'putOver': AgentNote.putOver,
 };
 const _MatchtypeEnumValueMap = {
   r'standard': r'standard',
@@ -408,6 +446,152 @@ extension MatchQueryFilter on QueryBuilder<Match, Match, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'agentNote',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'chaosEventNote',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'chaosEventNote',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'chaosEventNote',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'chaosEventNote',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'chaosEventNote',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'chaosEventNote',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'chaosEventNote',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'chaosEventNote',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'chaosEventNote',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'chaosEventNote',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'chaosEventNote',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> chaosEventNoteIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'chaosEventNote',
         value: '',
       ));
     });
@@ -829,6 +1013,152 @@ extension MatchQueryFilter on QueryBuilder<Match, Match, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'promoSubtype',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'promoSubtype',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'promoSubtype',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'promoSubtype',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'promoSubtype',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'promoSubtype',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'promoSubtype',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'promoSubtype',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'promoSubtype',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'promoSubtype',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'promoSubtype',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterFilterCondition> promoSubtypeIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'promoSubtype',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<Match, Match, QAfterFilterCondition> ratingEqualTo(
     double value, {
     double epsilon = Query.epsilon,
@@ -1223,6 +1553,18 @@ extension MatchQuerySortBy on QueryBuilder<Match, Match, QSortBy> {
     });
   }
 
+  QueryBuilder<Match, Match, QAfterSortBy> sortByChaosEventNote() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'chaosEventNote', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterSortBy> sortByChaosEventNoteDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'chaosEventNote', Sort.desc);
+    });
+  }
+
   QueryBuilder<Match, Match, QAfterSortBy> sortByDuration() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'duration', Sort.asc);
@@ -1268,6 +1610,18 @@ extension MatchQuerySortBy on QueryBuilder<Match, Match, QSortBy> {
   QueryBuilder<Match, Match, QAfterSortBy> sortByLoserNameDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'loserName', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterSortBy> sortByPromoSubtype() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'promoSubtype', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterSortBy> sortByPromoSubtypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'promoSubtype', Sort.desc);
     });
   }
 
@@ -1318,6 +1672,18 @@ extension MatchQuerySortThenBy on QueryBuilder<Match, Match, QSortThenBy> {
   QueryBuilder<Match, Match, QAfterSortBy> thenByAgentNoteDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'agentNote', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterSortBy> thenByChaosEventNote() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'chaosEventNote', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterSortBy> thenByChaosEventNoteDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'chaosEventNote', Sort.desc);
     });
   }
 
@@ -1381,6 +1747,18 @@ extension MatchQuerySortThenBy on QueryBuilder<Match, Match, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Match, Match, QAfterSortBy> thenByPromoSubtype() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'promoSubtype', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Match, Match, QAfterSortBy> thenByPromoSubtypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'promoSubtype', Sort.desc);
+    });
+  }
+
   QueryBuilder<Match, Match, QAfterSortBy> thenByRating() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'rating', Sort.asc);
@@ -1426,6 +1804,14 @@ extension MatchQueryWhereDistinct on QueryBuilder<Match, Match, QDistinct> {
     });
   }
 
+  QueryBuilder<Match, Match, QDistinct> distinctByChaosEventNote(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'chaosEventNote',
+          caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Match, Match, QDistinct> distinctByDuration() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'duration');
@@ -1449,6 +1835,13 @@ extension MatchQueryWhereDistinct on QueryBuilder<Match, Match, QDistinct> {
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'loserName', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Match, Match, QDistinct> distinctByPromoSubtype(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'promoSubtype', caseSensitive: caseSensitive);
     });
   }
 
@@ -1486,6 +1879,12 @@ extension MatchQueryProperty on QueryBuilder<Match, Match, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Match, String?, QQueryOperations> chaosEventNoteProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'chaosEventNote');
+    });
+  }
+
   QueryBuilder<Match, int, QQueryOperations> durationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'duration');
@@ -1507,6 +1906,12 @@ extension MatchQueryProperty on QueryBuilder<Match, Match, QQueryProperty> {
   QueryBuilder<Match, String, QQueryOperations> loserNameProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'loserName');
+    });
+  }
+
+  QueryBuilder<Match, String?, QQueryOperations> promoSubtypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'promoSubtype');
     });
   }
 

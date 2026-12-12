@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
+import '../../../core/constants.dart';
+import '../../../data/isar_service.dart';
 
 // --- LOGIC IMPORTS ---
 import '../../../data/models/wrestler.dart';
@@ -23,6 +25,7 @@ class _TalentRelationsScreenState extends ConsumerState<TalentRelationsScreen> w
   List<Wrestler> _freeAgents = [];
   List<Wrestler> _rivalRoster = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -39,9 +42,26 @@ class _TalentRelationsScreenState extends ConsumerState<TalentRelationsScreen> w
 
   // 📥 FETCH THE TALENT FROM ISAR
   Future<void> _loadTalentPool() async {
-    setState(() => _isLoading = true);
-    final isar = Isar.getInstance();
-    if (isar != null) {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+    try {
+      final isar = Isar.getInstance() ?? await IsarService.open(rethrowOnError: true);
+      if (isar == null) {
+        if (mounted) {
+          setState(() {
+            _freeAgents = [];
+            _rivalRoster = [];
+            _errorMessage = IsarService.lastError ?? "Local database unavailable.";
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
       final fa = await isar.wrestlers.filter().companyIdEqualTo(-1).findAll();
       final rivals = await isar.wrestlers.filter().companyIdEqualTo(1).findAll();
       
@@ -53,6 +73,13 @@ class _TalentRelationsScreenState extends ConsumerState<TalentRelationsScreen> w
         setState(() {
           _freeAgents = fa;
           _rivalRoster = rivals;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceAll("Exception: ", "");
           _isLoading = false;
         });
       }
@@ -72,8 +99,12 @@ class _TalentRelationsScreenState extends ConsumerState<TalentRelationsScreen> w
       return;
     }
 
-    // 1. Deduct Cash
-    ref.read(gameProvider.notifier).spendCash(signingBonus);
+    // 1. Deduct Cash through Master Ledger
+    ref.read(gameProvider.notifier).recordTransaction(
+      delta: -signingBonus,
+      category: LedgerCategory.talentBonusAndBuyout,
+      note: "Signing Bonus: ${w.name}",
+    );
 
     // 2. Update Database (Change companyId to 0 for Player)
     final isar = Isar.getInstance();
@@ -99,7 +130,7 @@ class _TalentRelationsScreenState extends ConsumerState<TalentRelationsScreen> w
     // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 800;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           // 💻 PC LAYOUT (Wide Side-by-Side)
@@ -241,7 +272,23 @@ class _TalentRelationsScreenState extends ConsumerState<TalentRelationsScreen> w
           Expanded(
             child: _isLoading 
               ? const Center(child: CircularProgressIndicator(color: Colors.cyanAccent))
-              : TabBarView(
+              : _errorMessage != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.error_outline, color: Colors.redAccent, size: 42),
+                            const SizedBox(height: 10),
+                            Text(_errorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                            const SizedBox(height: 14),
+                            ElevatedButton(onPressed: _loadTalentPool, child: const Text("RETRY")),
+                          ],
+                        ),
+                      ),
+                    )
+                  : TabBarView(
                   controller: _tabController,
                   children: [
                     _buildTalentList(_freeAgents, isRival: false),

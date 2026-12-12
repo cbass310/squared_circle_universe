@@ -1,5 +1,7 @@
 import 'dart:io'; // 🚨 ADDED FOR WINDOWS REGISTRY BYPASS 🚨
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart'; 
@@ -23,7 +25,7 @@ Future<void> main(List<String> args) async {
   // 🚨 WINDOWS PC DEEP LINK REGISTRY FIX (ZERO DEPENDENCIES) 🚨
   // Tells the Windows OS to route logins back to the game instead of a blank screen
   // ====================================================================
-  if (Platform.isWindows) {
+  if (!kIsWeb && Platform.isWindows) {
     try {
       final appPath = Platform.resolvedExecutable;
       // 1. Create the base registry key
@@ -62,7 +64,7 @@ Future<void> main(List<String> args) async {
   // ====================================================================
   // 🚨 4.5 THE HIGHLANDER RULE: PREVENT MULTIPLE COPIES ON PC 🚨
   // ====================================================================
-  if (Platform.isWindows) {
+  if (!kIsWeb && Platform.isWindows) {
     await WindowsSingleInstance.ensureSingleInstance(
       args,
       "squared_circle_tycoon_app_id", // A unique ID for Windows to track

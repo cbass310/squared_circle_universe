@@ -15,7 +15,7 @@ extension GetMilestoneCollection on Isar {
 
 const MilestoneSchema = CollectionSchema(
   name: r'Milestone',
-  id: -9151650993853299783,
+  id: (-2130784792 * 0x100000000) + 2600862649,
   properties: {
     r'description': PropertySchema(
       id: 0,
@@ -55,7 +55,7 @@ const MilestoneSchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'key': IndexSchema(
-      id: -4906094122524121629,
+      id: (-1142289053 * 0x100000000) + 2689689059,
       name: r'key',
       unique: true,
       replace: false,

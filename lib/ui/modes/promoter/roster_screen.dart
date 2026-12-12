@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
 
+import '../../../core/constants.dart';
 import '../../../logic/promoter_provider.dart';
 import '../../../data/models/wrestler.dart';
 import '../../components/wrestler_avatar.dart';
@@ -93,9 +94,10 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 600;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
+          final double leftWidth = (constraints.maxWidth * 0.40).clamp(340.0, 480.0);
           return Scaffold(
             backgroundColor: const Color(0xFF121212),
             appBar: AppBar(
@@ -106,8 +108,8 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
             ),
             body: Row(
               children: [
-                Expanded(flex: 4, child: _buildLeftListPanel(isDesktop)),
-                Expanded(flex: 6, child: _buildRightDetailPanelContent()), 
+                SizedBox(width: leftWidth, child: _buildLeftListPanel(isDesktop)),
+                Expanded(child: _buildRightDetailPanelContent()), 
               ],
             ),
           );
@@ -198,9 +200,15 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                     children: [
                       Text(w.name.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                       const SizedBox(height: 4),
-                      Text("${w.style.name.toUpperCase()} • ${w.isHeel ? 'HEEL' : 'FACE'}", style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text("${w.styleDisplayName} • ${w.isHeel ? 'HEEL' : 'FACE'} • AGE ${w.age ?? 26}", style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold)),
+                      if (w.nickname != null && w.nickname!.isNotEmpty)
+                        Text('"${w.nickname}"', style: const TextStyle(color: Colors.amber, fontSize: 10, fontStyle: FontStyle.italic)),
                       if (w.contractType == ContractType.specialAttraction) 
-                        const Padding(padding: EdgeInsets.only(top: 4.0), child: Text("★ SPECIAL ATTRACTION", style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+                        const Padding(padding: EdgeInsets.only(top: 4.0), child: Text("★ SPECIAL ATTRACTION (PPV ONLY)", style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+                      if (w.isRetiringSoon)
+                        Padding(padding: const EdgeInsets.only(top: 4.0), child: Text("🏆 FAREWELL TOUR: ${w.retirementWeeksLeft} WKS LEFT", style: const TextStyle(color: Colors.amberAccent, fontSize: 10, fontWeight: FontWeight.w900))),
+                      if (w.isVeteranPlateau)
+                        const Padding(padding: EdgeInsets.only(top: 4.0), child: Text("⏳ VETERAN PLATEAU (SLOWER RECOVERY)", style: TextStyle(color: Colors.cyanAccent, fontSize: 9, fontWeight: FontWeight.bold))),
                       if (w.isHoldingOut) const Padding(padding: EdgeInsets.only(top: 4.0), child: Text("⚠ HOLDING OUT", style: TextStyle(color: Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold))),
                       if (w.isInjured) Padding(padding: const EdgeInsets.only(top: 4.0), child: Text("🚑 INJURED: ${w.injuryWeeks} WKS", style: const TextStyle(color: Colors.orangeAccent, fontSize: 10, fontWeight: FontWeight.bold))),
                     ],
@@ -361,13 +369,20 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                     children: [
                       Row(
                         children: [
-                          Text(w.name, style: TextStyle(color: (w.isChampion || w.isTVChampion) ? Colors.amber : Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                          Flexible(
+                            child: Text(
+                              w.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: (w.isChampion || w.isTVChampion) ? Colors.amber : Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                          ),
                           if (w.contractType == ContractType.specialAttraction) 
                             const Padding(padding: EdgeInsets.only(left: 4.0), child: Icon(Icons.star, color: Colors.amber, size: 12)),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text("${w.style.name.toUpperCase()} • ${w.cardPosition.toUpperCase()}", style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                      Text("${w.styleDisplayName} • ${w.cardPosition.toUpperCase()}", maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 10)),
                     ],
                   ),
                 ),
@@ -388,17 +403,31 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
   // RIGHT PANEL (60%): THE LOCKER ROOM DETAILS & ATTRIBUTES
   // ----------------------------------------------------------------
   Widget _buildRightDetailPanelContent() {
-    final bool isDesktop = MediaQuery.of(context).size.width > 600;
+    final bool isDesktop = MediaQuery.of(context).size.width >= kDesktopBreakpoint;
 
     if (_selectedWrestler == null) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.groups_rounded, size: 80, color: Colors.white10),
-            SizedBox(height: 16),
-            Text("SELECT A WRESTLER", style: TextStyle(color: Colors.white30, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-          ],
+      return Container(
+        width: double.infinity,
+        height: double.infinity,
+        color: Colors.black,
+        padding: const EdgeInsets.all(24.0),
+        child: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.groups_rounded, size: 80, color: Colors.white10),
+              SizedBox(height: 16),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  "SELECT A WRESTLER",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white30, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 2.0),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -436,7 +465,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                       children: [
                         Text(w.name.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                         const SizedBox(height: 4),
-                        Text("${w.style.name.toUpperCase()} • ${w.isHeel ? 'HEEL' : 'FACE'} • ${w.cardPosition.toUpperCase()}", style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
+                        Text("${w.styleDisplayName} • ${w.isHeel ? 'HEEL' : 'FACE'} • ${w.cardPosition.toUpperCase()}", style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 12),
                         
                         if (w.contractType == ContractType.specialAttraction) 
@@ -535,8 +564,8 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("You cannot negotiate with this star yet. They are resting or entertaining massive rival offers!"), backgroundColor: Colors.redAccent));
                             return;
                           }
-                          if (rosterState.roster.length >= 12) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Roster Full! Release someone first."), backgroundColor: Colors.redAccent));
+                          if (rosterState.roster.length >= 24) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Roster Full (24/24)! Release someone first."), backgroundColor: Colors.redAccent));
                             return;
                           }
                           showDialog(
@@ -573,8 +602,8 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
               
               if (_selectedTabIndex == 1)
                 _buildActionTile("ACTIVATE TO ROSTER", "Move back to active competition.", Icons.local_hospital, Colors.blueAccent, () async {
-                  if (rosterState.roster.length >= 12) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Roster Full! Free up a slot first."), backgroundColor: Colors.red));
+                  if (rosterState.roster.length >= 24) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Roster Full (24/24)! Free up a slot first."), backgroundColor: Colors.red));
                     return;
                   }
                   await notifier.removeFromIR(w);
@@ -591,35 +620,32 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${w.name} moved to Injured Reserve."), backgroundColor: Colors.orangeAccent));
                 }),
 
-              _buildActionTile("💊 MEDICAL REHAB (\$5,000)", "Heals Fatigue/Injury.", Icons.healing, Colors.greenAccent, () async {
+              _buildActionTile("💊 MEDICAL REHAB (\$5,000)", "Heals Fatigue & clears Injury.", Icons.healing, Colors.greenAccent, () async {
+                final gs = ref.read(gameProvider);
+                if (gs.cash < 5000) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Not enough cash for Medical Rehab!"), backgroundColor: Colors.redAccent));
+                  return;
+                }
                 await notifier.trainingAction(w, "HEAL", 5000);
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Medical Rehab successful! Stamina restored."), backgroundColor: Colors.greenAccent));
+                setState(() {});
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Medical Rehab successful! Injury & stamina restored."), backgroundColor: Colors.greenAccent));
               }),
               
-              _buildActionTile("💰 CASH BONUS (\$10,000)", "Fixes morale. Ends holdouts.", Icons.attach_money, Colors.amber, () {
+              _buildActionTile("💰 CASH BONUS (\$10,000)", "Fixes morale, updates market rate & ends holdouts.", Icons.attach_money, Colors.amber, () async {
                 final gs = ref.read(gameProvider);
                 if (gs.cash < 10000) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Not enough cash!"), backgroundColor: Colors.redAccent));
                   return;
                 }
-                ref.read(gameProvider.notifier).spendCash(10000);
-                
-                final isar = Isar.getInstance();
-                if (isar != null) {
-                  isar.writeTxnSync(() {
-                    w.morale = 100;
-                    w.isHoldingOut = false;
-                    isar.wrestlers.putSync(w);
-                  });
-                }
+                await notifier.trainingAction(w, "BONUS", 10000);
                 setState(() {});
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Bonus Paid! Morale restored."), backgroundColor: Colors.amber));
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Bonus Paid! Morale restored & logged to Ledger."), backgroundColor: Colors.amber));
               }),
               
-              // 🚨 THE FIX: Disable training if they are at MAX POTENTIAL
+              // 🚨 THE FIX: Disable training if they are at MAX POTENTIAL (Unified cost with Performance Center)
               _buildActionTile(
-                w.pop >= w.popPotential ? "MAX POTENTIAL REACHED" : "🎤 PROMO CLASS (\$10,000)", 
-                w.pop >= w.popPotential ? "Cannot increase Popularity further." : "Popularity +1.", 
+                w.pop >= w.popPotential ? "MAX POTENTIAL REACHED" : "🎤 PROMO CLASS (\$1,000)", 
+                w.pop >= w.popPotential ? "Cannot increase Popularity further." : "Popularity +1 (Synced with Performance Center).", 
                 w.pop >= w.popPotential ? Icons.block : Icons.mic, 
                 w.pop >= w.popPotential ? Colors.redAccent : Colors.purple, 
                 () async {
@@ -627,9 +653,48 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("This wrestler has reached their maximum star power!"), backgroundColor: Colors.redAccent));
                     return;
                   }
-                  await notifier.trainingAction(w, "POP", 10000);
+                  final gs = ref.read(gameProvider);
+                  if (gs.cash < 1000) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Not enough cash!"), backgroundColor: Colors.redAccent));
+                    return;
+                  }
+                  await notifier.trainingAction(w, "POP", 1000);
+                  setState(() {});
                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Promo Class Complete! Popularity increased."), backgroundColor: Colors.purple));
               }),
+
+              if (_selectedTabIndex == 0 &&
+                  w.contractType != ContractType.specialAttraction &&
+                  (w.pop >= 75 || w.isVeteranPlateau))
+                _buildActionTile(
+                  "★ SPECIAL ATTRACTION DEAL",
+                  "Limit veteran to PPVs & major specials (+3 POP, slows fatigue).",
+                  Icons.star,
+                  Colors.amber,
+                  () async {
+                    try {
+                      await notifier.transitionToSpecialAttraction(w);
+                      setState(() {});
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("${w.name} transitioned to PPV-only Special Attraction!"),
+                            backgroundColor: Colors.amber,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(e.toString().replaceAll("Exception: ", "")),
+                            backgroundColor: Colors.redAccent,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                ),
 
               _buildActionTile("TURN ${w.isHeel ? 'FACE' : 'HEEL'}", "Switch alignment instantly.", Icons.compare_arrows, Colors.white, () {
                 notifier.turnHeelFace(w);
@@ -701,13 +766,21 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
           TextButton(child: const Text("Cancel", style: TextStyle(color: Colors.grey)), onPressed: () => Navigator.pop(ctx)),
           TextButton(
             child: const Text("PAY BUYOUT & RELEASE", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-            onPressed: () {
-              Navigator.pop(ctx); 
-              notifier.releaseWrestler(w);
+            onPressed: () async {
+              Navigator.pop(ctx);
+              if (buyoutCost > 0) {
+                ref.read(gameProvider.notifier).recordTransaction(
+                  delta: -buyoutCost,
+                  category: LedgerCategory.talentBonusAndBuyout,
+                  note: "Contract Buyout: ${w.name}",
+                  allowNegative: true,
+                );
+              }
+              await notifier.releaseWrestler(w);
               _clearSelection();
               if (mounted) {
                 if (!isDesktop) Navigator.pop(context); 
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${w.name} released. \$$buyoutCost buyout paid."), backgroundColor: Colors.red));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${w.name} released. \$$buyoutCost buyout paid & logged."), backgroundColor: Colors.red));
               }
             },
           ),
@@ -739,19 +812,23 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
   }
 
   void _showStyleDialog(BuildContext context, Wrestler w, RosterNotifier notifier) {
-    showModalBottomSheet(context: context, backgroundColor: const Color(0xFF1E1E1E), builder: (sheetContext) => Container(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text("SELECT NEW FIGHTING STYLE", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 20),
-          _buildStyleOption(context, "BRAWLER (Puncher)", WrestlingStyle.brawler, notifier, w),
-          _buildStyleOption(context, "TECHNICIAN (Grappler)", WrestlingStyle.technician, notifier, w),
-          _buildStyleOption(context, "HIGH FLYER (Speed)", WrestlingStyle.highFlyer, notifier, w),
-          _buildStyleOption(context, "GIANT (Power)", WrestlingStyle.giant, notifier, w),
-          _buildStyleOption(context, "ENTERTAINER (Charisma)", WrestlingStyle.entertainer, notifier, w),
-        ],
+    showModalBottomSheet(context: context, backgroundColor: const Color(0xFF1E1E1E), builder: (sheetContext) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("SELECT FIGHTING STYLE (7 ARCHETYPES)", style: TextStyle(color: Colors.amber, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+            const SizedBox(height: 16),
+            _buildStyleOption(context, "POWERHOUSE (Strength & Dominance)", WrestlingStyle.powerhouse, notifier, w),
+            _buildStyleOption(context, "HIGH-FLYER (Aerial & Speed)", WrestlingStyle.highFlyer, notifier, w),
+            _buildStyleOption(context, "TECHNICAL (Chain Wrestling & Counters)", WrestlingStyle.technician, notifier, w),
+            _buildStyleOption(context, "BRAWLER (Hardcore & Street Fight)", WrestlingStyle.brawler, notifier, w),
+            _buildStyleOption(context, "STRONG STYLE (Stiff Strikes & Spirit)", WrestlingStyle.strongStyle, notifier, w),
+            _buildStyleOption(context, "SUBMISSION SPECIALIST (Tap-Out Master)", WrestlingStyle.submissionSpecialist, notifier, w),
+            _buildStyleOption(context, "SHOWMAN (Charisma & Crowd Work)", WrestlingStyle.entertainer, notifier, w),
+          ],
+        ),
       ),
     ));
   }

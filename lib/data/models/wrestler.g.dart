@@ -15,193 +15,258 @@ extension GetWrestlerCollection on Isar {
 
 const WrestlerSchema = CollectionSchema(
   name: r'Wrestler',
-  id: -6551481669569375151,
+  id: (-1525385695 * 0x100000000) + 4241855569,
   properties: {
-    r'activePromise': PropertySchema(
+    r'academyReadyWeeks': PropertySchema(
       id: 0,
+      name: r'academyReadyWeeks',
+      type: IsarType.long,
+    ),
+    r'activePromise': PropertySchema(
+      id: 1,
       name: r'activePromise',
       type: IsarType.string,
     ),
+    r'age': PropertySchema(
+      id: 2,
+      name: r'age',
+      type: IsarType.long,
+    ),
     r'cardPosition': PropertySchema(
-      id: 1,
+      id: 3,
       name: r'cardPosition',
       type: IsarType.string,
     ),
+    r'careerMileage': PropertySchema(
+      id: 4,
+      name: r'careerMileage',
+      type: IsarType.long,
+    ),
     r'companyId': PropertySchema(
-      id: 2,
+      id: 5,
       name: r'companyId',
       type: IsarType.long,
     ),
     r'condition': PropertySchema(
-      id: 3,
+      id: 6,
       name: r'condition',
       type: IsarType.long,
     ),
     r'contractType': PropertySchema(
-      id: 4,
+      id: 7,
       name: r'contractType',
       type: IsarType.byte,
       enumMap: _WrestlercontractTypeEnumValueMap,
     ),
     r'contractWeeks': PropertySchema(
-      id: 5,
+      id: 8,
       name: r'contractWeeks',
       type: IsarType.long,
     ),
     r'contractedPop': PropertySchema(
-      id: 6,
+      id: 9,
       name: r'contractedPop',
       type: IsarType.long,
     ),
     r'cooldownUntilWeek': PropertySchema(
-      id: 7,
+      id: 10,
       name: r'cooldownUntilWeek',
       type: IsarType.long,
     ),
     r'desireToWin': PropertySchema(
-      id: 8,
+      id: 11,
       name: r'desireToWin',
       type: IsarType.long,
     ),
+    r'finisherName': PropertySchema(
+      id: 12,
+      name: r'finisherName',
+      type: IsarType.string,
+    ),
     r'gimmickStaleness': PropertySchema(
-      id: 9,
+      id: 13,
       name: r'gimmickStaleness',
       type: IsarType.long,
     ),
     r'greed': PropertySchema(
-      id: 10,
+      id: 14,
       name: r'greed',
       type: IsarType.long,
     ),
     r'hasCreativeControl': PropertySchema(
-      id: 11,
+      id: 15,
       name: r'hasCreativeControl',
       type: IsarType.bool,
     ),
     r'imagePath': PropertySchema(
-      id: 12,
+      id: 16,
       name: r'imagePath',
       type: IsarType.string,
     ),
     r'imageUrl': PropertySchema(
-      id: 13,
+      id: 17,
       name: r'imageUrl',
       type: IsarType.string,
     ),
     r'injuryWeeks': PropertySchema(
-      id: 14,
+      id: 18,
       name: r'injuryWeeks',
       type: IsarType.long,
     ),
     r'isChampion': PropertySchema(
-      id: 15,
+      id: 19,
       name: r'isChampion',
       type: IsarType.bool,
     ),
     r'isHeel': PropertySchema(
-      id: 16,
+      id: 20,
       name: r'isHeel',
       type: IsarType.bool,
     ),
     r'isHoldingOut': PropertySchema(
-      id: 17,
+      id: 21,
       name: r'isHoldingOut',
       type: IsarType.bool,
     ),
+    r'isInAcademy': PropertySchema(
+      id: 22,
+      name: r'isInAcademy',
+      type: IsarType.bool,
+    ),
+    r'isInRehabSlot': PropertySchema(
+      id: 23,
+      name: r'isInRehabSlot',
+      type: IsarType.bool,
+    ),
     r'isInjured': PropertySchema(
-      id: 18,
+      id: 24,
       name: r'isInjured',
       type: IsarType.bool,
     ),
     r'isOnIR': PropertySchema(
-      id: 19,
+      id: 25,
       name: r'isOnIR',
       type: IsarType.bool,
     ),
+    r'isRetired': PropertySchema(
+      id: 26,
+      name: r'isRetired',
+      type: IsarType.bool,
+    ),
     r'isRookie': PropertySchema(
-      id: 20,
+      id: 27,
       name: r'isRookie',
       type: IsarType.bool,
     ),
     r'isScouted': PropertySchema(
-      id: 21,
+      id: 28,
       name: r'isScouted',
       type: IsarType.bool,
     ),
     r'isTVChampion': PropertySchema(
-      id: 22,
+      id: 29,
       name: r'isTVChampion',
       type: IsarType.bool,
     ),
+    r'lossStreak': PropertySchema(
+      id: 30,
+      name: r'lossStreak',
+      type: IsarType.long,
+    ),
     r'loyalty': PropertySchema(
-      id: 23,
+      id: 31,
       name: r'loyalty',
       type: IsarType.long,
     ),
     r'matchesWorked': PropertySchema(
-      id: 24,
+      id: 32,
       name: r'matchesWorked',
       type: IsarType.long,
     ),
     r'micSkill': PropertySchema(
-      id: 25,
+      id: 33,
       name: r'micSkill',
       type: IsarType.long,
     ),
     r'morale': PropertySchema(
-      id: 26,
+      id: 34,
       name: r'morale',
       type: IsarType.long,
     ),
     r'name': PropertySchema(
-      id: 27,
+      id: 35,
       name: r'name',
       type: IsarType.string,
     ),
+    r'nickname': PropertySchema(
+      id: 36,
+      name: r'nickname',
+      type: IsarType.string,
+    ),
     r'pop': PropertySchema(
-      id: 28,
+      id: 37,
       name: r'pop',
       type: IsarType.long,
     ),
     r'popPotential': PropertySchema(
-      id: 29,
+      id: 38,
       name: r'popPotential',
       type: IsarType.long,
     ),
     r'potentialSkill': PropertySchema(
-      id: 30,
+      id: 39,
       name: r'potentialSkill',
       type: IsarType.long,
     ),
     r'promiseDeadline': PropertySchema(
-      id: 31,
+      id: 40,
       name: r'promiseDeadline',
       type: IsarType.long,
     ),
+    r'region': PropertySchema(
+      id: 41,
+      name: r'region',
+      type: IsarType.string,
+    ),
+    r'retirementWeeksLeft': PropertySchema(
+      id: 42,
+      name: r'retirementWeeksLeft',
+      type: IsarType.long,
+    ),
     r'ringSkill': PropertySchema(
-      id: 32,
+      id: 43,
       name: r'ringSkill',
       type: IsarType.long,
     ),
     r'salary': PropertySchema(
-      id: 33,
+      id: 44,
       name: r'salary',
       type: IsarType.long,
     ),
     r'stamina': PropertySchema(
-      id: 34,
+      id: 45,
       name: r'stamina',
       type: IsarType.long,
     ),
     r'style': PropertySchema(
-      id: 35,
+      id: 46,
       name: r'style',
       type: IsarType.byte,
       enumMap: _WrestlerstyleEnumValueMap,
     ),
     r'upfrontBonus': PropertySchema(
-      id: 36,
+      id: 47,
       name: r'upfrontBonus',
+      type: IsarType.long,
+    ),
+    r'weeksUnbooked': PropertySchema(
+      id: 48,
+      name: r'weeksUnbooked',
+      type: IsarType.long,
+    ),
+    r'winStreak': PropertySchema(
+      id: 49,
+      name: r'winStreak',
       type: IsarType.long,
     )
   },
@@ -228,6 +293,12 @@ int _wrestlerEstimateSize(
   bytesCount += 3 + object.activePromise.length * 3;
   bytesCount += 3 + object.cardPosition.length * 3;
   {
+    final value = object.finisherName;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.imagePath;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -240,6 +311,18 @@ int _wrestlerEstimateSize(
     }
   }
   bytesCount += 3 + object.name.length * 3;
+  {
+    final value = object.nickname;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.region;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -249,43 +332,56 @@ void _wrestlerSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.activePromise);
-  writer.writeString(offsets[1], object.cardPosition);
-  writer.writeLong(offsets[2], object.companyId);
-  writer.writeLong(offsets[3], object.condition);
-  writer.writeByte(offsets[4], object.contractType.index);
-  writer.writeLong(offsets[5], object.contractWeeks);
-  writer.writeLong(offsets[6], object.contractedPop);
-  writer.writeLong(offsets[7], object.cooldownUntilWeek);
-  writer.writeLong(offsets[8], object.desireToWin);
-  writer.writeLong(offsets[9], object.gimmickStaleness);
-  writer.writeLong(offsets[10], object.greed);
-  writer.writeBool(offsets[11], object.hasCreativeControl);
-  writer.writeString(offsets[12], object.imagePath);
-  writer.writeString(offsets[13], object.imageUrl);
-  writer.writeLong(offsets[14], object.injuryWeeks);
-  writer.writeBool(offsets[15], object.isChampion);
-  writer.writeBool(offsets[16], object.isHeel);
-  writer.writeBool(offsets[17], object.isHoldingOut);
-  writer.writeBool(offsets[18], object.isInjured);
-  writer.writeBool(offsets[19], object.isOnIR);
-  writer.writeBool(offsets[20], object.isRookie);
-  writer.writeBool(offsets[21], object.isScouted);
-  writer.writeBool(offsets[22], object.isTVChampion);
-  writer.writeLong(offsets[23], object.loyalty);
-  writer.writeLong(offsets[24], object.matchesWorked);
-  writer.writeLong(offsets[25], object.micSkill);
-  writer.writeLong(offsets[26], object.morale);
-  writer.writeString(offsets[27], object.name);
-  writer.writeLong(offsets[28], object.pop);
-  writer.writeLong(offsets[29], object.popPotential);
-  writer.writeLong(offsets[30], object.potentialSkill);
-  writer.writeLong(offsets[31], object.promiseDeadline);
-  writer.writeLong(offsets[32], object.ringSkill);
-  writer.writeLong(offsets[33], object.salary);
-  writer.writeLong(offsets[34], object.stamina);
-  writer.writeByte(offsets[35], object.style.index);
-  writer.writeLong(offsets[36], object.upfrontBonus);
+  writer.writeLong(offsets[0], object.academyReadyWeeks);
+  writer.writeString(offsets[1], object.activePromise);
+  writer.writeLong(offsets[2], object.age);
+  writer.writeString(offsets[3], object.cardPosition);
+  writer.writeLong(offsets[4], object.careerMileage);
+  writer.writeLong(offsets[5], object.companyId);
+  writer.writeLong(offsets[6], object.condition);
+  writer.writeByte(offsets[7], object.contractType.index);
+  writer.writeLong(offsets[8], object.contractWeeks);
+  writer.writeLong(offsets[9], object.contractedPop);
+  writer.writeLong(offsets[10], object.cooldownUntilWeek);
+  writer.writeLong(offsets[11], object.desireToWin);
+  writer.writeString(offsets[12], object.finisherName);
+  writer.writeLong(offsets[13], object.gimmickStaleness);
+  writer.writeLong(offsets[14], object.greed);
+  writer.writeBool(offsets[15], object.hasCreativeControl);
+  writer.writeString(offsets[16], object.imagePath);
+  writer.writeString(offsets[17], object.imageUrl);
+  writer.writeLong(offsets[18], object.injuryWeeks);
+  writer.writeBool(offsets[19], object.isChampion);
+  writer.writeBool(offsets[20], object.isHeel);
+  writer.writeBool(offsets[21], object.isHoldingOut);
+  writer.writeBool(offsets[22], object.isInAcademy);
+  writer.writeBool(offsets[23], object.isInRehabSlot);
+  writer.writeBool(offsets[24], object.isInjured);
+  writer.writeBool(offsets[25], object.isOnIR);
+  writer.writeBool(offsets[26], object.isRetired);
+  writer.writeBool(offsets[27], object.isRookie);
+  writer.writeBool(offsets[28], object.isScouted);
+  writer.writeBool(offsets[29], object.isTVChampion);
+  writer.writeLong(offsets[30], object.lossStreak);
+  writer.writeLong(offsets[31], object.loyalty);
+  writer.writeLong(offsets[32], object.matchesWorked);
+  writer.writeLong(offsets[33], object.micSkill);
+  writer.writeLong(offsets[34], object.morale);
+  writer.writeString(offsets[35], object.name);
+  writer.writeString(offsets[36], object.nickname);
+  writer.writeLong(offsets[37], object.pop);
+  writer.writeLong(offsets[38], object.popPotential);
+  writer.writeLong(offsets[39], object.potentialSkill);
+  writer.writeLong(offsets[40], object.promiseDeadline);
+  writer.writeString(offsets[41], object.region);
+  writer.writeLong(offsets[42], object.retirementWeeksLeft);
+  writer.writeLong(offsets[43], object.ringSkill);
+  writer.writeLong(offsets[44], object.salary);
+  writer.writeLong(offsets[45], object.stamina);
+  writer.writeByte(offsets[46], object.style.index);
+  writer.writeLong(offsets[47], object.upfrontBonus);
+  writer.writeLong(offsets[48], object.weeksUnbooked);
+  writer.writeLong(offsets[49], object.winStreak);
 }
 
 Wrestler _wrestlerDeserialize(
@@ -295,48 +391,61 @@ Wrestler _wrestlerDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Wrestler();
-  object.activePromise = reader.readString(offsets[0]);
-  object.cardPosition = reader.readString(offsets[1]);
-  object.companyId = reader.readLong(offsets[2]);
-  object.condition = reader.readLong(offsets[3]);
+  object.academyReadyWeeks = reader.readLongOrNull(offsets[0]);
+  object.activePromise = reader.readString(offsets[1]);
+  object.age = reader.readLongOrNull(offsets[2]);
+  object.cardPosition = reader.readString(offsets[3]);
+  object.careerMileage = reader.readLongOrNull(offsets[4]);
+  object.companyId = reader.readLong(offsets[5]);
+  object.condition = reader.readLong(offsets[6]);
   object.contractType =
-      _WrestlercontractTypeValueEnumMap[reader.readByteOrNull(offsets[4])] ??
+      _WrestlercontractTypeValueEnumMap[reader.readByteOrNull(offsets[7])] ??
           ContractType.standard;
-  object.contractWeeks = reader.readLong(offsets[5]);
-  object.contractedPop = reader.readLong(offsets[6]);
-  object.cooldownUntilWeek = reader.readLong(offsets[7]);
-  object.desireToWin = reader.readLong(offsets[8]);
-  object.gimmickStaleness = reader.readLong(offsets[9]);
-  object.greed = reader.readLong(offsets[10]);
-  object.hasCreativeControl = reader.readBool(offsets[11]);
+  object.contractWeeks = reader.readLong(offsets[8]);
+  object.contractedPop = reader.readLong(offsets[9]);
+  object.cooldownUntilWeek = reader.readLong(offsets[10]);
+  object.desireToWin = reader.readLong(offsets[11]);
+  object.finisherName = reader.readStringOrNull(offsets[12]);
+  object.gimmickStaleness = reader.readLong(offsets[13]);
+  object.greed = reader.readLong(offsets[14]);
+  object.hasCreativeControl = reader.readBool(offsets[15]);
   object.id = id;
-  object.imagePath = reader.readStringOrNull(offsets[12]);
-  object.imageUrl = reader.readStringOrNull(offsets[13]);
-  object.injuryWeeks = reader.readLong(offsets[14]);
-  object.isChampion = reader.readBool(offsets[15]);
-  object.isHeel = reader.readBool(offsets[16]);
-  object.isHoldingOut = reader.readBool(offsets[17]);
-  object.isInjured = reader.readBool(offsets[18]);
-  object.isOnIR = reader.readBool(offsets[19]);
-  object.isRookie = reader.readBool(offsets[20]);
-  object.isScouted = reader.readBool(offsets[21]);
-  object.isTVChampion = reader.readBool(offsets[22]);
-  object.loyalty = reader.readLong(offsets[23]);
-  object.matchesWorked = reader.readLong(offsets[24]);
-  object.micSkill = reader.readLong(offsets[25]);
-  object.morale = reader.readLong(offsets[26]);
-  object.name = reader.readString(offsets[27]);
-  object.pop = reader.readLong(offsets[28]);
-  object.popPotential = reader.readLong(offsets[29]);
-  object.potentialSkill = reader.readLong(offsets[30]);
-  object.promiseDeadline = reader.readLong(offsets[31]);
-  object.ringSkill = reader.readLong(offsets[32]);
-  object.salary = reader.readLong(offsets[33]);
-  object.stamina = reader.readLong(offsets[34]);
+  object.imagePath = reader.readStringOrNull(offsets[16]);
+  object.imageUrl = reader.readStringOrNull(offsets[17]);
+  object.injuryWeeks = reader.readLong(offsets[18]);
+  object.isChampion = reader.readBool(offsets[19]);
+  object.isHeel = reader.readBool(offsets[20]);
+  object.isHoldingOut = reader.readBool(offsets[21]);
+  object.isInAcademy = reader.readBoolOrNull(offsets[22]);
+  object.isInRehabSlot = reader.readBoolOrNull(offsets[23]);
+  object.isInjured = reader.readBool(offsets[24]);
+  object.isOnIR = reader.readBool(offsets[25]);
+  object.isRetired = reader.readBoolOrNull(offsets[26]);
+  object.isRookie = reader.readBool(offsets[27]);
+  object.isScouted = reader.readBool(offsets[28]);
+  object.isTVChampion = reader.readBool(offsets[29]);
+  object.lossStreak = reader.readLongOrNull(offsets[30]);
+  object.loyalty = reader.readLong(offsets[31]);
+  object.matchesWorked = reader.readLong(offsets[32]);
+  object.micSkill = reader.readLong(offsets[33]);
+  object.morale = reader.readLong(offsets[34]);
+  object.name = reader.readString(offsets[35]);
+  object.nickname = reader.readStringOrNull(offsets[36]);
+  object.pop = reader.readLong(offsets[37]);
+  object.popPotential = reader.readLong(offsets[38]);
+  object.potentialSkill = reader.readLong(offsets[39]);
+  object.promiseDeadline = reader.readLong(offsets[40]);
+  object.region = reader.readStringOrNull(offsets[41]);
+  object.retirementWeeksLeft = reader.readLongOrNull(offsets[42]);
+  object.ringSkill = reader.readLong(offsets[43]);
+  object.salary = reader.readLong(offsets[44]);
+  object.stamina = reader.readLong(offsets[45]);
   object.style =
-      _WrestlerstyleValueEnumMap[reader.readByteOrNull(offsets[35])] ??
+      _WrestlerstyleValueEnumMap[reader.readByteOrNull(offsets[46])] ??
           WrestlingStyle.brawler;
-  object.upfrontBonus = reader.readLong(offsets[36]);
+  object.upfrontBonus = reader.readLong(offsets[47]);
+  object.weeksUnbooked = reader.readLongOrNull(offsets[48]);
+  object.winStreak = reader.readLongOrNull(offsets[49]);
   return object;
 }
 
@@ -348,23 +457,23 @@ P _wrestlerDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readString(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 1:
       return (reader.readString(offset)) as P;
     case 2:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 3:
-      return (reader.readLong(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 4:
-      return (_WrestlercontractTypeValueEnumMap[
-              reader.readByteOrNull(offset)] ??
-          ContractType.standard) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 5:
       return (reader.readLong(offset)) as P;
     case 6:
       return (reader.readLong(offset)) as P;
     case 7:
-      return (reader.readLong(offset)) as P;
+      return (_WrestlercontractTypeValueEnumMap[
+              reader.readByteOrNull(offset)] ??
+          ContractType.standard) as P;
     case 8:
       return (reader.readLong(offset)) as P;
     case 9:
@@ -372,21 +481,21 @@ P _wrestlerDeserializeProp<P>(
     case 10:
       return (reader.readLong(offset)) as P;
     case 11:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 12:
       return (reader.readStringOrNull(offset)) as P;
     case 13:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 14:
       return (reader.readLong(offset)) as P;
     case 15:
       return (reader.readBool(offset)) as P;
     case 16:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 17:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 18:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 19:
       return (reader.readBool(offset)) as P;
     case 20:
@@ -394,23 +503,23 @@ P _wrestlerDeserializeProp<P>(
     case 21:
       return (reader.readBool(offset)) as P;
     case 22:
-      return (reader.readBool(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 23:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 24:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 25:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 26:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 27:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 28:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 29:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 30:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 31:
       return (reader.readLong(offset)) as P;
     case 32:
@@ -420,10 +529,36 @@ P _wrestlerDeserializeProp<P>(
     case 34:
       return (reader.readLong(offset)) as P;
     case 35:
+      return (reader.readString(offset)) as P;
+    case 36:
+      return (reader.readStringOrNull(offset)) as P;
+    case 37:
+      return (reader.readLong(offset)) as P;
+    case 38:
+      return (reader.readLong(offset)) as P;
+    case 39:
+      return (reader.readLong(offset)) as P;
+    case 40:
+      return (reader.readLong(offset)) as P;
+    case 41:
+      return (reader.readStringOrNull(offset)) as P;
+    case 42:
+      return (reader.readLongOrNull(offset)) as P;
+    case 43:
+      return (reader.readLong(offset)) as P;
+    case 44:
+      return (reader.readLong(offset)) as P;
+    case 45:
+      return (reader.readLong(offset)) as P;
+    case 46:
       return (_WrestlerstyleValueEnumMap[reader.readByteOrNull(offset)] ??
           WrestlingStyle.brawler) as P;
-    case 36:
+    case 47:
       return (reader.readLong(offset)) as P;
+    case 48:
+      return (reader.readLongOrNull(offset)) as P;
+    case 49:
+      return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -448,6 +583,8 @@ const _WrestlerstyleEnumValueMap = {
   'luchador': 5,
   'entertainer': 6,
   'hardcore': 7,
+  'strongStyle': 8,
+  'submissionSpecialist': 9,
 };
 const _WrestlerstyleValueEnumMap = {
   0: WrestlingStyle.brawler,
@@ -458,6 +595,8 @@ const _WrestlerstyleValueEnumMap = {
   5: WrestlingStyle.luchador,
   6: WrestlingStyle.entertainer,
   7: WrestlingStyle.hardcore,
+  8: WrestlingStyle.strongStyle,
+  9: WrestlingStyle.submissionSpecialist,
 };
 
 Id _wrestlerGetId(Wrestler object) {
@@ -549,6 +688,80 @@ extension WrestlerQueryWhere on QueryBuilder<Wrestler, Wrestler, QWhereClause> {
 
 extension WrestlerQueryFilter
     on QueryBuilder<Wrestler, Wrestler, QFilterCondition> {
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      academyReadyWeeksIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'academyReadyWeeks',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      academyReadyWeeksIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'academyReadyWeeks',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      academyReadyWeeksEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'academyReadyWeeks',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      academyReadyWeeksGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'academyReadyWeeks',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      academyReadyWeeksLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'academyReadyWeeks',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      academyReadyWeeksBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'academyReadyWeeks',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> activePromiseEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -683,6 +896,75 @@ extension WrestlerQueryFilter
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> ageIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'age',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> ageIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'age',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> ageEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'age',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> ageGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'age',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> ageLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'age',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> ageBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'age',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> cardPositionEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -813,6 +1095,78 @@ extension WrestlerQueryFilter
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'cardPosition',
         value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      careerMileageIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'careerMileage',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      careerMileageIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'careerMileage',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> careerMileageEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'careerMileage',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      careerMileageGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'careerMileage',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> careerMileageLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'careerMileage',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> careerMileageBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'careerMileage',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
       ));
     });
   }
@@ -1191,6 +1545,157 @@ extension WrestlerQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'finisherName',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      finisherNameIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'finisherName',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'finisherName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      finisherNameGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'finisherName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'finisherName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'finisherName',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      finisherNameStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'finisherName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'finisherName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'finisherName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> finisherNameMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'finisherName',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      finisherNameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'finisherName',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      finisherNameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'finisherName',
+        value: '',
       ));
     });
   }
@@ -1743,6 +2248,61 @@ extension WrestlerQueryFilter
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isInAcademyIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'isInAcademy',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      isInAcademyIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'isInAcademy',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isInAcademyEqualTo(
+      bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isInAcademy',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      isInRehabSlotIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'isInRehabSlot',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      isInRehabSlotIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'isInRehabSlot',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isInRehabSlotEqualTo(
+      bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isInRehabSlot',
+        value: value,
+      ));
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isInjuredEqualTo(
       bool value) {
     return QueryBuilder.apply(this, (query) {
@@ -1758,6 +2318,32 @@ extension WrestlerQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'isOnIR',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isRetiredIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'isRetired',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isRetiredIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'isRetired',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> isRetiredEqualTo(
+      bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isRetired',
         value: value,
       ));
     });
@@ -1789,6 +2375,76 @@ extension WrestlerQueryFilter
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'isTVChampion',
         value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> lossStreakIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'lossStreak',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      lossStreakIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'lossStreak',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> lossStreakEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'lossStreak',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> lossStreakGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'lossStreak',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> lossStreakLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'lossStreak',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> lossStreakBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'lossStreak',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
       ));
     });
   }
@@ -2136,6 +2792,152 @@ extension WrestlerQueryFilter
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'nickname',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'nickname',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'nickname',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'nickname',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'nickname',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'nickname',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'nickname',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'nickname',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'nickname',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'nickname',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'nickname',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> nicknameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'nickname',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> popEqualTo(
       int value) {
     return QueryBuilder.apply(this, (query) {
@@ -2346,6 +3148,226 @@ extension WrestlerQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'promiseDeadline',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'region',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'region',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'region',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'region',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'region',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'region',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'region',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'region',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'region',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'region',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'region',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> regionIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'region',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      retirementWeeksLeftIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'retirementWeeksLeft',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      retirementWeeksLeftIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'retirementWeeksLeft',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      retirementWeeksLeftEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'retirementWeeksLeft',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      retirementWeeksLeftGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'retirementWeeksLeft',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      retirementWeeksLeftLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'retirementWeeksLeft',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      retirementWeeksLeftBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'retirementWeeksLeft',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -2619,6 +3641,147 @@ extension WrestlerQueryFilter
       ));
     });
   }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      weeksUnbookedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'weeksUnbooked',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      weeksUnbookedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'weeksUnbooked',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> weeksUnbookedEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'weeksUnbooked',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      weeksUnbookedGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'weeksUnbooked',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> weeksUnbookedLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'weeksUnbooked',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> weeksUnbookedBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'weeksUnbooked',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> winStreakIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'winStreak',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> winStreakIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'winStreak',
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> winStreakEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'winStreak',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> winStreakGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'winStreak',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> winStreakLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'winStreak',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition> winStreakBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'winStreak',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
 }
 
 extension WrestlerQueryObject
@@ -2628,6 +3791,18 @@ extension WrestlerQueryLinks
     on QueryBuilder<Wrestler, Wrestler, QFilterCondition> {}
 
 extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByAcademyReadyWeeks() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'academyReadyWeeks', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByAcademyReadyWeeksDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'academyReadyWeeks', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByActivePromise() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'activePromise', Sort.asc);
@@ -2640,6 +3815,18 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByAge() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'age', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByAgeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'age', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByCardPosition() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cardPosition', Sort.asc);
@@ -2649,6 +3836,18 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByCardPositionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cardPosition', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByCareerMileage() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'careerMileage', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByCareerMileageDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'careerMileage', Sort.desc);
     });
   }
 
@@ -2733,6 +3932,18 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByDesireToWinDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'desireToWin', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByFinisherName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'finisherName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByFinisherNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'finisherName', Sort.desc);
     });
   }
 
@@ -2845,6 +4056,30 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsInAcademy() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInAcademy', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsInAcademyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInAcademy', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsInRehabSlot() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInRehabSlot', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsInRehabSlotDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInRehabSlot', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsInjured() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isInjured', Sort.asc);
@@ -2866,6 +4101,18 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsOnIRDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isOnIR', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsRetired() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRetired', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsRetiredDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRetired', Sort.desc);
     });
   }
 
@@ -2902,6 +4149,18 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByIsTVChampionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isTVChampion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByLossStreak() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lossStreak', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByLossStreakDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lossStreak', Sort.desc);
     });
   }
 
@@ -2965,6 +4224,18 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByNickname() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nickname', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByNicknameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nickname', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByPop() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'pop', Sort.asc);
@@ -3010,6 +4281,31 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByPromiseDeadlineDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'promiseDeadline', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByRegion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'region', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByRegionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'region', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByRetirementWeeksLeft() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retirementWeeksLeft', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      sortByRetirementWeeksLeftDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retirementWeeksLeft', Sort.desc);
     });
   }
 
@@ -3072,10 +4368,46 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
       return query.addSortBy(r'upfrontBonus', Sort.desc);
     });
   }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByWeeksUnbooked() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'weeksUnbooked', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByWeeksUnbookedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'weeksUnbooked', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByWinStreak() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'winStreak', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByWinStreakDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'winStreak', Sort.desc);
+    });
+  }
 }
 
 extension WrestlerQuerySortThenBy
     on QueryBuilder<Wrestler, Wrestler, QSortThenBy> {
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByAcademyReadyWeeks() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'academyReadyWeeks', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByAcademyReadyWeeksDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'academyReadyWeeks', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByActivePromise() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'activePromise', Sort.asc);
@@ -3088,6 +4420,18 @@ extension WrestlerQuerySortThenBy
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByAge() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'age', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByAgeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'age', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByCardPosition() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cardPosition', Sort.asc);
@@ -3097,6 +4441,18 @@ extension WrestlerQuerySortThenBy
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByCardPositionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cardPosition', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByCareerMileage() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'careerMileage', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByCareerMileageDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'careerMileage', Sort.desc);
     });
   }
 
@@ -3181,6 +4537,18 @@ extension WrestlerQuerySortThenBy
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByDesireToWinDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'desireToWin', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByFinisherName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'finisherName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByFinisherNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'finisherName', Sort.desc);
     });
   }
 
@@ -3305,6 +4673,30 @@ extension WrestlerQuerySortThenBy
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsInAcademy() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInAcademy', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsInAcademyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInAcademy', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsInRehabSlot() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInRehabSlot', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsInRehabSlotDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isInRehabSlot', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsInjured() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isInjured', Sort.asc);
@@ -3326,6 +4718,18 @@ extension WrestlerQuerySortThenBy
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsOnIRDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isOnIR', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsRetired() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRetired', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsRetiredDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRetired', Sort.desc);
     });
   }
 
@@ -3362,6 +4766,18 @@ extension WrestlerQuerySortThenBy
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByIsTVChampionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isTVChampion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByLossStreak() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lossStreak', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByLossStreakDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lossStreak', Sort.desc);
     });
   }
 
@@ -3425,6 +4841,18 @@ extension WrestlerQuerySortThenBy
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByNickname() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nickname', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByNicknameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nickname', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByPop() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'pop', Sort.asc);
@@ -3470,6 +4898,31 @@ extension WrestlerQuerySortThenBy
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByPromiseDeadlineDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'promiseDeadline', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByRegion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'region', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByRegionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'region', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByRetirementWeeksLeft() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retirementWeeksLeft', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      thenByRetirementWeeksLeftDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retirementWeeksLeft', Sort.desc);
     });
   }
 
@@ -3532,10 +4985,40 @@ extension WrestlerQuerySortThenBy
       return query.addSortBy(r'upfrontBonus', Sort.desc);
     });
   }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByWeeksUnbooked() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'weeksUnbooked', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByWeeksUnbookedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'weeksUnbooked', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByWinStreak() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'winStreak', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByWinStreakDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'winStreak', Sort.desc);
+    });
+  }
 }
 
 extension WrestlerQueryWhereDistinct
     on QueryBuilder<Wrestler, Wrestler, QDistinct> {
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByAcademyReadyWeeks() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'academyReadyWeeks');
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByActivePromise(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -3544,10 +5027,22 @@ extension WrestlerQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByAge() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'age');
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByCardPosition(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'cardPosition', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByCareerMileage() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'careerMileage');
     });
   }
 
@@ -3590,6 +5085,13 @@ extension WrestlerQueryWhereDistinct
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByDesireToWin() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'desireToWin');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByFinisherName(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'finisherName', caseSensitive: caseSensitive);
     });
   }
 
@@ -3649,6 +5151,18 @@ extension WrestlerQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByIsInAcademy() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isInAcademy');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByIsInRehabSlot() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isInRehabSlot');
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByIsInjured() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isInjured');
@@ -3658,6 +5172,12 @@ extension WrestlerQueryWhereDistinct
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByIsOnIR() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isOnIR');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByIsRetired() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isRetired');
     });
   }
 
@@ -3676,6 +5196,12 @@ extension WrestlerQueryWhereDistinct
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByIsTVChampion() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isTVChampion');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByLossStreak() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'lossStreak');
     });
   }
 
@@ -3710,6 +5236,13 @@ extension WrestlerQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByNickname(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'nickname', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByPop() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'pop');
@@ -3731,6 +5264,19 @@ extension WrestlerQueryWhereDistinct
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByPromiseDeadline() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'promiseDeadline');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByRegion(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'region', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByRetirementWeeksLeft() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'retirementWeeksLeft');
     });
   }
 
@@ -3763,6 +5309,18 @@ extension WrestlerQueryWhereDistinct
       return query.addDistinctBy(r'upfrontBonus');
     });
   }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByWeeksUnbooked() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'weeksUnbooked');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByWinStreak() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'winStreak');
+    });
+  }
 }
 
 extension WrestlerQueryProperty
@@ -3773,15 +5331,33 @@ extension WrestlerQueryProperty
     });
   }
 
+  QueryBuilder<Wrestler, int?, QQueryOperations> academyReadyWeeksProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'academyReadyWeeks');
+    });
+  }
+
   QueryBuilder<Wrestler, String, QQueryOperations> activePromiseProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'activePromise');
     });
   }
 
+  QueryBuilder<Wrestler, int?, QQueryOperations> ageProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'age');
+    });
+  }
+
   QueryBuilder<Wrestler, String, QQueryOperations> cardPositionProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'cardPosition');
+    });
+  }
+
+  QueryBuilder<Wrestler, int?, QQueryOperations> careerMileageProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'careerMileage');
     });
   }
 
@@ -3825,6 +5401,12 @@ extension WrestlerQueryProperty
   QueryBuilder<Wrestler, int, QQueryOperations> desireToWinProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'desireToWin');
+    });
+  }
+
+  QueryBuilder<Wrestler, String?, QQueryOperations> finisherNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'finisherName');
     });
   }
 
@@ -3882,6 +5464,18 @@ extension WrestlerQueryProperty
     });
   }
 
+  QueryBuilder<Wrestler, bool?, QQueryOperations> isInAcademyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isInAcademy');
+    });
+  }
+
+  QueryBuilder<Wrestler, bool?, QQueryOperations> isInRehabSlotProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isInRehabSlot');
+    });
+  }
+
   QueryBuilder<Wrestler, bool, QQueryOperations> isInjuredProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isInjured');
@@ -3891,6 +5485,12 @@ extension WrestlerQueryProperty
   QueryBuilder<Wrestler, bool, QQueryOperations> isOnIRProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isOnIR');
+    });
+  }
+
+  QueryBuilder<Wrestler, bool?, QQueryOperations> isRetiredProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isRetired');
     });
   }
 
@@ -3909,6 +5509,12 @@ extension WrestlerQueryProperty
   QueryBuilder<Wrestler, bool, QQueryOperations> isTVChampionProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isTVChampion');
+    });
+  }
+
+  QueryBuilder<Wrestler, int?, QQueryOperations> lossStreakProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lossStreak');
     });
   }
 
@@ -3942,6 +5548,12 @@ extension WrestlerQueryProperty
     });
   }
 
+  QueryBuilder<Wrestler, String?, QQueryOperations> nicknameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'nickname');
+    });
+  }
+
   QueryBuilder<Wrestler, int, QQueryOperations> popProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'pop');
@@ -3963,6 +5575,18 @@ extension WrestlerQueryProperty
   QueryBuilder<Wrestler, int, QQueryOperations> promiseDeadlineProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'promiseDeadline');
+    });
+  }
+
+  QueryBuilder<Wrestler, String?, QQueryOperations> regionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'region');
+    });
+  }
+
+  QueryBuilder<Wrestler, int?, QQueryOperations> retirementWeeksLeftProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'retirementWeeksLeft');
     });
   }
 
@@ -3993,6 +5617,18 @@ extension WrestlerQueryProperty
   QueryBuilder<Wrestler, int, QQueryOperations> upfrontBonusProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'upfrontBonus');
+    });
+  }
+
+  QueryBuilder<Wrestler, int?, QQueryOperations> weeksUnbookedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'weeksUnbooked');
+    });
+  }
+
+  QueryBuilder<Wrestler, int?, QQueryOperations> winStreakProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'winStreak');
     });
   }
 }

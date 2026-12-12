@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../logic/promoter_provider.dart';
 import 'sponsorship_screen.dart'; 
@@ -23,7 +24,7 @@ class OfficeScreen extends ConsumerWidget {
     // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 800;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           // 💻 PC LAYOUT (Wide Side-by-Side)
@@ -147,13 +148,12 @@ class OfficeScreen extends ConsumerWidget {
                       boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 5))],
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildStatItem("CASH", formattedCash, Colors.greenAccent),
+                        Expanded(child: _buildStatItem("CASH", formattedCash, Colors.greenAccent)),
                         Container(width: 1, height: 30, color: Colors.white10),
-                        _buildStatItem("FANS", _formatNumber(gameState.fans), Colors.blueAccent),
+                        Expanded(child: _buildStatItem("FANS", _formatNumber(gameState.fans), Colors.blueAccent)),
                         Container(width: 1, height: 30, color: Colors.white10),
-                        _buildStatItem("REP", "${gameState.reputation}", Colors.amber),
+                        Expanded(child: _buildStatItem("REP", "${gameState.reputation}", Colors.amber)),
                       ],
                     ),
                   ),
@@ -325,12 +325,18 @@ class OfficeScreen extends ConsumerWidget {
   }
 
   Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
-        const SizedBox(height: 4),
-        Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+          ),
+        ],
+      ),
     );
   }
 

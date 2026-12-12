@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants.dart';
 import '../../../logic/booking_provider.dart';
+import '../../../logic/match_rating_engine.dart';
+import '../../../logic/match_outcomes_engine.dart';
+import '../../../logic/promo_outcomes_engine.dart';
 import '../../../logic/promoter_provider.dart';
 import '../../../logic/game_state_provider.dart'; 
 import '../../../data/models/match.dart';
@@ -32,6 +36,108 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     super.dispose();
   }
 
+  Widget _buildFinishOrPromoSelector(BookingState state, BookingNotifier notifier, {required bool isDesktop}) {
+    final bool isPromo = state.selectedType == MatchType.promo || state.selectedType == MatchType.ambush;
+
+    if (isPromo) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "PROMO SEGMENT TYPE (25+ OUTCOMES)",
+            style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold, fontSize: isDesktop ? 12 : 10, letterSpacing: 2.0),
+          ),
+          SizedBox(height: isDesktop ? 12 : 8),
+          _buildDropdownContainer(
+            child: DropdownButton<PromoSegmentType>(
+              isExpanded: true,
+              itemHeight: isDesktop ? 62 : 54,
+              dropdownColor: const Color(0xFF1A1A1A),
+              icon: const Icon(Icons.mic_external_on, color: Colors.cyanAccent, size: 24),
+              value: state.selectedPromoType,
+              items: PromoSegmentType.values.map((pt) {
+                return DropdownMenuItem(
+                  value: pt,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        PromoOutcomesEngine.segmentLabel(pt),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 0.8),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        PromoOutcomesEngine.segmentSubtitle(pt),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white54, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  HapticFeedback.lightImpact();
+                  notifier.setPromoType(val);
+                }
+              },
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "BOOKED FINISH (30+ OUTCOMES & 18% CHAOS ROLL)",
+          style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: isDesktop ? 12 : 10, letterSpacing: 1.6),
+        ),
+        SizedBox(height: isDesktop ? 12 : 8),
+        _buildDropdownContainer(
+          child: DropdownButton<FinishStyle>(
+            isExpanded: true,
+            itemHeight: isDesktop ? 62 : 54,
+            dropdownColor: const Color(0xFF1A1A1A),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.amber, size: 28),
+            value: state.selectedFinishStyle,
+            items: FinishStyle.values.map((fs) {
+              return DropdownMenuItem(
+                value: fs,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      MatchOutcomesEngine.finishStyleLabel(fs),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 0.8),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      MatchOutcomesEngine.finishStyleSubtitle(fs),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white54, fontSize: 10),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+            onChanged: (val) {
+              if (val != null) {
+                HapticFeedback.lightImpact();
+                notifier.setFinishStyle(val);
+              }
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bookingState = ref.watch(bookingProvider);
@@ -55,7 +161,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     });
 
     // Completely blocks anyone holding out from being booked on the card!
-    final availableRoster = rosterState.roster.where((w) => !w.isOnIR && !w.isHoldingOut).toList();
+    // Special Attractions are limited to PPVs & major specials (with fallback if < 2 standard workers exist)
+    final allHealthy = rosterState.roster.where((w) => !w.isOnIR && !w.isHoldingOut && !(w.isRetired ?? false)).toList();
+    final standardHealthy = allHealthy.where((w) => w.contractType != ContractType.specialAttraction).toList();
+    final bool enforcePpvOnlyAttractions = !gameState.isPPV && standardHealthy.length >= 2;
+    final availableRoster = enforcePpvOnlyAttractions ? standardHealthy : allHealthy;
 
     // THE FAILSAFE: Block the screen if the roster is completely depleted
     if (availableRoster.length < 2) {
@@ -101,7 +211,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 800;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           // 💻 PC LAYOUT (Wide Side-by-Side)
@@ -319,19 +429,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 ),
 
                 const SizedBox(height: 20),
-                const Text("ROAD AGENT NOTES", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 10, letterSpacing: 2.0)),
-                const SizedBox(height: 8),
-                _buildDropdownContainer(
-                  child: DropdownButton<AgentNote>(
-                    isExpanded: true, dropdownColor: const Color(0xFF1A1A1A), icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.amber),
-                    value: state.selectedNote,
-                    items: [AgentNote.standard, AgentNote.cleanFinish, AgentNote.screwjob].map((note) {
-                      String title = note == AgentNote.standard ? "Call It In The Ring" : note == AgentNote.cleanFinish ? "Clean Finish" : "Screwjob";
-                      return DropdownMenuItem(value: note, child: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)));
-                    }).toList(),
-                    onChanged: (val) { if (val != null) { HapticFeedback.lightImpact(); notifier.setAgentNote(val); } },
-                  ),
-                ),
+                _buildFinishOrPromoSelector(state, notifier, isDesktop: false),
                 
                 const SizedBox(height: 20),
                 _buildTitleToggle(roster),
@@ -414,7 +512,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                                   children: [
                                     Text(w.name.toUpperCase(), style: TextStyle(color: isSelected ? Colors.amber : Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1.0)),
                                     const SizedBox(height: 4),
-                                    Text("${w.isHeel ? 'HEEL' : 'FACE'} • ${w.style.name.toUpperCase()}", style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text("${w.isHeel ? 'HEEL' : 'FACE'} • ${w.styleDisplayName}", style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    if (w.isRetiringSoon)
+                                      Text("FAREWELL TOUR (${w.retirementWeeksLeft} WKS • +0.5★)", style: const TextStyle(color: Colors.amber, fontSize: 9, fontWeight: FontWeight.w900)),
+                                    if (w.contractType == ContractType.specialAttraction)
+                                      const Text("★ SPECIAL ATTRACTION (PPV DRAW)", style: TextStyle(color: Colors.cyanAccent, fontSize: 9, fontWeight: FontWeight.w900)),
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
@@ -532,37 +634,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 30),
-                    const Text("ROAD AGENT NOTES", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 2.0)),
-                    const SizedBox(height: 12),
-
-                    _buildDropdownContainer(
-                      child: DropdownButton<AgentNote>(
-                        isExpanded: true, 
-                        itemHeight: 65, 
-                        dropdownColor: const Color(0xFF1A1A1A), 
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.amber, size: 30),
-                        value: state.selectedNote,
-                        items: [AgentNote.standard, AgentNote.cleanFinish, AgentNote.screwjob].map((note) {
-                          String title = note == AgentNote.standard ? "Call It In The Ring" : note == AgentNote.cleanFinish ? "Clean Finish (+Rating)" : "Screwjob / Interference (++Heat)";
-                          String sub = note == AgentNote.standard ? "Standard psychology & risks." : note == AgentNote.cleanFinish ? "Decisive win. Loser loses momentum." : "Boosts rivalry heat, risks angering fans.";
-                          return DropdownMenuItem(
-                            value: note, 
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start, 
-                              mainAxisAlignment: MainAxisAlignment.center, 
-                              children: [
-                                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.0)), 
-                                const SizedBox(height: 2), 
-                                Text(sub, style: const TextStyle(color: Colors.white54, fontSize: 10)),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (val) { if (val != null) { HapticFeedback.lightImpact(); notifier.setAgentNote(val); } },
-                      ),
-                    ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 24),
+                    _buildFinishOrPromoSelector(state, notifier, isDesktop: true),
+                    const SizedBox(height: 24),
                     _buildTitleToggle(roster),
                   ],
                 ),
@@ -745,7 +819,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   const SizedBox(height: 8),
                   Text(w.name.toUpperCase(), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
                   const SizedBox(height: 4),
-                  Text("${w.isHeel ? 'HEEL' : 'FACE'} • ${w.style.name.toUpperCase()}", style: const TextStyle(color: Colors.cyanAccent, fontSize: 9, fontWeight: FontWeight.w900)),
+                  Text("${w.isHeel ? 'HEEL' : 'FACE'} • ${w.styleDisplayName}", style: const TextStyle(color: Colors.cyanAccent, fontSize: 9, fontWeight: FontWeight.w900)),
                 ],
               ),
       ),
@@ -758,22 +832,22 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     Wrestler w1 = roster.firstWhere((w) => w.id == selectedWrestler1Id);
     Wrestler w2 = roster.firstWhere((w) => w.id == selectedWrestler2Id);
     
-    int chemistryScore = 50; 
-    String chemLabel = "AVERAGE FIT";
+    final styleChem = MatchRatingEngine.evaluateStyleChemistry(w1.style, w2.style);
+    int chemistryScore = (styleChem.uiScore + (w1.isHeel != w2.isHeel ? 8 : -14)).clamp(15, 99);
     Color chemColor = Colors.amber;
     IconData chemIcon = Icons.sentiment_neutral;
 
-    if (w1.isHeel != w2.isHeel) chemistryScore += 20;
-    if (w1.style == w2.style) chemistryScore -= 10; 
-    if (w1.style == WrestlingStyle.highFlyer && w2.style == WrestlingStyle.giant) chemistryScore += 30; 
-    if (w1.style == WrestlingStyle.technician && w2.style == WrestlingStyle.technician) chemistryScore += 25; 
-
-    if (chemistryScore >= 75) { chemLabel = "EXCELLENT CHEMISTRY"; chemColor = Colors.greenAccent; chemIcon = Icons.local_fire_department; }
-    else if (chemistryScore <= 40) { chemLabel = "POOR STYLE CLASH"; chemColor = Colors.redAccent; chemIcon = Icons.warning_amber_rounded; }
+    if (styleChem.multiplier >= 1.14) {
+      chemColor = Colors.greenAccent;
+      chemIcon = Icons.local_fire_department;
+    } else if (styleChem.multiplier <= 0.91) {
+      chemColor = Colors.redAccent;
+      chemIcon = Icons.warning_amber_rounded;
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.black, width: 2)),
+      decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(8), border: Border.all(color: chemColor.withOpacity(0.45), width: 1.5)),
       child: Row(
         children: [
           Icon(chemIcon, color: chemColor),
@@ -782,11 +856,13 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text("AGENT ANALYSIS", style: TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
-                Text(chemLabel, style: TextStyle(color: chemColor, fontWeight: FontWeight.w900, fontSize: 13)),
+                Text("STYLE-CLASH ANALYSIS • ${styleChem.label}", style: TextStyle(color: chemColor, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                const SizedBox(height: 2),
+                Text(styleChem.description, style: const TextStyle(color: Colors.white70, fontSize: 11)),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           Text("$chemistryScore%", style: TextStyle(color: chemColor, fontWeight: FontWeight.w900, fontSize: 20, fontFamily: "Monospace"))
         ],
       ),

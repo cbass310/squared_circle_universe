@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'hub_screen.dart'; 
 
 class SplashScreen extends StatefulWidget {
@@ -99,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 SizedBox(
                   width: 200,
                   child: LinearProgressIndicator(
-                    backgroundColor: Colors.amber.withOpacity(0.2),
+                    backgroundColor: Colors.amber.withValues(alpha: 0.2),
                     valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
                   ),
                 ),
@@ -107,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 const SizedBox(height: 10),
                 Text(
                   "v1.0.0 RELEASE", 
-                  style: TextStyle(color: Colors.amber.withOpacity(0.5), fontSize: 10, letterSpacing: 2.0)
+                  style: TextStyle(color: Colors.amber.withValues(alpha: 0.5), fontSize: 10, letterSpacing: 2.0)
                 )
               ],
             ),

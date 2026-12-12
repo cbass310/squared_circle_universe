@@ -1,6 +1,6 @@
 import 'dart:io' show Platform; 
 import 'package:flutter/foundation.dart' show kIsWeb; 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
@@ -35,8 +35,8 @@ class GlobalNetworkButton extends ConsumerWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF1E1E1E),
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: isLoggedIn ? Colors.cyanAccent.withOpacity(0.5) : Colors.white24, width: 2),
-          boxShadow: isLoggedIn ? [BoxShadow(color: Colors.cyanAccent.withOpacity(0.2), blurRadius: 10)] : [],
+          border: Border.all(color: isLoggedIn ? Colors.cyanAccent.withValues(alpha: 0.5) : Colors.white24, width: 2),
+          boxShadow: isLoggedIn ? [BoxShadow(color: Colors.cyanAccent.withValues(alpha: 0.2), blurRadius: 10)] : [],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -44,7 +44,7 @@ class GlobalNetworkButton extends ConsumerWidget {
             Container(
               height: 28, width: 28,
               decoration: BoxDecoration(
-                color: isLoggedIn ? Colors.cyanAccent.withOpacity(0.2) : Colors.white10,
+                color: isLoggedIn ? Colors.cyanAccent.withValues(alpha: 0.2) : Colors.white10,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -71,7 +71,7 @@ class GlobalNetworkButton extends ConsumerWidget {
                 ],
               ),
               const SizedBox(width: 12),
-              Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white.withOpacity(0.5), size: 18),
+              Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white.withValues(alpha: 0.5), size: 18),
             ],
           ],
         ),
@@ -161,8 +161,8 @@ class GlobalNetworkButton extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(colors: [const Color(0xFF1A1A1A), baseColor.withOpacity(0.1)], begin: Alignment.centerLeft, end: Alignment.centerRight),
-        border: Border.all(color: baseColor.withOpacity(0.4), width: 1),
+        gradient: LinearGradient(colors: [const Color(0xFF1A1A1A), baseColor.withValues(alpha: 0.1)], begin: Alignment.centerLeft, end: Alignment.centerRight),
+        border: Border.all(color: baseColor.withValues(alpha: 0.4), width: 1),
       ),
       child: Material(
         color: Colors.transparent,
@@ -176,7 +176,7 @@ class GlobalNetworkButton extends ConsumerWidget {
                 Icon(icon, color: baseColor, size: 20),
                 const SizedBox(width: 16),
                 Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 1.0))),
-                Icon(Icons.chevron_right_rounded, color: baseColor.withOpacity(0.5), size: 18),
+                Icon(Icons.chevron_right_rounded, color: baseColor.withValues(alpha: 0.5), size: 18),
               ],
             ),
           ),

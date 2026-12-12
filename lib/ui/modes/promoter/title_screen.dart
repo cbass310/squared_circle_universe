@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../logic/promoter_provider.dart';
 import '../../../data/models/wrestler.dart';
@@ -58,7 +58,7 @@ class TitleScreen extends ConsumerWidget {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Colors.black.withOpacity(0.4), Colors.black],
+                              colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                               stops: const [0.5, 1.0],
                             ),
                           ),
@@ -212,7 +212,7 @@ class TitleScreen extends ConsumerWidget {
                           child: ListTile(
                             leading: Container(
                               padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(color: activeColor.withOpacity(0.1), shape: BoxShape.circle),
+                              decoration: BoxDecoration(color: activeColor.withValues(alpha: 0.1), shape: BoxShape.circle),
                               child: Icon(Icons.emoji_events, color: activeColor, size: 20),
                             ),
                             title: Text(entry.beltName.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
@@ -256,7 +256,7 @@ class TitleScreen extends ConsumerWidget {
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),
@@ -274,7 +274,7 @@ class TitleScreen extends ConsumerWidget {
         color: const Color(0xFF1E1E1E), 
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white10, width: 1), 
-        boxShadow: [BoxShadow(color: color.withOpacity(0.1), blurRadius: 20)],
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.1), blurRadius: 20)],
       ),
       child: Column(
         children: [

@@ -15,7 +15,7 @@ extension GetNewsItemCollection on Isar {
 
 const NewsItemSchema = CollectionSchema(
   name: r'NewsItem',
-  id: 3948361493121068986,
+  id: (919299547 * 0x100000000) + 3528454074,
   properties: {
     r'actionRequired': PropertySchema(
       id: 0,
@@ -27,28 +27,53 @@ const NewsItemSchema = CollectionSchema(
       name: r'body',
       type: IsarType.string,
     ),
-    r'isRead': PropertySchema(
+    r'curveballId': PropertySchema(
       id: 2,
+      name: r'curveballId',
+      type: IsarType.string,
+    ),
+    r'eventType': PropertySchema(
+      id: 3,
+      name: r'eventType',
+      type: IsarType.string,
+    ),
+    r'isRead': PropertySchema(
+      id: 4,
       name: r'isRead',
       type: IsarType.bool,
     ),
+    r'proposedCashAmount': PropertySchema(
+      id: 5,
+      name: r'proposedCashAmount',
+      type: IsarType.long,
+    ),
+    r'resolvedAction': PropertySchema(
+      id: 6,
+      name: r'resolvedAction',
+      type: IsarType.string,
+    ),
     r'sender': PropertySchema(
-      id: 3,
+      id: 7,
       name: r'sender',
       type: IsarType.string,
     ),
     r'subject': PropertySchema(
-      id: 4,
+      id: 8,
       name: r'subject',
       type: IsarType.string,
     ),
+    r'targetWrestlerName': PropertySchema(
+      id: 9,
+      name: r'targetWrestlerName',
+      type: IsarType.string,
+    ),
     r'timestamp': PropertySchema(
-      id: 5,
+      id: 10,
       name: r'timestamp',
       type: IsarType.dateTime,
     ),
     r'type': PropertySchema(
-      id: 6,
+      id: 11,
       name: r'type',
       type: IsarType.string,
     )
@@ -74,8 +99,32 @@ int _newsItemEstimateSize(
 ) {
   var bytesCount = offsets.last;
   bytesCount += 3 + object.body.length * 3;
+  {
+    final value = object.curveballId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.eventType;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.resolvedAction;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.sender.length * 3;
   bytesCount += 3 + object.subject.length * 3;
+  {
+    final value = object.targetWrestlerName;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.type.length * 3;
   return bytesCount;
 }
@@ -88,11 +137,16 @@ void _newsItemSerialize(
 ) {
   writer.writeBool(offsets[0], object.actionRequired);
   writer.writeString(offsets[1], object.body);
-  writer.writeBool(offsets[2], object.isRead);
-  writer.writeString(offsets[3], object.sender);
-  writer.writeString(offsets[4], object.subject);
-  writer.writeDateTime(offsets[5], object.timestamp);
-  writer.writeString(offsets[6], object.type);
+  writer.writeString(offsets[2], object.curveballId);
+  writer.writeString(offsets[3], object.eventType);
+  writer.writeBool(offsets[4], object.isRead);
+  writer.writeLong(offsets[5], object.proposedCashAmount);
+  writer.writeString(offsets[6], object.resolvedAction);
+  writer.writeString(offsets[7], object.sender);
+  writer.writeString(offsets[8], object.subject);
+  writer.writeString(offsets[9], object.targetWrestlerName);
+  writer.writeDateTime(offsets[10], object.timestamp);
+  writer.writeString(offsets[11], object.type);
 }
 
 NewsItem _newsItemDeserialize(
@@ -104,12 +158,17 @@ NewsItem _newsItemDeserialize(
   final object = NewsItem();
   object.actionRequired = reader.readBool(offsets[0]);
   object.body = reader.readString(offsets[1]);
+  object.curveballId = reader.readStringOrNull(offsets[2]);
+  object.eventType = reader.readStringOrNull(offsets[3]);
   object.id = id;
-  object.isRead = reader.readBool(offsets[2]);
-  object.sender = reader.readString(offsets[3]);
-  object.subject = reader.readString(offsets[4]);
-  object.timestamp = reader.readDateTime(offsets[5]);
-  object.type = reader.readString(offsets[6]);
+  object.isRead = reader.readBool(offsets[4]);
+  object.proposedCashAmount = reader.readLongOrNull(offsets[5]);
+  object.resolvedAction = reader.readStringOrNull(offsets[6]);
+  object.sender = reader.readString(offsets[7]);
+  object.subject = reader.readString(offsets[8]);
+  object.targetWrestlerName = reader.readStringOrNull(offsets[9]);
+  object.timestamp = reader.readDateTime(offsets[10]);
+  object.type = reader.readString(offsets[11]);
   return object;
 }
 
@@ -125,14 +184,24 @@ P _newsItemDeserializeProp<P>(
     case 1:
       return (reader.readString(offset)) as P;
     case 2:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 3:
-      return (reader.readString(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 5:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 6:
+      return (reader.readStringOrNull(offset)) as P;
+    case 7:
+      return (reader.readString(offset)) as P;
+    case 8:
+      return (reader.readString(offset)) as P;
+    case 9:
+      return (reader.readStringOrNull(offset)) as P;
+    case 10:
+      return (reader.readDateTime(offset)) as P;
+    case 11:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -368,6 +437,302 @@ extension NewsItemQueryFilter
     });
   }
 
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'curveballId',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      curveballIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'curveballId',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'curveballId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      curveballIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'curveballId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'curveballId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'curveballId',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'curveballId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'curveballId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'curveballId',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'curveballId',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> curveballIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'curveballId',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      curveballIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'curveballId',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'eventType',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'eventType',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'eventType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'eventType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'eventType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'eventType',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'eventType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'eventType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'eventType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'eventType',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> eventTypeIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'eventType',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      eventTypeIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'eventType',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
@@ -426,6 +791,233 @@ extension NewsItemQueryFilter
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'isRead',
         value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      proposedCashAmountIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'proposedCashAmount',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      proposedCashAmountIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'proposedCashAmount',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      proposedCashAmountEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'proposedCashAmount',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      proposedCashAmountGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'proposedCashAmount',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      proposedCashAmountLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'proposedCashAmount',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      proposedCashAmountBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'proposedCashAmount',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'resolvedAction',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'resolvedAction',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> resolvedActionEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'resolvedAction',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'resolvedAction',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'resolvedAction',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> resolvedActionBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'resolvedAction',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'resolvedAction',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'resolvedAction',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'resolvedAction',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> resolvedActionMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'resolvedAction',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'resolvedAction',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      resolvedActionIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'resolvedAction',
+        value: '',
       ));
     });
   }
@@ -690,6 +1282,160 @@ extension NewsItemQueryFilter
     });
   }
 
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'targetWrestlerName',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'targetWrestlerName',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'targetWrestlerName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'targetWrestlerName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'targetWrestlerName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'targetWrestlerName',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'targetWrestlerName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'targetWrestlerName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'targetWrestlerName',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'targetWrestlerName',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'targetWrestlerName',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition>
+      targetWrestlerNameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'targetWrestlerName',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<NewsItem, NewsItem, QAfterFilterCondition> timestampEqualTo(
       DateTime value) {
     return QueryBuilder.apply(this, (query) {
@@ -905,6 +1651,30 @@ extension NewsItemQuerySortBy on QueryBuilder<NewsItem, NewsItem, QSortBy> {
     });
   }
 
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByCurveballId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'curveballId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByCurveballIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'curveballId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByEventType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByEventTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventType', Sort.desc);
+    });
+  }
+
   QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByIsRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isRead', Sort.asc);
@@ -914,6 +1684,31 @@ extension NewsItemQuerySortBy on QueryBuilder<NewsItem, NewsItem, QSortBy> {
   QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByIsReadDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isRead', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByProposedCashAmount() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'proposedCashAmount', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy>
+      sortByProposedCashAmountDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'proposedCashAmount', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByResolvedAction() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resolvedAction', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByResolvedActionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resolvedAction', Sort.desc);
     });
   }
 
@@ -938,6 +1733,19 @@ extension NewsItemQuerySortBy on QueryBuilder<NewsItem, NewsItem, QSortBy> {
   QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortBySubjectDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subject', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> sortByTargetWrestlerName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'targetWrestlerName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy>
+      sortByTargetWrestlerNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'targetWrestlerName', Sort.desc);
     });
   }
 
@@ -992,6 +1800,30 @@ extension NewsItemQuerySortThenBy
     });
   }
 
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByCurveballId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'curveballId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByCurveballIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'curveballId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByEventType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByEventTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventType', Sort.desc);
+    });
+  }
+
   QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -1016,6 +1848,31 @@ extension NewsItemQuerySortThenBy
     });
   }
 
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByProposedCashAmount() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'proposedCashAmount', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy>
+      thenByProposedCashAmountDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'proposedCashAmount', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByResolvedAction() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resolvedAction', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByResolvedActionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resolvedAction', Sort.desc);
+    });
+  }
+
   QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenBySender() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'sender', Sort.asc);
@@ -1037,6 +1894,19 @@ extension NewsItemQuerySortThenBy
   QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenBySubjectDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subject', Sort.desc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy> thenByTargetWrestlerName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'targetWrestlerName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QAfterSortBy>
+      thenByTargetWrestlerNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'targetWrestlerName', Sort.desc);
     });
   }
 
@@ -1080,9 +1950,37 @@ extension NewsItemQueryWhereDistinct
     });
   }
 
+  QueryBuilder<NewsItem, NewsItem, QDistinct> distinctByCurveballId(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'curveballId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QDistinct> distinctByEventType(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'eventType', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<NewsItem, NewsItem, QDistinct> distinctByIsRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isRead');
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QDistinct> distinctByProposedCashAmount() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'proposedCashAmount');
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QDistinct> distinctByResolvedAction(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'resolvedAction',
+          caseSensitive: caseSensitive);
     });
   }
 
@@ -1097,6 +1995,14 @@ extension NewsItemQueryWhereDistinct
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'subject', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<NewsItem, NewsItem, QDistinct> distinctByTargetWrestlerName(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'targetWrestlerName',
+          caseSensitive: caseSensitive);
     });
   }
 
@@ -1134,9 +2040,33 @@ extension NewsItemQueryProperty
     });
   }
 
+  QueryBuilder<NewsItem, String?, QQueryOperations> curveballIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'curveballId');
+    });
+  }
+
+  QueryBuilder<NewsItem, String?, QQueryOperations> eventTypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'eventType');
+    });
+  }
+
   QueryBuilder<NewsItem, bool, QQueryOperations> isReadProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isRead');
+    });
+  }
+
+  QueryBuilder<NewsItem, int?, QQueryOperations> proposedCashAmountProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'proposedCashAmount');
+    });
+  }
+
+  QueryBuilder<NewsItem, String?, QQueryOperations> resolvedActionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'resolvedAction');
     });
   }
 
@@ -1149,6 +2079,13 @@ extension NewsItemQueryProperty
   QueryBuilder<NewsItem, String, QQueryOperations> subjectProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'subject');
+    });
+  }
+
+  QueryBuilder<NewsItem, String?, QQueryOperations>
+      targetWrestlerNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'targetWrestlerName');
     });
   }
 

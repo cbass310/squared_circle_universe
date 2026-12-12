@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'commissioner_event_creator_screen.dart';
@@ -87,7 +87,7 @@ class _CommissionerDashboardScreenState extends State<CommissionerDashboardScree
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
@@ -178,7 +178,7 @@ class _CommissionerDashboardScreenState extends State<CommissionerDashboardScree
                     color: const Color(0xFF1E1E1E),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.cyanAccent, width: 2),
-                    boxShadow: [BoxShadow(color: Colors.cyanAccent.withOpacity(0.1), blurRadius: 10)],
+                    boxShadow: [BoxShadow(color: Colors.cyanAccent.withValues(alpha: 0.1), blurRadius: 10)],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -301,7 +301,7 @@ class _CommissionerDashboardScreenState extends State<CommissionerDashboardScree
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),

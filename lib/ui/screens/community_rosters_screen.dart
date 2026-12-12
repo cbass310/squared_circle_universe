@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -126,7 +126,7 @@ class _CommunityRostersScreenState extends ConsumerState<CommunityRostersScreen>
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
@@ -224,7 +224,7 @@ class _CommunityRostersScreenState extends ConsumerState<CommunityRostersScreen>
                       ),
                       if (_isDownloading)
                         Container(
-                          color: Colors.black.withOpacity(0.9),
+                          color: Colors.black.withValues(alpha: 0.9),
                           child: const Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -263,7 +263,7 @@ class _CommunityRostersScreenState extends ConsumerState<CommunityRostersScreen>
       decoration: BoxDecoration(
         color: const Color(0xFF1E1E1E),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.cyanAccent.withOpacity(0.3), width: 1),
+        border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.3), width: 1),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -330,7 +330,7 @@ class _CommunityRostersScreenState extends ConsumerState<CommunityRostersScreen>
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
 import '../data/models/wrestler.dart';
 import '../data/models/news_item.dart';
+import 'settings_provider.dart';
 
 class RivalState {
   final double rating;
@@ -28,16 +29,43 @@ class RivalNotifier extends StateNotifier<RivalState> {
   }
 
   Future<void> runAIWeeklyLogic() async {
+    _isar ??= Isar.getInstance();
     if (_isar == null) return;
+
+    final difficulty = ref.read(settingsProvider).difficulty;
+    double signChance = 0.30;
+    double poachChance = 0.10;
+    int poachMoraleThreshold = 40;
+
+    switch (difficulty) {
+      case "EASY":
+        signChance = 0.15;
+        poachChance = 0.03;
+        poachMoraleThreshold = 25;
+        break;
+      case "HARD":
+        signChance = 0.50;
+        poachChance = 0.22;
+        poachMoraleThreshold = 50;
+        break;
+      case "TYCOON":
+        signChance = 0.65;
+        poachChance = 0.35;
+        poachMoraleThreshold = 60;
+        break;
+      case "NORMAL":
+      default:
+        break;
+    }
     
     bool madeBigMove = false;
 
-    if (_rng.nextDouble() < 0.3) {
+    if (_rng.nextDouble() < signChance) {
        madeBigMove = await _attemptSignFreeAgent();
     }
 
-    if (!madeBigMove && _rng.nextDouble() < 0.1) {
-       madeBigMove = await _attemptPoach();
+    if (!madeBigMove && _rng.nextDouble() < poachChance) {
+       madeBigMove = await _attemptPoach(poachMoraleThreshold);
     }
     
     double newRating = 2.0; 
@@ -67,7 +95,7 @@ class RivalNotifier extends StateNotifier<RivalState> {
         ..type = "DIRT_SHEET"
         ..subject = "Empire Wrestling Champion Mocks SCW!"
         ..body = "On Empire Wrestling TV, their top star cut a massive promo calling Squared Circle Wrestling a minor league."
-        ..sender = "TheInsider"
+        ..sender = "The Insider"
         ..timestamp = DateTime.now()
         ..actionRequired = false
         ..isRead = false;
@@ -101,7 +129,7 @@ class RivalNotifier extends StateNotifier<RivalState> {
     
     Wrestler? releasedWrestler;
 
-    if (currentRivalRoster.length >= 12) {
+    if (currentRivalRoster.length >= 24) {
       currentRivalRoster.sort((a, b) => a.pop.compareTo(b.pop));
       releasedWrestler = currentRivalRoster.first; 
       releasedWrestler.companyId = -1;
@@ -117,7 +145,7 @@ class RivalNotifier extends StateNotifier<RivalState> {
         ..type = "DIRT_SHEET"
         ..subject = "Rivals Sign ${newSigning.name}"
         ..body = "Empire Wrestling continues their spending spree by picking up ${newSigning.name} off the free agent market."
-        ..sender = "WrestlingObserver"
+        ..sender = "Wrestling Observer"
         ..timestamp = DateTime.now()
         ..actionRequired = false
         ..isRead = false;
@@ -130,10 +158,10 @@ class RivalNotifier extends StateNotifier<RivalState> {
     return true;
   }
 
-  Future<bool> _attemptPoach() async {
+  Future<bool> _attemptPoach(int moraleThreshold) async {
     final currentRivalRoster = await _isar!.wrestlers.filter().companyIdEqualTo(1).findAll();
     final playerRoster = await _isar!.wrestlers.filter().companyIdEqualTo(0).findAll();
-    final unhappy = playerRoster.where((w) => w.morale < 40 || w.isHoldingOut).toList();
+    final unhappy = playerRoster.where((w) => w.morale < moraleThreshold || w.isHoldingOut).toList();
     
     if (unhappy.isEmpty) return false;
 
@@ -152,7 +180,7 @@ class RivalNotifier extends StateNotifier<RivalState> {
     
     Wrestler? releasedWrestler;
 
-    if (currentRivalRoster.length >= 12) {
+    if (currentRivalRoster.length >= 24) {
       currentRivalRoster.sort((a, b) => a.pop.compareTo(b.pop));
       releasedWrestler = currentRivalRoster.first; 
       releasedWrestler.companyId = -1;
@@ -171,7 +199,7 @@ class RivalNotifier extends StateNotifier<RivalState> {
         ..type = "DIRT_SHEET"
         ..subject = "BREAKING: ${traitor.name} JUMPS SHIP!"
         ..body = "In a shocking betrayal, ${traitor.name} has left Squared Circle Wrestling and signed an exclusive deal with Empire Wrestling!"
-        ..sender = "WrestlingObserver"
+        ..sender = "Wrestling Observer"
         ..timestamp = DateTime.now()
         ..actionRequired = false
         ..isRead = false;

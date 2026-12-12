@@ -61,6 +61,16 @@ class WrestlerAvatar extends StatelessWidget {
         styleIcon = Icons.dangerous;
         defaultImage = 'assets/images/avatar_hardcore.png';   
         break;
+      case WrestlingStyle.strongStyle:
+        styleColor = Colors.orangeAccent;
+        styleIcon = Icons.flash_on;
+        defaultImage = 'assets/images/avatar_brawler.png';
+        break;
+      case WrestlingStyle.submissionSpecialist:
+        styleColor = Colors.tealAccent;
+        styleIcon = Icons.lock;
+        defaultImage = 'assets/images/avatar_technician.png';
+        break;
     }
 
     // 🛠️ AAA CHAMPIONSHIP GLOW LOGIC

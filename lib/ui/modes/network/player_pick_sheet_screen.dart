@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../leaderboard/leaderboard_screen.dart'; 
-
-// --- IMPORT FOR THE WATERMARK ---
+import '../../../core/constants.dart';
+import '../leaderboard/leaderboard_screen.dart';
 import '../../components/tv_watermark.dart';
 
 class PlayerPickSheetScreen extends StatefulWidget {
@@ -15,406 +15,1798 @@ class PlayerPickSheetScreen extends StatefulWidget {
 }
 
 class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
+  static const Color _cyanAccent = Color(0xFF18FFFF);
+  static const Color _goldAccent = Color(0xFFFFD740);
+  static const String _disclaimerText =
+      'Independent fan prediction game. Not affiliated with any wrestling promotion.';
+
   final _supabase = Supabase.instance.client;
-  bool _isLoading = true;
+
+  bool _isLoadingEvents = true;
+  bool _isLoadingCard = false;
+  bool _isSubmitting = false;
+  String? _loadError;
+
+  List<Map<String, dynamic>> _events = [];
   Map<String, dynamic>? _activeEvent;
-  List<dynamic> _questions = [];
-  final Map<String, TextEditingController> _answers = {};
-  bool _alreadySubmitted = false;
+  List<Map<String, dynamic>> _matches = [];
+
+  final Map<String, String> _selectedAnswers = {};
+  final Map<String, String> _savedAnswers = {};
 
   @override
   void initState() {
     super.initState();
-    _loadEventData();
+    _loadEvents();
   }
 
-  Future<void> _loadEventData() async {
-    try {
-      final user = _supabase.auth.currentUser;
-      if (user == null) {
-        if (mounted) setState(() => _isLoading = false);
-        return;
-      }
+  // =====================================================================
+  // --- BRAND-SAFE HELPERS, FORMATTING & STATUS RESOLUTION
+  // =====================================================================
 
-      final event = await _supabase
+  String _brandSafeEventTitle(Map<String, dynamic> event) {
+    final raw =
+        (event['event_name'] ?? event['title'] ?? event['name'] ?? 'LIVE CARD')
+            .toString()
+            .trim();
+    if (raw.isEmpty) return 'LIVE CARD';
+    final cleaned = raw
+        .replaceFirst(
+          RegExp(r'^\s*(WWE|AEW|TNA|WWF|NJPW|ROH)\s*[:\-–—]?\s*',
+              caseSensitive: false),
+          '',
+        )
+        .trim();
+    return (cleaned.isEmpty ? raw : cleaned).toUpperCase();
+  }
+
+  Color _promotionDotColor(dynamic rawColor) {
+    final key = (rawColor ?? '').toString().trim().toLowerCase();
+    switch (key) {
+      case 'red':
+        return const Color(0xFFFF3B30);
+      case 'gold':
+      case 'yellow':
+      case 'amber':
+        return _goldAccent;
+      case 'silver':
+      case 'blue':
+      default:
+        return const Color(0xFF90CAF9);
+    }
+  }
+
+  String _resolveEventStatus(Map<String, dynamic> event) {
+    final rawStatus = (event['status'] ?? '').toString().trim().toUpperCase();
+    if (rawStatus == 'RESULTS FINAL' ||
+        rawStatus == 'RESULTS_FINAL' ||
+        rawStatus == 'FINAL' ||
+        rawStatus == 'GRADED' ||
+        event['is_graded'] == true) {
+      return 'RESULTS FINAL';
+    }
+    if (rawStatus == 'LOCKED' || rawStatus == 'CLOSED') {
+      return 'LOCKED';
+    }
+    if (rawStatus == 'OPEN') {
+      return 'OPEN';
+    }
+
+    final lockRaw = (event['lock_time'] ?? event['event_date'] ?? '').toString();
+    final lockDt = DateTime.tryParse(lockRaw);
+    if (lockDt != null && DateTime.now().isAfter(lockDt)) {
+      return 'LOCKED';
+    }
+    return 'OPEN';
+  }
+
+  String _formatLockTime(Map<String, dynamic> event) {
+    final raw = (event['lock_time'] ?? event['event_date'] ?? '').toString().trim();
+    if (raw.isEmpty) return '';
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw.split('T').first;
+    final local = parsed.toLocal();
+    return DateFormat('MMM d, y • h:mm a').format(local).toUpperCase();
+  }
+
+  bool _isSameWrestler(String a, String b) {
+    final na = a.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final nb = b.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    if (na.isEmpty || nb.isEmpty) return false;
+    return na == nb;
+  }
+
+  bool _matchesPickValue({
+    required String pickValue,
+    required String wrestlerName,
+    required bool isSlotA,
+  }) {
+    if (pickValue.trim().isEmpty || wrestlerName.trim().isEmpty) return false;
+    if (_isSameWrestler(pickValue, wrestlerName)) return true;
+    final normalized = pickValue.trim().toLowerCase();
+    if (isSlotA && (normalized == 'wrestler_a' || normalized == 'a')) {
+      return true;
+    }
+    if (!isSlotA && (normalized == 'wrestler_b' || normalized == 'b')) {
+      return true;
+    }
+    return false;
+  }
+
+  int _parsePoints(dynamic rawPoints) {
+    if (rawPoints is int) return rawPoints;
+    return int.tryParse(rawPoints?.toString() ?? '') ?? 2;
+  }
+
+  bool get _hasUnsavedChanges {
+    if (_matches.isEmpty) return false;
+    for (final m in _matches) {
+      final mId = m['id'].toString();
+      final current = (_selectedAnswers[mId] ?? '').trim();
+      final saved = (_savedAnswers[mId] ?? '').trim();
+      if (current != saved) return true;
+    }
+    return false;
+  }
+
+  int get _pickedMatchCount {
+    int count = 0;
+    for (final m in _matches) {
+      final mId = m['id'].toString();
+      if ((_selectedAnswers[mId] ?? '').trim().isNotEmpty) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // =====================================================================
+  // --- LIVE SUPABASE QUERIES (pickem_events, pickem_matches, pickem_picks)
+  // =====================================================================
+
+  Future<void> _loadEvents({dynamic keepSelectedEventId}) async {
+    if (mounted) {
+      setState(() {
+        _isLoadingEvents = true;
+        _loadError = null;
+      });
+    }
+
+    try {
+      final rawEvents = await _supabase
           .from('pickem_events')
           .select()
-          .eq('league_id', widget.leagueId)
-          .eq('is_graded', false)
-          .order('event_date')
-          .limit(1)
-          .maybeSingle();
+          .order('lock_time', ascending: false)
+          .limit(25);
 
-      if (event == null) {
-        if (mounted) setState(() => _isLoading = false);
+      final loadedEvents = List<Map<String, dynamic>>.from(rawEvents);
+
+      if (loadedEvents.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _events = [];
+            _activeEvent = null;
+            _matches = [];
+            _isLoadingEvents = false;
+          });
+        }
         return;
       }
 
-      final questions = await _supabase
-          .from('pickem_questions')
-          .select()
-          .eq('event_id', event['id'])
-          .order('created_at');
-
-      if (questions.isNotEmpty) {
-        final firstQ = questions[0]['id'];
-        final existingPick = await _supabase
-            .from('pickem_picks')
-            .select()
-            .eq('question_id', firstQ)
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-        if (existingPick != null) {
-          _alreadySubmitted = true;
+      Map<String, dynamic> targetEvent = loadedEvents.first;
+      if (keepSelectedEventId != null) {
+        for (final e in loadedEvents) {
+          if (e['id'] == keepSelectedEventId) {
+            targetEvent = e;
+            break;
+          }
         }
-      }
-
-      for (var q in questions) {
-        _answers[q['id'].toString()] = TextEditingController();
       }
 
       if (mounted) {
         setState(() {
-          _activeEvent = event;
-          _questions = questions;
-          _isLoading = false;
+          _events = loadedEvents;
+          _activeEvent = targetEvent;
+          _isLoadingEvents = false;
         });
       }
+
+      await _loadEventMatches(targetEvent);
     } catch (e) {
-      debugPrint("Error loading pick sheet: $e");
-      if (mounted) setState(() => _isLoading = false);
+      debugPrint("Error loading pickem_events: $e");
+      if (mounted) {
+        setState(() {
+          _loadError = "Unable to load Pick 'Em events. Tap retry to reconnect.";
+          _isLoadingEvents = false;
+        });
+      }
     }
   }
 
-  Future<void> _submitPicks() async {
-    HapticFeedback.heavyImpact();
-    for (var q in _questions) {
-      if (_answers[q['id'].toString()]!.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please answer all questions!", style: TextStyle(fontWeight: FontWeight.bold)), backgroundColor: Colors.redAccent));
-        return;
-      }
+  Future<void> _loadEventMatches(Map<String, dynamic> event) async {
+    if (mounted) {
+      setState(() {
+        _activeEvent = event;
+        _isLoadingCard = true;
+        _loadError = null;
+      });
     }
 
-    setState(() => _isLoading = true);
     try {
-      final user = _supabase.auth.currentUser!;
-      final List<Map<String, dynamic>> inserts = _questions.map((q) => {
-        'question_id': q['id'],
-        'user_id': user.id,
-        'user_answer': _answers[q['id'].toString()]!.text.trim(),
-      }).toList();
+      final rawMatches = await _supabase
+          .from('pickem_matches')
+          .select()
+          .eq('event_id', event['id'])
+          .order('sort_order', ascending: true);
 
-      // Save the answers
-      await _supabase.from('pickem_picks').insert(inserts);
+      final loadedMatches = List<Map<String, dynamic>>.from(rawMatches);
+      final List<dynamic> matchIds = loadedMatches.map((m) => m['id']).toList();
 
-      // 🛠️ THE FIX: Instantly register them on the Leaderboard with 0 points!
-      final existingScore = await _supabase.from('pickem_scores').select().eq('user_id', user.id).maybeSingle();
-      if (existingScore == null) {
-        await _supabase.from('pickem_scores').insert({
-          'user_id': user.id,
-          'player_name': user.email?.split('@')[0].toUpperCase() ?? 'PLAYER',
-          'score': 0
+      final Map<String, String> userSelections = {};
+      final user = _supabase.auth.currentUser;
+
+      if (user != null && matchIds.isNotEmpty) {
+        try {
+          final userPicks = await _supabase
+              .from('pickem_picks')
+              .select('match_id, selected_winner')
+              .inFilter('match_id', matchIds)
+              .eq('user_id', user.id);
+
+          for (final row in userPicks) {
+            final mId = row['match_id']?.toString();
+            final winner = (row['selected_winner'] ?? '').toString().trim();
+            if (mId != null && winner.isNotEmpty) {
+              userSelections[mId] = winner;
+            }
+          }
+        } catch (e) {
+          debugPrint("Error loading pickem_picks for event ${event['id']}: $e");
+        }
+      }
+
+      if (!mounted) return;
+      if (_activeEvent?['id'] != event['id']) return;
+
+      _selectedAnswers
+        ..clear()
+        ..addAll(userSelections);
+      _savedAnswers
+        ..clear()
+        ..addAll(userSelections);
+
+      setState(() {
+        _matches = loadedMatches;
+        _isLoadingCard = false;
+      });
+    } catch (e) {
+      debugPrint("Error loading pickem_matches: $e");
+      if (mounted) {
+        setState(() {
+          _matches = [];
+          _loadError = "Unable to load match card for this event.";
+          _isLoadingCard = false;
         });
+      }
+    }
+  }
+
+  Future<void> _upsertPicks() async {
+    if (_activeEvent == null || _isSubmitting) return;
+    final status = _resolveEventStatus(_activeEvent!);
+    if (status != 'OPEN') return;
+
+    final user = _supabase.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Sign in to the Global Network to save your picks.",
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    HapticFeedback.heavyImpact();
+
+    final List<Map<String, dynamic>> pickedRows = [];
+    for (final m in _matches) {
+      final mId = m['id'].toString();
+      final selected = (_selectedAnswers[mId] ?? '').trim();
+      if (selected.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Select a winner for every match before saving your card!",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+      pickedRows.add({
+        'user_id': user.id,
+        'match_id': m['id'],
+        'selected_winner': selected,
+      });
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      await _writePicksWithFallback(
+        userId: user.id,
+        eventId: _activeEvent!['id'],
+        rows: pickedRows,
+      );
+
+      // Register player on Pick 'Em leaderboard if missing (non-fatal)
+      try {
+        final existingScore = await _supabase
+            .from('pickem_scores')
+            .select('user_id')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+        if (existingScore == null) {
+          await _supabase.from('pickem_scores').insert({
+            'user_id': user.id,
+            'player_name': user.email?.split('@')[0].toUpperCase() ?? 'PLAYER',
+            'score': 0,
+          });
+        }
+      } catch (e) {
+        debugPrint("pickem_scores registration skipped: $e");
       }
 
       if (mounted) {
-        setState(() => _alreadySubmitted = true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Picks Locked In! 🔒", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black)), backgroundColor: Colors.cyanAccent));
+        final bool wasUpdate = _savedAnswers.isNotEmpty;
+        setState(() {
+          _savedAnswers
+            ..clear()
+            ..addAll(_selectedAnswers);
+          _isSubmitting = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              wasUpdate ? "Picks Updated!" : "Picks Saved!",
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            backgroundColor: _cyanAccent,
+          ),
+        );
       }
     } catch (e) {
-      debugPrint("Error submitting picks: $e");
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      debugPrint("Error upserting pickem_picks: $e");
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error saving picks: $e"),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     }
   }
 
+  Future<void> _writePicksWithFallback({
+    required String userId,
+    required dynamic eventId,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    try {
+      await _supabase
+          .from('pickem_picks')
+          .upsert(rows, onConflict: 'user_id,match_id');
+      return;
+    } on PostgrestException catch (e) {
+      final msg = '${e.message} ${e.details ?? ''}'.toLowerCase();
+
+      // If schema requires event_id NOT NULL on pickem_picks, retry with event_id
+      if (msg.contains('event_id')) {
+        final rowsWithEvent = rows
+            .map((r) => {...r, 'event_id': eventId})
+            .toList();
+        try {
+          await _supabase
+              .from('pickem_picks')
+              .upsert(rowsWithEvent, onConflict: 'user_id,match_id');
+          return;
+        } on PostgrestException {
+          final matchIds = rows.map((r) => r['match_id']).toList();
+          await _supabase
+              .from('pickem_picks')
+              .delete()
+              .eq('user_id', userId)
+              .inFilter('match_id', matchIds);
+          await _supabase.from('pickem_picks').insert(rowsWithEvent);
+          return;
+        }
+      }
+
+      // If table lacks a composite unique constraint on (user_id, match_id), replace cleanly
+      if (e.code == '42P10' || msg.contains('on conflict')) {
+        final matchIds = rows.map((r) => r['match_id']).toList();
+        await _supabase
+            .from('pickem_picks')
+            .delete()
+            .eq('user_id', userId)
+            .inFilter('match_id', matchIds);
+        await _supabase.from('pickem_picks').insert(rows);
+        return;
+      }
+
+      rethrow;
+    }
+  }
+
+  // =====================================================================
+  // --- LAYOUT
+  // =====================================================================
+
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
+    if (_isLoadingEvents) {
       return const Scaffold(
         backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator(color: Colors.cyanAccent)),
+        body: Center(child: CircularProgressIndicator(color: _cyanAccent)),
       );
     }
 
-    // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 800;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
-          // 💻 PC LAYOUT (Wide Side-by-Side)
+          final double panelWidth =
+              (constraints.maxWidth * 0.48).clamp(400.0, 620.0);
           return Scaffold(
             backgroundColor: Colors.black,
             body: SafeArea(
               child: Row(
                 children: [
-                  Expanded(flex: 4, child: _buildDashboard(true)),
-                  Expanded(flex: 6, child: _buildArtworkPane(isMobile: false)),
+                  SizedBox(width: panelWidth, child: _buildDashboard(true)),
+                  Expanded(child: _buildArtworkPane(isMobile: false)),
                 ],
               ),
             ),
           );
-        } else {
-          // 📱 MOBILE LAYOUT (40/60 Vertical Split)
-          return Scaffold(
-            backgroundColor: Colors.black,
-            body: Column(
-              children: [
-                // TOP 40%: The Cinematic Viewport
-                Expanded(
-                  flex: 4,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _buildArtworkPane(isMobile: true),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
-                            stops: const [0.5, 1.0],
-                          ),
-                        ),
-                      ),
-                      SafeArea(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.cyanAccent, size: 20),
-                                onPressed: () => Navigator.pop(context),
-                                padding: EdgeInsets.zero,
-                                alignment: Alignment.topLeft,
-                              ),
-                              const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.online_prediction, color: Colors.cyanAccent, size: 24),
-                                      SizedBox(width: 8),
-                                      Text("GLOBAL NETWORK", style: TextStyle(color: Colors.cyanAccent, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-                                    ],
-                                  ),
-                                  SizedBox(height: 4),
-                                  Text("PICK 'EM CARD", style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // BOTTOM 60%: The Dashboard Data
-                Expanded(
-                  flex: 6,
-                  child: Container(
-                    color: Colors.black,
-                    width: double.infinity,
-                    child: _buildDashboard(false),
-                  ),
-                ),
-              ],
-            ),
-          );
         }
-      }
+
+        return Scaffold(
+          backgroundColor: Colors.black,
+          body: Column(
+            children: [
+              Expanded(
+                flex: 32,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildArtworkPane(isMobile: true),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.35),
+                            Colors.black,
+                          ],
+                          stops: const [0.45, 1.0],
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.arrow_back_ios_new_rounded,
+                                    color: _cyanAccent,
+                                    size: 20,
+                                  ),
+                                  onPressed: () => Navigator.pop(context),
+                                  padding: EdgeInsets.zero,
+                                  alignment: Alignment.topLeft,
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    color: Colors.white70,
+                                    size: 20,
+                                  ),
+                                  tooltip: 'Refresh Cards',
+                                  onPressed: () => _loadEvents(
+                                    keepSelectedEventId: _activeEvent?['id'],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.online_prediction,
+                                        color: _cyanAccent, size: 20),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      "GLOBAL NETWORK",
+                                      style: TextStyle(
+                                        color: _cyanAccent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 2.0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  "PICK 'EM CARD",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 68,
+                child: Container(
+                  color: Colors.black,
+                  width: double.infinity,
+                  child: _buildDashboard(false),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   // =====================================================================
-  // --- THE DASHBOARD (Shared by Desktop & Mobile)
+  // --- DASHBOARD PANEL
   // =====================================================================
+
   Widget _buildDashboard(bool isDesktop) {
     return Container(
       decoration: BoxDecoration(
         color: isDesktop ? const Color(0xFF121212) : Colors.black,
-        border: isDesktop ? const Border(right: BorderSide(color: Colors.white10, width: 2)) : null,
+        border: isDesktop
+            ? const Border(right: BorderSide(color: Colors.white10, width: 2))
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- HEADER (PC ONLY - Mobile uses the image overlay) ---
           if (isDesktop)
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
                 child: Row(
                   children: [
-                    IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.cyanAccent, size: 20), onPressed: () => Navigator.pop(context)),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: _cyanAccent,
+                        size: 20,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
                     const SizedBox(width: 8),
-                    const Text("PICK 'EM CARD", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 1.5)),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "GLOBAL NETWORK",
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: _cyanAccent,
+                              letterSpacing: 2.0,
+                            ),
+                          ),
+                          Text(
+                            "PICK 'EM CARD",
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        color: Colors.white60,
+                        size: 20,
+                      ),
+                      tooltip: 'Refresh Cards',
+                      onPressed: () => _loadEvents(
+                        keepSelectedEventId: _activeEvent?['id'],
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-            
-          if (isDesktop) Container(height: 1, color: Colors.white10), 
 
-          // --- CONTENT ---
+          if (isDesktop) Container(height: 1, color: Colors.white10),
+
+          // HORIZONTAL EVENT SWITCHER PILL BAR
+          if (_events.isNotEmpty) _buildEventSwitcherBar(),
+
           Expanded(
-            child: _activeEvent == null
-                ? _buildEmptyState()
-                : Column(
+            child: _loadError != null && _activeEvent == null
+                ? _buildErrorState(_loadError!)
+                : _activeEvent == null
+                    ? _buildEmptyState()
+                    : _buildActiveEventContent(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPromotionDot(dynamic rawColor, {double size = 10}) {
+    final Color dotColor = _promotionDotColor(rawColor);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: dotColor,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withOpacity(0.55),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: dotColor.withOpacity(0.85),
+            blurRadius: size * 0.9,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEventSwitcherBar() {
+    return Container(
+      height: 54,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Color(0xFF0B0B0B),
+        border: Border(bottom: BorderSide(color: Colors.white10, width: 1)),
+      ),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        itemCount: _events.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final event = _events[index];
+          final bool isSelected = _activeEvent?['id'] == event['id'];
+          final String status = _resolveEventStatus(event);
+          final Color dotColor = _promotionDotColor(event['promotion_color']);
+
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: isSelected
+                  ? null
+                  : () {
+                      HapticFeedback.selectionClick();
+                      _loadEventMatches(event);
+                    },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? dotColor.withOpacity(0.16)
+                      : const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isSelected ? _cyanAccent : Colors.white12,
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildPromotionDot(event['promotion_color'], size: 9),
+                    const SizedBox(width: 8),
+                    Text(
+                      _brandSafeEventTitle(event),
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    if (status == 'RESULTS FINAL') ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 13,
+                        color: Colors.purpleAccent,
+                      ),
+                    ] else if (status == 'LOCKED') ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.lock_rounded,
+                        size: 12,
+                        color: Colors.amberAccent,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStatusPill(String status) {
+    Color accent;
+    IconData icon;
+    switch (status) {
+      case 'OPEN':
+        accent = Colors.greenAccent;
+        icon = Icons.lock_open_rounded;
+        break;
+      case 'LOCKED':
+        accent = Colors.amberAccent;
+        icon = Icons.lock_clock_rounded;
+        break;
+      default:
+        accent = Colors.purpleAccent;
+        icon = Icons.verified_rounded;
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: accent.withOpacity(0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: accent, size: 13),
+          const SizedBox(width: 6),
+          Text(
+            status,
+            style: TextStyle(
+              color: accent,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveEventContent() {
+    final event = _activeEvent!;
+    final String status = _resolveEventStatus(event);
+    final bool canEdit = status == 'OPEN';
+    final String lockLabel = _formatLockTime(event);
+
+    // Live head-to-head tally across graded matches
+    int gradedCount = 0;
+    int playerPoints = 0;
+    int aiPoints = 0;
+    int maxPoints = 0;
+    for (final m in _matches) {
+      final winner = (m['winner'] ?? '').toString().trim();
+      if (winner.isNotEmpty) {
+        gradedCount++;
+        final pts = _parsePoints(m['points']);
+        maxPoints += pts;
+        final mId = m['id'].toString();
+        final pPick = (_selectedAnswers[mId] ?? '').trim();
+        final aiPick = (m['ai_pick'] ?? '').toString().trim();
+        final wrestlerA = (m['wrestler_a'] ?? '').toString().trim();
+        final wrestlerB = (m['wrestler_b'] ?? '').toString().trim();
+
+        final bool aWon = _matchesPickValue(
+          pickValue: winner,
+          wrestlerName: wrestlerA,
+          isSlotA: true,
+        );
+        final bool bWon = _matchesPickValue(
+          pickValue: winner,
+          wrestlerName: wrestlerB,
+          isSlotA: false,
+        );
+
+        final bool playerWon = _isSameWrestler(pPick, winner) ||
+            (aWon &&
+                _matchesPickValue(
+                  pickValue: pPick,
+                  wrestlerName: wrestlerA,
+                  isSlotA: true,
+                )) ||
+            (bWon &&
+                _matchesPickValue(
+                  pickValue: pPick,
+                  wrestlerName: wrestlerB,
+                  isSlotA: false,
+                ));
+
+        final bool aiWon = _isSameWrestler(aiPick, winner) ||
+            (aWon &&
+                _matchesPickValue(
+                  pickValue: aiPick,
+                  wrestlerName: wrestlerA,
+                  isSlotA: true,
+                )) ||
+            (bWon &&
+                _matchesPickValue(
+                  pickValue: aiPick,
+                  wrestlerName: wrestlerB,
+                  isSlotA: false,
+                ));
+
+        if (playerWon) playerPoints += pts;
+        if (aiWon) aiPoints += pts;
+      }
+    }
+
+    return Column(
+      children: [
+        // EVENT HEADER WITH PROMOTION DOT, STATUS PILL & LOCK TIME
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Colors.white10, width: 1)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  _buildStatusPill(status),
+                  if (lockLabel.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          status == 'RESULTS FINAL'
+                              ? Icons.event_available
+                              : Icons.timer_outlined,
+                          color: status == 'OPEN'
+                              ? Colors.redAccent
+                              : Colors.white54,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          status == 'RESULTS FINAL'
+                              ? lockLabel
+                              : "LOCKS: $lockLabel",
+                          style: TextStyle(
+                            color: status == 'OPEN'
+                                ? Colors.redAccent
+                                : Colors.white54,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 10,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _buildPromotionDot(event['promotion_color'], size: 13),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _brandSafeEventTitle(event),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              if (gradedCount > 0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1A1A),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: playerPoints >= aiPoints
+                          ? Colors.greenAccent.withOpacity(0.5)
+                          : _cyanAccent.withOpacity(0.4),
+                    ),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 6,
                     children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white10, width: 1))),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text("UPCOMING EVENT", style: TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                            const SizedBox(height: 4),
-                            Text(_activeEvent!['event_name'].toString().toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.timer, color: Colors.redAccent, size: 16),
-                                const SizedBox(width: 8),
-                                Text("LOCKS ON: ${_activeEvent!['event_date'].toString().split('T')[0]}", style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1.0)),
-                              ],
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.person_rounded,
+                              color: _goldAccent, size: 15),
+                          const SizedBox(width: 5),
+                          Text(
+                            "YOU: $playerPoints / $maxPoints PTS",
+                            style: const TextStyle(
+                              color: _goldAccent,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                              letterSpacing: 0.8,
                             ),
-                            if (_alreadySubmitted) ...[
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(color: Colors.cyanAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.cyanAccent)),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.lock, color: Colors.cyanAccent, size: 16),
-                                    SizedBox(width: 8),
-                                    Text("YOUR PICKS ARE LOCKED IN", style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 1.0)),
-                                  ],
-                                ),
-                              )
-                            ]
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-
-                      Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: _questions.length,
-                          itemBuilder: (context, index) {
-                            final q = _questions[index];
-                            final qId = q['id'].toString();
-                            
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E1E1E),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: _alreadySubmitted ? Colors.white10 : Colors.white24, width: 1),
-                                boxShadow: _alreadySubmitted ? [] : [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 10)],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.cyanAccent.withOpacity(0.05),
-                                      border: const Border(bottom: BorderSide(color: Colors.white10, width: 1)),
-                                      borderRadius: const BorderRadius.only(topLeft: Radius.circular(7), topRight: Radius.circular(7))
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(child: Text(q['question_text'].toString().toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(4)),
-                                          child: Text("${q['points']} PTS", style: const TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.bold, fontSize: 10)),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(12.0),
-                                    child: TextField(
-                                      controller: _answers[qId],
-                                      enabled: !_alreadySubmitted,
-                                      style: TextStyle(color: _alreadySubmitted ? Colors.white54 : Colors.white, fontWeight: FontWeight.bold),
-                                      decoration: InputDecoration(
-                                        hintText: "Who wins?",
-                                        hintStyle: const TextStyle(color: Colors.white24, fontSize: 14),
-                                        filled: true,
-                                        fillColor: const Color(0xFF121212),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Colors.white10)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Colors.cyanAccent)),
-                                        disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide.none),
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF121212),
-                          border: Border(top: BorderSide(color: Colors.white10, width: 1)),
-                        ),
-                        child: Column(
-                          children: [
-                            if (!_alreadySubmitted) ...[
-                              SizedBox(
-                                width: double.infinity,
-                                height: 55,
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.cyanAccent, 
-                                    foregroundColor: Colors.black,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                    elevation: 0,
-                                  ),
-                                  icon: const Icon(Icons.check_circle_outline),
-                                  label: const Text("LOCK IN PICKS", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-                                  onPressed: _submitPicks,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            
-                            SizedBox(
-                              width: double.infinity,
-                              height: 55,
-                              child: OutlinedButton.icon(
-                                icon: const Icon(Icons.leaderboard, color: Colors.purpleAccent),
-                                label: const Text("VIEW GLOBAL LEADERBOARD", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1.5, color: Colors.purpleAccent)),
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: Colors.purpleAccent, width: 2),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-                                },
-                              ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.memory_rounded,
+                              color: _cyanAccent, size: 15),
+                          const SizedBox(width: 5),
+                          Text(
+                            "TERMINAL AI: $aiPoints PTS",
+                            style: const TextStyle(
+                              color: _cyanAccent,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                              letterSpacing: 0.8,
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (status == 'OPEN' && _savedAnswers.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: (_hasUnsavedChanges ? _goldAccent : _cyanAccent)
+                        .withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: _hasUnsavedChanges ? _goldAccent : _cyanAccent,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _hasUnsavedChanges
+                            ? Icons.edit_note_rounded
+                            : Icons.check_circle_outline_rounded,
+                        color: _hasUnsavedChanges ? _goldAccent : _cyanAccent,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _hasUnsavedChanges
+                            ? "UNSAVED CHANGES — TAP UPDATE PICKS"
+                            : "PICKS SAVED • EDITABLE UNTIL LOCK",
+                        style: TextStyle(
+                          color: _hasUnsavedChanges ? _goldAccent : _cyanAccent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 10,
+                          letterSpacing: 0.9,
                         ),
                       ),
                     ],
                   ),
+                ),
+              ] else if (status == 'LOCKED') ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.amberAccent.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.amberAccent),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_clock_rounded,
+                          color: Colors.amberAccent, size: 14),
+                      const SizedBox(width: 8),
+                      Text(
+                        _savedAnswers.isNotEmpty
+                            ? "PICKS LOCKED IN — AWAITING RESULTS"
+                            : "CARD LOCKED — AWAITING RESULTS",
+                        style: const TextStyle(
+                          color: Colors.amberAccent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 10,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // MATCH CARDS LIST
+        Expanded(
+          child: _isLoadingCard
+              ? const Center(
+                  child: CircularProgressIndicator(color: _cyanAccent),
+                )
+              : _loadError != null
+                  ? _buildErrorState(_loadError!)
+                  : _matches.isEmpty
+                      ? const Center(
+                          child: Text(
+                            "NO MATCHES POSTED FOR THIS CARD YET.",
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                          itemCount: _matches.length,
+                          itemBuilder: (context, index) => _buildMatchCard(
+                            _matches[index],
+                            index: index,
+                            canEdit: canEdit,
+                            eventStatus: status,
+                          ),
+                        ),
+        ),
+
+        // FOOTER ACTIONS + BRAND-SAFE DISCLAIMER
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          decoration: const BoxDecoration(
+            color: Color(0xFF121212),
+            border: Border(top: BorderSide(color: Colors.white10, width: 1)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (canEdit && _matches.isNotEmpty) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          (_savedAnswers.isNotEmpty && !_hasUnsavedChanges)
+                              ? _cyanAccent.withOpacity(0.22)
+                              : _cyanAccent,
+                      foregroundColor:
+                          (_savedAnswers.isNotEmpty && !_hasUnsavedChanges)
+                              ? _cyanAccent
+                              : Colors.black,
+                      side: (_savedAnswers.isNotEmpty && !_hasUnsavedChanges)
+                          ? const BorderSide(color: _cyanAccent, width: 1.5)
+                          : BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: 0,
+                    ),
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Icon(
+                            _savedAnswers.isEmpty
+                                ? Icons.check_circle_outline
+                                : _hasUnsavedChanges
+                                    ? Icons.save_rounded
+                                    : Icons.verified_outlined,
+                          ),
+                    label: Text(
+                      _isSubmitting
+                          ? "SAVING PICKS..."
+                          : _savedAnswers.isEmpty
+                              ? "LOCK IN PICKS ($_pickedMatchCount/${_matches.length})"
+                              : _hasUnsavedChanges
+                                  ? "UPDATE PICKS"
+                                  : "PICKS SAVED",
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                    onPressed: _isSubmitting ? null : _upsertPicks,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.leaderboard,
+                      color: Colors.purpleAccent, size: 19),
+                  label: const Text(
+                    "VIEW GLOBAL LEADERBOARD",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                      letterSpacing: 1.4,
+                      color: Colors.purpleAccent,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.purpleAccent, width: 2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LeaderboardScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                _disclaimerText,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white38,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // =====================================================================
+  // --- MATCH CARD (wrestler_a vs wrestler_b + TERMINAL AI + GRADING)
+  // =====================================================================
+
+  Widget _buildMatchCard(
+    Map<String, dynamic> match, {
+    required int index,
+    required bool canEdit,
+    required String eventStatus,
+  }) {
+    final String mId = match['id'].toString();
+    final String matchTitle =
+        (match['match_title'] ?? 'MATCH ${index + 1}').toString().trim();
+    final int points = _parsePoints(match['points']);
+    final String wrestlerA = (match['wrestler_a'] ?? '').toString().trim();
+    final String wrestlerB = (match['wrestler_b'] ?? '').toString().trim();
+    final String aiPick = (match['ai_pick'] ?? '').toString().trim();
+    final String officialWinner = (match['winner'] ?? '').toString().trim();
+    final String playerPick = (_selectedAnswers[mId] ?? '').trim();
+
+    final bool hasWinner = officialWinner.isNotEmpty;
+    final bool isGraded = hasWinner || eventStatus == 'RESULTS FINAL';
+
+    final bool aIsWinner = hasWinner &&
+        _matchesPickValue(
+          pickValue: officialWinner,
+          wrestlerName: wrestlerA,
+          isSlotA: true,
+        );
+    final bool bIsWinner = hasWinner &&
+        _matchesPickValue(
+          pickValue: officialWinner,
+          wrestlerName: wrestlerB,
+          isSlotA: false,
+        );
+
+    final bool aIsPlayerPick = _matchesPickValue(
+      pickValue: playerPick,
+      wrestlerName: wrestlerA,
+      isSlotA: true,
+    );
+    final bool bIsPlayerPick = _matchesPickValue(
+      pickValue: playerPick,
+      wrestlerName: wrestlerB,
+      isSlotA: false,
+    );
+
+    final bool aIsAiPick = _matchesPickValue(
+      pickValue: aiPick,
+      wrestlerName: wrestlerA,
+      isSlotA: true,
+    );
+    final bool bIsAiPick = _matchesPickValue(
+      pickValue: aiPick,
+      wrestlerName: wrestlerB,
+      isSlotA: false,
+    );
+
+    final bool playerCorrect = hasWinner &&
+        (_isSameWrestler(playerPick, officialWinner) ||
+            (aIsWinner && aIsPlayerPick) ||
+            (bIsWinner && bIsPlayerPick));
+
+    Color cardBorderColor = Colors.white24;
+    if (hasWinner) {
+      cardBorderColor = playerCorrect
+          ? Colors.greenAccent.withOpacity(0.65)
+          : Colors.redAccent.withOpacity(0.55);
+    } else if (playerPick.isNotEmpty) {
+      cardBorderColor = _goldAccent.withOpacity(0.55);
+    } else if (!canEdit) {
+      cardBorderColor = Colors.white12;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A1A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: cardBorderColor, width: 1.2),
+        boxShadow: canEdit
+            ? [BoxShadow(color: Colors.black.withOpacity(0.45), blurRadius: 8)]
+            : [],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // MATCH HEADER: match_title + points / grading badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.04),
+              border: const Border(
+                bottom: BorderSide(color: Colors.white10, width: 1),
+              ),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(9),
+                topRight: Radius.circular(9),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    matchTitle.toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (hasWinner)
+                  _buildResultBadge(
+                    isCorrect: playerCorrect,
+                    points: points,
+                  )
+                else
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: _cyanAccent.withOpacity(0.35)),
+                    ),
+                    child: Text(
+                      "$points PTS",
+                      style: const TextStyle(
+                        color: _cyanAccent,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 10,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // COMPETITOR BUTTONS (wrestler_a vs wrestler_b)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                if (wrestlerA.isNotEmpty)
+                  _buildCompetitorTile(
+                    matchId: mId,
+                    name: wrestlerA,
+                    isPlayerPick: aIsPlayerPick,
+                    isSavedPick: _matchesPickValue(
+                      pickValue: _savedAnswers[mId] ?? '',
+                      wrestlerName: wrestlerA,
+                      isSlotA: true,
+                    ),
+                    isAiPick: aIsAiPick,
+                    isOfficialWinner: aIsWinner,
+                    isGraded: isGraded,
+                    canEdit: canEdit,
+                  ),
+                if (wrestlerA.isNotEmpty && wrestlerB.isNotEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Divider(color: Colors.white10, height: 1),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            "VS",
+                            style: TextStyle(
+                              color: Colors.white30,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Divider(color: Colors.white10, height: 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (wrestlerB.isNotEmpty)
+                  _buildCompetitorTile(
+                    matchId: mId,
+                    name: wrestlerB,
+                    isPlayerPick: bIsPlayerPick,
+                    isSavedPick: _matchesPickValue(
+                      pickValue: _savedAnswers[mId] ?? '',
+                      wrestlerName: wrestlerB,
+                      isSlotA: false,
+                    ),
+                    isAiPick: bIsAiPick,
+                    isOfficialWinner: bIsWinner,
+                    isGraded: isGraded,
+                    canEdit: canEdit,
+                  ),
+                // Fallback strip if AI picked a value outside wrestler_a/wrestler_b
+                if (aiPick.isNotEmpty && !aIsAiPick && !bIsAiPick) ...[
+                  const SizedBox(height: 8),
+                  _buildStandaloneAiStrip(aiPick),
+                ],
+                // Fallback strip if winner was outside wrestler_a/wrestler_b (e.g. Draw / No Contest)
+                if (hasWinner && !aIsWinner && !bIsWinner) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.emoji_events_rounded,
+                          color: Colors.greenAccent, size: 14),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          "OFFICIAL RESULT: ${officialWinner.toUpperCase()}",
+                          style: const TextStyle(
+                            color: Colors.greenAccent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompetitorTile({
+    required String matchId,
+    required String name,
+    required bool isPlayerPick,
+    required bool isSavedPick,
+    required bool isAiPick,
+    required bool isOfficialWinner,
+    required bool isGraded,
+    required bool canEdit,
+  }) {
+    Color borderColor = Colors.white12;
+    Color bgColor = const Color(0xFF121212);
+
+    if (isOfficialWinner) {
+      borderColor = Colors.greenAccent;
+      bgColor = Colors.greenAccent.withOpacity(0.11);
+    } else if (isPlayerPick) {
+      borderColor = isGraded ? Colors.redAccent.withOpacity(0.7) : _goldAccent;
+      bgColor = isGraded
+          ? Colors.redAccent.withOpacity(0.08)
+          : _goldAccent.withOpacity(0.12);
+    } else if (isAiPick) {
+      borderColor = _cyanAccent.withOpacity(0.4);
+      bgColor = _cyanAccent.withOpacity(0.05);
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: canEdit
+            ? () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _selectedAnswers[matchId] = name;
+                });
+              }
+            : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: borderColor,
+              width: (isPlayerPick || isOfficialWinner) ? 1.8 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isOfficialWinner
+                    ? Icons.emoji_events_rounded
+                    : isPlayerPick
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: isOfficialWinner
+                    ? Colors.greenAccent
+                    : isPlayerPick
+                        ? (isGraded ? Colors.redAccent : _goldAccent)
+                        : Colors.white24,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.toUpperCase(),
+                      style: TextStyle(
+                        color: (isPlayerPick || isOfficialWinner || isAiPick)
+                            ? Colors.white
+                            : Colors.white70,
+                        fontSize: 13,
+                        fontWeight: (isPlayerPick || isOfficialWinner)
+                            ? FontWeight.w900
+                            : FontWeight.w700,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    if (isPlayerPick || isAiPick || isOfficialWinner) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (isPlayerPick)
+                            _buildYourPickBadge(
+                              locked: !canEdit,
+                              saved: isSavedPick,
+                            ),
+                          if (isAiPick) _buildTerminalAiBadge(),
+                          if (isOfficialWinner) _buildOfficialWinnerBadge(),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStandaloneAiStrip(String aiPick) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: _cyanAccent.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: _cyanAccent.withOpacity(0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildTerminalAiBadge(),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              aiPick.toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildYourPickBadge({required bool locked, required bool saved}) {
+    final String label = locked
+        ? "YOUR PICK • LOCKED"
+        : saved
+            ? "YOUR PICK • SAVED"
+            : "YOUR PICK";
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: _goldAccent.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: _goldAccent, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            locked
+                ? Icons.lock_rounded
+                : saved
+                    ? Icons.check_rounded
+                    : Icons.person_rounded,
+            size: 11,
+            color: _goldAccent,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: _goldAccent,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTerminalAiBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: _cyanAccent.withOpacity(0.14),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: _cyanAccent, width: 1),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.memory_rounded, size: 11, color: _cyanAccent),
+          SizedBox(width: 4),
+          Text(
+            "TERMINAL AI",
+            style: TextStyle(
+              color: _cyanAccent,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.9,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOfficialWinnerBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.greenAccent.withOpacity(0.16),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: Colors.greenAccent, width: 1),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_rounded, size: 11, color: Colors.greenAccent),
+          SizedBox(width: 3),
+          Text(
+            "WINNER",
+            style: TextStyle(
+              color: Colors.greenAccent,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultBadge({required bool isCorrect, required int points}) {
+    final Color color = isCorrect ? Colors.greenAccent : Colors.redAccent;
+    final String label = isCorrect ? "+$points PTS" : "0 PTS";
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.16),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
+            color: color,
+            size: 13,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w900,
+              fontSize: 10,
+              letterSpacing: 0.7,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =====================================================================
+  // --- EMPTY / ERROR STATES & ARTWORK PANE
+  // =====================================================================
+
+  Widget _buildErrorState(String message) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.cloud_off_rounded,
+                      color: Colors.redAccent, size: 52),
+                  const SizedBox(height: 16),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.refresh_rounded, color: _cyanAccent),
+                    label: const Text(
+                      "RETRY",
+                      style: TextStyle(
+                        color: _cyanAccent,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: _cyanAccent, width: 1.5),
+                    ),
+                    onPressed: () => _loadEvents(
+                      keepSelectedEventId: _activeEvent?['id'],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Text(
+            _disclaimerText,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white38,
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -422,32 +1814,70 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
+    return Padding(
+      padding: const EdgeInsets.all(24),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.event_busy, color: Colors.white24, size: 60),
-          const SizedBox(height: 20),
-          const Text("NO ACTIVE EVENTS", textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-          const SizedBox(height: 8),
-          Text("THE COMMISSIONER HAS NOT POSTED A CARD YET.", textAlign: TextAlign.center, style: TextStyle(color: Colors.cyanAccent.withOpacity(0.8), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.event_busy, color: Colors.white24, size: 60),
+                  const SizedBox(height: 18),
+                  const Text(
+                    "NO ACTIVE CARDS",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    "UPCOMING PICK 'EM CARDS WILL APPEAR HERE AUTOMATICALLY.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _cyanAccent.withOpacity(0.8),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Text(
+            _disclaimerText,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white38,
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // =====================================================================
-  // --- ARTWORK PANE (Shared)
-  // =====================================================================
   Widget _buildArtworkPane({required bool isMobile}) {
     return Stack(
       fit: StackFit.expand,
       children: [
         Image.asset(
-          "assets/images/pickem_bg.png", 
+          "assets/images/pickem_bg.png",
           fit: BoxFit.cover,
           alignment: Alignment.center,
-          errorBuilder: (c, e, s) => Image.asset("assets/images/office_background.png", fit: BoxFit.cover, errorBuilder: (c,e,s) => Container(color: const Color(0xFF0A0A0A))),
+          errorBuilder: (c, e, s) => Image.asset(
+            "assets/images/office_background.png",
+            fit: BoxFit.cover,
+            errorBuilder: (c, e, s) =>
+                Container(color: const Color(0xFF0A0A0A)),
+          ),
         ),
         if (!isMobile)
           Container(
@@ -455,13 +1885,15 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [
+                  Colors.black.withOpacity(0.95),
+                  Colors.black.withOpacity(0.4),
+                  Colors.black.withOpacity(0.8),
+                ],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),
           ),
-
-        // --- THE GLOBAL WATERMARK ---
         TVWatermark(isMobile: isMobile),
       ],
     );

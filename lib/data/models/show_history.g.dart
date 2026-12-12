@@ -15,7 +15,7 @@ extension GetShowHistoryCollection on Isar {
 
 const ShowHistorySchema = CollectionSchema(
   name: r'ShowHistory',
-  id: -4118309659678317111,
+  id: (-958868689 * 0x100000000) + 735077833,
   properties: {
     r'attendance': PropertySchema(
       id: 0,
@@ -65,7 +65,7 @@ const ShowHistorySchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'timestamp': IndexSchema(
-      id: 1852253767416892198,
+      id: (431261436 * 0x100000000) + 3770895142,
       name: r'timestamp',
       unique: false,
       replace: false,
@@ -80,7 +80,7 @@ const ShowHistorySchema = CollectionSchema(
   },
   links: {
     r'matches': LinkSchema(
-      id: -7167609467175284141,
+      id: (-1668839126 * 0x100000000) + 1279939155,
       name: r'matches',
       target: r'Match',
       single: false,

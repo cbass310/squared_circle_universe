@@ -35,6 +35,8 @@ dependencies:
   crypto: ^3.0.7
   windows_single_instance: ^1.1.0
 
+  material_ui: any
+  cupertino_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

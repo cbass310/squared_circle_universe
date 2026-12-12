@@ -15,7 +15,7 @@ extension GetRivalryCollection on Isar {
 
 const RivalrySchema = CollectionSchema(
   name: r'Rivalry',
-  id: 6984051708322725130,
+  id: (1626101254 * 0x100000000) + 2408135946,
   properties: {
     r'durationWeeks': PropertySchema(
       id: 0,

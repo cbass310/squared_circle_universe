@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // --- IMPORT FOR THE WATERMARK ---
@@ -141,7 +141,7 @@ class _CommissionerEventCreatorScreenState extends State<CommissionerEventCreato
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
@@ -281,7 +281,7 @@ class _CommissionerEventCreatorScreenState extends State<CommissionerEventCreato
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.cyanAccent.withOpacity(0.1),
+              color: Colors.cyanAccent.withValues(alpha: 0.1),
               border: const Border(top: BorderSide(color: Colors.cyanAccent, width: 1), bottom: BorderSide(color: Colors.cyanAccent, width: 1))
             ),
             child: Row(
@@ -412,7 +412,7 @@ class _CommissionerEventCreatorScreenState extends State<CommissionerEventCreato
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),

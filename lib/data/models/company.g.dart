@@ -15,7 +15,7 @@ extension GetCompanyCollection on Isar {
 
 const CompanySchema = CollectionSchema(
   name: r'Company',
-  id: -3921622125198845844,
+  id: (-913073804 * 0x100000000) + 1815468140,
   properties: {
     r'cash': PropertySchema(
       id: 0,

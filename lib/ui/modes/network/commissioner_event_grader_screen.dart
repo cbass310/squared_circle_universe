@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -200,7 +200,7 @@ class _CommissionerEventGraderScreenState extends State<CommissionerEventGraderS
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
@@ -333,7 +333,7 @@ class _CommissionerEventGraderScreenState extends State<CommissionerEventGraderS
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                     decoration: BoxDecoration(
-                                      color: Colors.purpleAccent.withOpacity(0.1),
+                                      color: Colors.purpleAccent.withValues(alpha: 0.1),
                                       border: const Border(bottom: BorderSide(color: Colors.white10, width: 1)),
                                       borderRadius: const BorderRadius.only(topLeft: Radius.circular(7), topRight: Radius.circular(7))
                                     ),
@@ -412,7 +412,7 @@ class _CommissionerEventGraderScreenState extends State<CommissionerEventGraderS
           const SizedBox(height: 20),
           const Text("ALL CAUGHT UP", textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
           const SizedBox(height: 8),
-          Text("NO EVENTS PENDING GRADES.", textAlign: TextAlign.center, style: TextStyle(color: Colors.purpleAccent.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+          Text("NO EVENTS PENDING GRADES.", textAlign: TextAlign.center, style: TextStyle(color: Colors.purpleAccent.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
         ],
       ),
     );
@@ -437,7 +437,7 @@ class _CommissionerEventGraderScreenState extends State<CommissionerEventGraderS
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),

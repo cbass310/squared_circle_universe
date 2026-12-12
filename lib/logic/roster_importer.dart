@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,11 +21,19 @@ class RosterImporter {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['json'],
+        withData: kIsWeb,
       );
 
       if (result != null) {
-        File file = File(result.files.single.path!);
-        String content = await file.readAsString();
+        final String content;
+        if (kIsWeb) {
+          final bytes = result.files.single.bytes;
+          if (bytes == null) throw Exception("Could not read selected file bytes.");
+          content = utf8.decode(bytes);
+        } else {
+          File file = File(result.files.single.path!);
+          content = await file.readAsString();
+        }
         await _processJson(content);
       }
     } catch (e) {

@@ -23,5 +23,13 @@ class GameSave {
   int premierPpvIndex = 11; 
 
   // 🚨 THE FIX: We store the ledger as a list of JSON strings to completely bypass the Isar generation bug!
-  List<String> ledgerJson = []; 
+  List<String> ledgerJson = [];
+
+  // v1.1 Nullable Fields (backward-compatible with v1.0 saves)
+  int? techAcademy;
+  String? pendingLedgerJson;
+  String? scoutingLimitsJson;
+  List<String>? trainedThisWeekNames;
+  int? tvWarningStrikes;
+  String? activeAcademyCoach;
 }

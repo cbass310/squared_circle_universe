@@ -15,7 +15,7 @@ extension GetYearlyArchiveCollection on Isar {
 
 const YearlyArchiveSchema = CollectionSchema(
   name: r'YearlyArchive',
-  id: 4701503744404887743,
+  id: (1094654142 * 0x100000000) + 4083947711,
   properties: {
     r'bestShowName': PropertySchema(
       id: 0,

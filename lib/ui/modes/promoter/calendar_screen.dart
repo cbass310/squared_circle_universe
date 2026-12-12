@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../logic/game_state_provider.dart';
 
@@ -55,7 +55,7 @@ class CalendarScreen extends ConsumerWidget {
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
@@ -162,13 +162,13 @@ class CalendarScreen extends ConsumerWidget {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: isUpcoming ? Colors.greenAccent.withOpacity(0.05) : const Color(0xFF1A1A1A),
+                    color: isUpcoming ? Colors.greenAccent.withValues(alpha: 0.05) : const Color(0xFF1A1A1A),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isUpcoming ? Colors.greenAccent : Colors.white10,
                       width: isUpcoming ? 2 : 1
                     ),
-                    boxShadow: isUpcoming ? [BoxShadow(color: Colors.greenAccent.withOpacity(0.1), blurRadius: 10)] : [],
+                    boxShadow: isUpcoming ? [BoxShadow(color: Colors.greenAccent.withValues(alpha: 0.1), blurRadius: 10)] : [],
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -224,7 +224,7 @@ class CalendarScreen extends ConsumerWidget {
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [Colors.black.withValues(alpha: 0.95), Colors.black.withValues(alpha: 0.4), Colors.black.withValues(alpha: 0.8)],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),

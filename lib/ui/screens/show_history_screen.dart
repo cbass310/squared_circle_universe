@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../logic/game_state_provider.dart';
 
@@ -36,7 +36,7 @@ class ShowHistoryScreen extends ConsumerWidget {
       color: Colors.grey[900],
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: isVictory ? Colors.green.withOpacity(0.5) : Colors.red.withOpacity(0.5)),
+        side: BorderSide(color: isVictory ? Colors.green.withValues(alpha: 0.5) : Colors.red.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(12)
       ),
       child: ExpansionTile(

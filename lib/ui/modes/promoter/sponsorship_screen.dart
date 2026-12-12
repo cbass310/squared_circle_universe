@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../data/models/sponsorship_deal.dart';
 
@@ -37,8 +38,7 @@ class _SponsorshipScreenState extends ConsumerState<SponsorshipScreen> with Sing
     // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 🛠️ THE FIX: Using 600 so Tablets automatically get the PC Layout!
-        final bool isDesktop = constraints.maxWidth > 600;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           // 💻 PC & TABLET LAYOUT (Wide Side-by-Side)
@@ -198,10 +198,10 @@ class _SponsorshipScreenState extends ConsumerState<SponsorshipScreen> with Sing
       fit: StackFit.expand,
       children: [
         Image.asset(
-          "assets/images/sponsor_background.png", 
+          "assets/images/office_background.png", 
           fit: BoxFit.cover,
           alignment: Alignment.center,
-          errorBuilder: (c, e, s) => Image.asset("assets/images/office_background.png", fit: BoxFit.cover, errorBuilder: (c,e,s) => Container(color: const Color(0xFF0A0A0A))),
+          errorBuilder: (c, e, s) => Container(color: const Color(0xFF0A0A0A)),
         ),
         // 🛠️ THE FIX: Only render the dark gradient and the watermark if on PC/Tablet!
         if (!isMobile) ...[

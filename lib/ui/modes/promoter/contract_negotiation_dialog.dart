@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/wrestler.dart';
 import '../../../logic/promoter_provider.dart';
+import '../../../logic/game_state_provider.dart';
 import '../../components/wrestler_avatar.dart'; 
 
 class ContractNegotiationDialog extends ConsumerStatefulWidget {
@@ -44,10 +45,10 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
   // --- THE AI NEGOTIATION ALGORITHM ---
   void _submitOffer() {
     HapticFeedback.mediumImpact();
-    final rosterState = ref.read(rosterProvider);
+    final gameState = ref.read(gameProvider);
     
-    // 1. Budget Check
-    if (_offeredBonus > rosterState.bankAccount) {
+    // 1. Budget Check (Uses authoritative GameState.cash, never legacy bankAccount)
+    if (_offeredBonus > gameState.cash) {
       setState(() {
         _aiFeedback = "INSUFFICIENT FUNDS: You don't have enough cash for that bonus!";
         _feedbackColor = Colors.redAccent;
@@ -96,18 +97,28 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
     });
   }
 
-  void _finalizeSigning() {
+  void _finalizeSigning() async {
+    final int bonus = _offeredBonus.toInt();
     // Modify the wrestler object
     final w = widget.wrestler
       ..salary = _offeredSalary.toInt()
-      ..upfrontBonus = _offeredBonus.toInt()
+      ..upfrontBonus = bonus
       ..contractWeeks = _offeredWeeks
       ..hasCreativeControl = _creativeControl
       ..isHoldingOut = false
       ..contractedPop = widget.wrestler.pop;
 
-    // Send to Database
-    ref.read(rosterProvider.notifier).hireWrestler(w);
+    // Deduct upfront signing bonus through Master Ledger
+    if (bonus > 0) {
+      ref.read(gameProvider.notifier).recordTransaction(
+        delta: -bonus,
+        category: LedgerCategory.talentBonusAndBuyout,
+        note: "Signing Bonus: ${w.name}",
+      );
+    }
+
+    // Send to Database preserving the negotiated contract terms
+    await ref.read(rosterProvider.notifier).hireWrestler(w, preserveNegotiatedTerms: true);
     
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) Navigator.pop(context);
@@ -116,7 +127,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
 
   @override
   Widget build(BuildContext context) {
-    final rosterState = ref.watch(rosterProvider);
+    final gameState = ref.watch(gameProvider);
 
     // Translate hidden stats for the Scouting Report
     String trait = "Professional";
@@ -141,14 +152,14 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
               children: [
                 Expanded(flex: 3, child: _buildDossier(trait, isDesktop: true)),
                 const SizedBox(width: 20),
-                Expanded(flex: 5, child: _buildSandbox(rosterState, isDesktop: true)),
+                Expanded(flex: 5, child: _buildSandbox(gameState, isDesktop: true)),
               ],
             )
           : Column(
               children: [
                 _buildDossier(trait, isDesktop: false),
                 const SizedBox(height: 16),
-                Expanded(child: _buildSandbox(rosterState, isDesktop: false)),
+                Expanded(child: _buildSandbox(gameState, isDesktop: false)),
               ],
             ),
       ),
@@ -208,7 +219,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
     }
   }
 
-  Widget _buildSandbox(dynamic rosterState, {required bool isDesktop}) {
+  Widget _buildSandbox(GameState gameState, {required bool isDesktop}) {
     int maxWeeks = _isSpecialAttraction ? 12 : 52; // 🚨 MAX 12 WEEKS FOR BOSSES
 
     return Column(
@@ -218,7 +229,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text("NEGOTIATION", style: TextStyle(color: Colors.white, fontSize: isDesktop ? 20 : 16, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-            Text("Budget: \$${rosterState.bankAccount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", style: const TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+            Text("Budget: \$${gameState.cash.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", style: const TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold)),
           ],
         ),
         const Padding(padding: EdgeInsets.symmetric(vertical: 8.0), child: Divider(color: Colors.white24)),

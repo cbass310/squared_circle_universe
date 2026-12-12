@@ -15,7 +15,7 @@ extension GetEventCollection on Isar {
 
 const EventSchema = CollectionSchema(
   name: r'Event',
-  id: 2102939193127251002,
+  id: (489628685 * 0x100000000) + 3868765242,
   properties: {
     r'attendance': PropertySchema(
       id: 0,
@@ -51,7 +51,7 @@ const EventSchema = CollectionSchema(
   indexes: {},
   links: {
     r'matches': LinkSchema(
-      id: 6756206065150415727,
+      id: (1573051806 * 0x100000000) + 3466679151,
       name: r'matches',
       target: r'Match',
       single: false,

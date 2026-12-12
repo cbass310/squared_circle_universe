@@ -15,7 +15,7 @@ extension GetTvNetworkDealCollection on Isar {
 
 const TvNetworkDealSchema = CollectionSchema(
   name: r'TvNetworkDeal',
-  id: -3474307617173001440,
+  id: (-808925279 * 0x100000000) + 1039674144,
   properties: {
     r'cannibalizesPPVs': PropertySchema(
       id: 0,

@@ -1,37 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar/isar.dart'; 
+import 'package:isar/isar.dart';
+import '../../../core/constants.dart';
+import '../../../data/isar_service.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../logic/promoter_provider.dart';
+import '../../../logic/match_rating_engine.dart';
 import '../../../data/models/wrestler.dart';
-import '../../../data/models/show_history.dart'; 
-import '../../../data/models/rivalry.dart'; 
-import '../../../data/models/yearly_archive.dart'; // 🚨 NEW IMPORT
+import '../../../data/models/show_history.dart';
+import '../../../data/models/rivalry.dart';
+import '../../../data/models/milestone.dart';
+import '../../../data/models/yearly_archive.dart';
 import '../../components/wrestler_avatar.dart';
-
-// --- IMPORT FOR THE WATERMARK ---
 import '../../components/tv_watermark.dart';
 
-// 🚨 Direct Database Pipeline for Feuds
 final liveRivalriesProvider = StreamProvider<List<Rivalry>>((ref) async* {
-  final isar = Isar.getInstance();
-  if (isar == null) yield [];
-  yield* isar!.rivalrys.filter().statusEqualTo(RivalryStatus.active).sortByHeatDesc().watch(fireImmediately: true);
+  final isar = await IsarService.open();
+  if (isar == null) {
+    yield [];
+    return;
+  }
+  yield* isar.rivalrys
+      .filter()
+      .statusEqualTo(RivalryStatus.active)
+      .sortByHeatDesc()
+      .watch(fireImmediately: true);
 });
 
-// 🚨 Direct Database Pipeline for History
 final liveHistoryProvider = StreamProvider<List<ShowHistory>>((ref) async* {
-  final isar = Isar.getInstance();
-  if (isar == null) yield [];
-  yield* isar!.showHistorys.where().sortByWeekDesc().watch(fireImmediately: true);
+  final isar = await IsarService.open();
+  if (isar == null) {
+    yield [];
+    return;
+  }
+  yield* isar.showHistorys.where().sortByWeekDesc().watch(fireImmediately: true);
 });
 
-// 🚨 NEW: Direct Database Pipeline for Yearly Archives
 final liveLegacyProvider = StreamProvider<List<YearlyArchive>>((ref) async* {
-  final isar = Isar.getInstance();
-  if (isar == null) yield [];
-  yield* isar!.yearlyArchives.where().sortByYearDesc().watch(fireImmediately: true);
+  final isar = await IsarService.open();
+  if (isar == null) {
+    yield [];
+    return;
+  }
+  yield* isar.yearlyArchives
+      .where()
+      .sortByYearDesc()
+      .watch(fireImmediately: true);
+});
+
+final liveMilestonesProvider = StreamProvider<List<Milestone>>((ref) async* {
+  final isar = await IsarService.open();
+  if (isar == null) {
+    yield [];
+    return;
+  }
+  yield* isar.milestones.where().watch(fireImmediately: true);
 });
 
 class RivalryScreen extends ConsumerWidget {
@@ -43,33 +67,38 @@ class RivalryScreen extends ConsumerWidget {
     final rosterState = ref.watch(rosterProvider);
 
     return DefaultTabController(
-      length: 4, // 🚨 UPDATED TO 4 TABS
+      length: 4,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final bool isDesktop = constraints.maxWidth > 800;
+          final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
           if (isDesktop) {
-            // 💻 PC LAYOUT (Wide Side-by-Side)
+            final double leftPanelWidth =
+                (constraints.maxWidth * 0.42).clamp(380.0, 520.0);
             return Scaffold(
               backgroundColor: Colors.black,
               body: SafeArea(
                 child: Row(
                   children: [
-                    Expanded(flex: 4, child: _buildDashboard(context, gameState, rosterState, ref, true)),
-                    Expanded(flex: 6, child: _buildArtworkPane(gameState, isMobile: false)),
+                    SizedBox(
+                      width: leftPanelWidth,
+                      child: _buildDashboard(
+                          context, gameState, rosterState, ref, true),
+                    ),
+                    Expanded(
+                      child: _buildArtworkPane(gameState, isMobile: false),
+                    ),
                   ],
                 ),
               ),
             );
           } else {
-            // 📱 MOBILE LAYOUT (40/60 Vertical Split)
             return Scaffold(
               backgroundColor: Colors.black,
               body: Column(
                 children: [
-                  // TOP 40%: The Cinematic Viewport
                   Expanded(
-                    flex: 4,
+                    flex: 3,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -79,12 +108,14 @@ class RivalryScreen extends ConsumerWidget {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Colors.black.withOpacity(0.4), Colors.black],
-                              stops: const [0.5, 1.0],
+                              colors: [
+                                Colors.black.withOpacity(0.4),
+                                Colors.black
+                              ],
+                              stops: const [0.45, 1.0],
                             ),
                           ),
                         ),
-                        // SAFE AREA FOR BACK BUTTON & TITLE
                         SafeArea(
                           child: Padding(
                             padding: const EdgeInsets.all(16.0),
@@ -93,7 +124,10 @@ class RivalryScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 IconButton(
-                                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.amber, size: 20), 
+                                  icon: const Icon(
+                                      Icons.arrow_back_ios_new_rounded,
+                                      color: Colors.amber,
+                                      size: 20),
                                   onPressed: () => Navigator.pop(context),
                                   padding: EdgeInsets.zero,
                                   alignment: Alignment.topLeft,
@@ -103,13 +137,30 @@ class RivalryScreen extends ConsumerWidget {
                                   children: [
                                     Row(
                                       children: [
-                                        Icon(Icons.lightbulb, color: Colors.amber, size: 24),
+                                        Icon(Icons.lightbulb,
+                                            color: Colors.amber, size: 22),
                                         SizedBox(width: 8),
-                                        Text("WRITER'S ROOM", style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+                                        Text(
+                                          "WRITER'S ROOM",
+                                          style: TextStyle(
+                                            color: Colors.amber,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 2.0,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                     SizedBox(height: 4),
-                                    Text("CREATIVE HUB", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                                    Text(
+                                      "CREATIVE HUB",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1.5,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ],
@@ -119,79 +170,101 @@ class RivalryScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  // BOTTOM 60%: The Dashboard Data
                   Expanded(
-                    flex: 6,
+                    flex: 7,
                     child: Container(
                       color: Colors.black,
                       width: double.infinity,
-                      child: _buildDashboard(context, gameState, rosterState, ref, false),
+                      child: _buildDashboard(
+                          context, gameState, rosterState, ref, false),
                     ),
                   ),
                 ],
               ),
             );
           }
-        }
+        },
       ),
     );
   }
 
-  // =====================================================================
-  // --- THE CREATIVE DASHBOARD (Shared)
-  // =====================================================================
-  Widget _buildDashboard(BuildContext context, dynamic gameState, dynamic rosterState, WidgetRef ref, bool isDesktop) {
+  Widget _buildDashboard(BuildContext context, GameState gameState,
+      RosterState rosterState, WidgetRef ref, bool isDesktop) {
     return Container(
       decoration: BoxDecoration(
         color: isDesktop ? const Color(0xFF121212) : Colors.black,
-        border: isDesktop ? const Border(right: BorderSide(color: Colors.white10, width: 2)) : null,
+        border: isDesktop
+            ? const Border(right: BorderSide(color: Colors.white10, width: 2))
+            : null,
       ),
       child: Column(
         children: [
-          // HEADER (PC ONLY - Mobile handles this in the image overlay)
           if (isDesktop)
             Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
               child: Row(
                 children: [
-                  IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.amber, size: 20), onPressed: () => Navigator.pop(context)),
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        color: Colors.amber, size: 20),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                   const SizedBox(width: 8),
-                  const Text("CREATIVE HUB", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        "CREATIVE HUB",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-          
-          // --- TABS ---
           Container(
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: isDesktop ? Colors.black : Colors.white10, width: isDesktop ? 3 : 1)),
+              border: Border(
+                bottom: BorderSide(
+                  color: isDesktop ? Colors.black : Colors.white10,
+                  width: isDesktop ? 3 : 1,
+                ),
+              ),
               color: isDesktop ? const Color(0xFF121212) : Colors.black,
             ),
             child: const TabBar(
-              dividerColor: Colors.transparent, 
+              dividerColor: Colors.transparent,
               indicatorColor: Colors.amber,
               indicatorWeight: 3,
               labelColor: Colors.amber,
               unselectedLabelColor: Colors.white54,
-              labelStyle: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 1.0),
-              isScrollable: true, // Let them slide if screen is small
+              labelPadding: EdgeInsets.symmetric(horizontal: 4),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 10,
+                letterSpacing: 1.0,
+              ),
               tabs: [
-                Tab(text: "RIVALRIES"),
-                Tab(text: "HISTORY"),
-                Tab(text: "LEGACY"), // 🚨 NEW TAB
-                Tab(text: "ASSISTANT GM"),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text("RIVALRIES"))),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text("HISTORY"))),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text("LEGACY"))),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text("ASSISTANT GM"))),
               ],
             ),
           ),
-
-          // --- TAB CONTENT ---
           Expanded(
             child: TabBarView(
               children: [
-                _buildRivalriesTab(ref, rosterState.roster),
+                _buildRivalriesTab(context, ref, rosterState.roster),
                 _buildHistoryTab(ref),
-                _buildLegacyTab(ref), // 🚨 NEW TAB CONTENT
-                _buildAssistantGMTab(context, rosterState),
+                _buildLegacyTab(ref, rosterState),
+                _buildAssistantGMTab(context, ref, gameState, rosterState),
               ],
             ),
           ),
@@ -200,15 +273,12 @@ class RivalryScreen extends ConsumerWidget {
     );
   }
 
-  // =====================================================================
-  // --- ARTWORK PANE (Shared)
-  // =====================================================================
-  Widget _buildArtworkPane(dynamic gameState, {required bool isMobile}) {
+  Widget _buildArtworkPane(GameState gameState, {required bool isMobile}) {
     return Stack(
       fit: StackFit.expand,
       children: [
         Image.asset(
-          "assets/images/gorilla_position.png", 
+          "assets/images/gorilla_position.png",
           fit: BoxFit.cover,
           alignment: Alignment.centerRight,
           errorBuilder: (c, e, s) => Container(color: const Color(0xFF0A0A0A)),
@@ -219,7 +289,11 @@ class RivalryScreen extends ConsumerWidget {
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [Colors.black.withOpacity(0.95), Colors.black.withOpacity(0.4), Colors.black.withOpacity(0.8)],
+                colors: [
+                  Colors.black.withOpacity(0.92),
+                  Colors.black.withOpacity(0.35),
+                  Colors.black.withOpacity(0.75),
+                ],
                 stops: const [0.0, 0.5, 1.0],
               ),
             ),
@@ -230,75 +304,315 @@ class RivalryScreen extends ConsumerWidget {
   }
 
   // =====================================================================
-  // --- TAB 1: RIVALRIES
+  // --- TAB 1: RIVALRIES (Live Start, Escalate & Conclude)
   // =====================================================================
-  Widget _buildRivalriesTab(WidgetRef ref, List<Wrestler> roster) {
+  Widget _buildRivalriesTab(
+      BuildContext context, WidgetRef ref, List<Wrestler> roster) {
     final rivalriesAsync = ref.watch(liveRivalriesProvider);
 
-    return rivalriesAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: Colors.amber)),
-      error: (err, stack) => const Center(child: Text("Error loading rivalries.", style: TextStyle(color: Colors.red))),
-      data: (feuds) {
-        if (feuds.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.people_outline, size: 60, color: Colors.white24),
-                SizedBox(height: 16),
-                Text("THE WHITEBOARD IS EMPTY", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                SizedBox(height: 8),
-                Text("Book matches between talent to spark feuds.", style: TextStyle(color: Colors.white30, fontSize: 12)),
-              ],
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.local_fire_department,
+                  color: Colors.black, size: 18),
+              label: const Text(
+                "IGNITE NEW RIVALRY",
+                style: TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  fontSize: 12,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.amber,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: roster.length < 2
+                  ? null
+                  : () => _showStartRivalryDialog(context, ref, roster),
             ),
-          );
-        }
+          ),
+        ),
+        Expanded(
+          child: rivalriesAsync.when(
+            loading: () => const Center(
+                child: CircularProgressIndicator(color: Colors.amber)),
+            error: (err, stack) => Center(
+              child: Text("Error loading rivalries: $err",
+                  style: const TextStyle(color: Colors.redAccent)),
+            ),
+            data: (feuds) {
+              final visibleFeuds = feuds.where((f) {
+                return roster.any((w) => w.name == f.wrestler1Name) &&
+                    roster.any((w) => w.name == f.wrestler2Name);
+              }).toList();
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: feuds.length,
-          itemBuilder: (context, index) {
-            final feud = feuds[index];
-            
-            // Re-attach the Wrestler objects from the DB names
-            Wrestler? w1 = roster.where((w) => w.name == feud.wrestler1Name).firstOrNull;
-            Wrestler? w2 = roster.where((w) => w.name == feud.wrestler2Name).firstOrNull;
-            
-            // If they got released, we skip drawing the feud card
-            if (w1 == null || w2 == null) return const SizedBox.shrink();
+              if (visibleFeuds.isEmpty) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.people_outline,
+                            size: 56, color: Colors.white24),
+                        SizedBox(height: 14),
+                        Text(
+                          "THE WHITEBOARD IS EMPTY",
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          "Tap 'IGNITE NEW RIVALRY' above or book matches/promos to spark feuds automatically.",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white38, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
 
-            return _buildFeudCard(w1, w2, feud);
-          },
-        );
-      }
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+                itemCount: visibleFeuds.length,
+                itemBuilder: (context, index) {
+                  final feud = visibleFeuds[index];
+                  final w1 =
+                      roster.firstWhere((w) => w.name == feud.wrestler1Name);
+                  final w2 =
+                      roster.firstWhere((w) => w.name == feud.wrestler2Name);
+                  return _buildFeudCard(context, ref, w1, w2, feud);
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildFeudCard(Wrestler w1, Wrestler w2, Rivalry feud) {
-    Color heatColor = Colors.blue;
+  void _showStartRivalryDialog(
+      BuildContext context, WidgetRef ref, List<Wrestler> roster) {
+    final sorted = List<Wrestler>.from(roster)
+      ..sort((a, b) => b.pop.compareTo(a.pop));
+    Wrestler selectedA = sorted.first;
+    Wrestler selectedB = sorted.firstWhere(
+      (w) => w.id != selectedA.id && w.isHeel != selectedA.isHeel,
+      orElse: () => sorted[1],
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) {
+          final chem = MatchRatingEngine.evaluateStyleChemistry(
+              selectedA.style, selectedB.style);
+          return AlertDialog(
+            backgroundColor: const Color(0xFF1A1A1A),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Colors.amber, width: 1.5),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.local_fire_department, color: Colors.amber),
+                SizedBox(width: 8),
+                Text(
+                  "IGNITE RIVALRY",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("COMPETITOR A",
+                      style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int>(
+                    value: selectedA.id,
+                    dropdownColor: const Color(0xFF222222),
+                    decoration: const InputDecoration(
+                      filled: true,
+                      fillColor: Colors.black,
+                      border: OutlineInputBorder(),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    items: sorted
+                        .where((w) => w.id != selectedB.id)
+                        .map((w) => DropdownMenuItem(
+                              value: w.id,
+                              child: Text(
+                                "${w.name} (${w.isHeel ? 'HEEL' : 'FACE'} • ${w.pop} POP)",
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (id) {
+                      if (id != null) {
+                        setDialogState(() {
+                          selectedA = sorted.firstWhere((w) => w.id == id);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  const Text("COMPETITOR B",
+                      style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int>(
+                    value: selectedB.id,
+                    dropdownColor: const Color(0xFF222222),
+                    decoration: const InputDecoration(
+                      filled: true,
+                      fillColor: Colors.black,
+                      border: OutlineInputBorder(),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    items: sorted
+                        .where((w) => w.id != selectedA.id)
+                        .map((w) => DropdownMenuItem(
+                              value: w.id,
+                              child: Text(
+                                "${w.name} (${w.isHeel ? 'HEEL' : 'FACE'} • ${w.pop} POP)",
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (id) {
+                      if (id != null) {
+                        setDialogState(() {
+                          selectedB = sorted.firstWhere((w) => w.id == id);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: Text(
+                      "STYLE CLASH: ${chem.label}\n${chem.description}",
+                      style: const TextStyle(
+                        color: Colors.cyanAccent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text("CANCEL",
+                    style: TextStyle(color: Colors.white54)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber,
+                  foregroundColor: Colors.black,
+                ),
+                onPressed: () async {
+                  HapticFeedback.heavyImpact();
+                  await ref
+                      .read(rosterProvider.notifier)
+                      .startManualRivalry(selectedA.name, selectedB.name);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                            "Rivalry ignited: ${selectedA.name} vs ${selectedB.name}!"),
+                        backgroundColor: Colors.amber,
+                      ),
+                    );
+                  }
+                },
+                child: const Text("START FEUD",
+                    style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFeudCard(BuildContext context, WidgetRef ref, Wrestler w1,
+      Wrestler w2, Rivalry feud) {
+    Color heatColor = Colors.blueAccent;
     String status = "Cold";
     IconData statusIcon = Icons.ac_unit;
 
-    if (feud.heat > 30) { heatColor = Colors.orange; status = "Heating Up"; statusIcon = Icons.whatshot; }
-    if (feud.heat > 60) { heatColor = Colors.redAccent; status = "Red Hot"; statusIcon = Icons.local_fire_department; }
-    if (feud.heat > 90) { heatColor = Colors.purpleAccent; status = "LEGENDARY"; statusIcon = Icons.flash_on; }
+    if (feud.heat > 30) {
+      heatColor = Colors.orangeAccent;
+      status = "Heating Up";
+      statusIcon = Icons.whatshot;
+    }
+    if (feud.heat > 60) {
+      heatColor = Colors.redAccent;
+      status = "Red Hot";
+      statusIcon = Icons.local_fire_department;
+    }
+    if (feud.heat > 90) {
+      heatColor = Colors.purpleAccent;
+      status = "LEGENDARY";
+      statusIcon = Icons.flash_on;
+    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: const Color(0xFF1E1E1E),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: heatColor.withOpacity(0.5), width: 1), 
-        boxShadow: [BoxShadow(color: heatColor.withOpacity(0.1), blurRadius: 15, offset: const Offset(0, 5))],
+        border: Border.all(color: heatColor.withOpacity(0.55), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+              color: heatColor.withOpacity(0.1),
+              blurRadius: 12,
+              offset: const Offset(0, 4))
+        ],
       ),
-      child: Stack(
+      child: Column(
         children: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 20.0),
-              child: Text("VS", style: TextStyle(fontSize: 60, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white.withOpacity(0.05))),
-            )
-          ),
           Padding(
             padding: const EdgeInsets.all(12.0),
             child: Row(
@@ -307,30 +621,55 @@ class RivalryScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      WrestlerAvatar(wrestler: w1, size: 60),
-                      const SizedBox(height: 8),
-                      Text(w1.name.toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                      WrestlerAvatar(wrestler: w1, size: 54),
+                      const SizedBox(height: 6),
+                      Text(
+                        w1.name.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11),
+                      ),
                     ],
                   ),
                 ),
                 Container(
-                  width: 90,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  width: 88,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: const BoxDecoration(
-                    border: Border.symmetric(vertical: BorderSide(color: Colors.white10)),
+                    border: Border.symmetric(
+                        vertical: BorderSide(color: Colors.white10)),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(statusIcon, color: heatColor, size: 24),
+                      Icon(statusIcon, color: heatColor, size: 22),
+                      const SizedBox(height: 2),
+                      Text("${feud.heat}",
+                          style: TextStyle(
+                              color: heatColor,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900)),
+                      Text(status.toUpperCase(),
+                          style: TextStyle(
+                              color: heatColor,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
-                      Text("${feud.heat}", style: TextStyle(color: heatColor, fontSize: 24, fontWeight: FontWeight.w900)),
-                      Text(status.toUpperCase(), style: TextStyle(color: heatColor, fontSize: 9, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(4)),
-                        child: Text("WK ${feud.durationWeeks}", style: const TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.bold))
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: Colors.black45,
+                            borderRadius: BorderRadius.circular(4)),
+                        child: Text("WK ${feud.durationWeeks}",
+                            style: const TextStyle(
+                                color: Colors.white54,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -339,11 +678,107 @@ class RivalryScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      WrestlerAvatar(wrestler: w2, size: 60),
-                      const SizedBox(height: 8),
-                      Text(w2.name.toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                      WrestlerAvatar(wrestler: w2, size: 54),
+                      const SizedBox(height: 6),
+                      Text(
+                        w2.name.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11),
+                      ),
                     ],
                   ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: const BoxDecoration(
+              color: Colors.black26,
+              border: Border(top: BorderSide(color: Colors.white10)),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.campaign, size: 14),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text("ESCALATE (+15 HEAT • \$500)",
+                          style: TextStyle(
+                              fontSize: 10, fontWeight: FontWeight.w900)),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.amber,
+                      side: BorderSide(color: Colors.amber.withOpacity(0.6)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: feud.heat >= 100
+                        ? null
+                        : () async {
+                            try {
+                              HapticFeedback.mediumImpact();
+                              await ref
+                                  .read(rosterProvider.notifier)
+                                  .escalateRivalry(feud.id, cost: 500);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                        "Rivalry escalated (+15 Heat)! \$500 logged in Master Ledger."),
+                                    backgroundColor: Colors.amber,
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(e
+                                        .toString()
+                                        .replaceAll("Exception: ", "")),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white54,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () async {
+                    await ref
+                        .read(rosterProvider.notifier)
+                        .concludeRivalry(feud.id);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Rivalry concluded."),
+                          backgroundColor: Colors.blueGrey,
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text("END",
+                      style:
+                          TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -360,14 +795,20 @@ class RivalryScreen extends ConsumerWidget {
     final historyAsync = ref.watch(liveHistoryProvider);
 
     return historyAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: Colors.amber)),
-      error: (err, stack) => const Center(child: Text("Error loading archive.", style: TextStyle(color: Colors.red))),
+      loading: () =>
+          const Center(child: CircularProgressIndicator(color: Colors.amber)),
+      error: (err, stack) => const Center(
+          child: Text("Error loading archive.",
+              style: TextStyle(color: Colors.red))),
       data: (history) {
         if (history.isEmpty) {
-          return const Center(child: Text("No booking history available.", style: TextStyle(color: Colors.white54)));
+          return const Center(
+            child: Text("No shows aired yet. Book Week 1 to start your archive!",
+                style: TextStyle(color: Colors.white54, fontSize: 12)),
+          );
         }
 
-        final topHistory = history.take(6).toList();
+        final topHistory = history.take(12).toList();
 
         return ListView.builder(
           padding: const EdgeInsets.all(16),
@@ -382,18 +823,23 @@ class RivalryScreen extends ConsumerWidget {
                 border: Border.all(color: Colors.white12),
               ),
               child: Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   iconColor: Colors.amber,
                   collapsedIconColor: Colors.white54,
                   title: Row(
                     children: [
-                      const Icon(Icons.live_tv, color: Colors.white54, size: 18),
+                      const Icon(Icons.live_tv,
+                          color: Colors.white54, size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          "WEEK ${entry.week} - ${entry.showName.toUpperCase()}", 
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                          "YR ${entry.year} WK ${entry.week} - ${entry.showName.toUpperCase()}",
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12),
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
                         ),
@@ -401,7 +847,11 @@ class RivalryScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       const Icon(Icons.star, color: Colors.amber, size: 14),
                       const SizedBox(width: 4),
-                      Text("${entry.avgRating}", style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w900, fontSize: 14)),
+                      Text("${entry.avgRating}",
+                          style: const TextStyle(
+                              color: Colors.amber,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14)),
                     ],
                   ),
                   children: [
@@ -410,21 +860,28 @@ class RivalryScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(16),
                       decoration: const BoxDecoration(
                         color: Colors.black26,
-                        border: Border(top: BorderSide(color: Colors.white10))
+                        border: Border(top: BorderSide(color: Colors.white10)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text("SHOW ARCHIVE DATA", style: TextStyle(color: Colors.white30, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                          const Text("SHOW ARCHIVE DATA",
+                              style: TextStyle(
+                                  color: Colors.white30,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0)),
                           const SizedBox(height: 12),
-                          
                           if (entry.highlights.isEmpty)
-                            _buildArchivedMatchRow("N/A", "No segment data found for this week."),
-                          
+                            _buildArchivedMatchRow(
+                                "N/A", "No segment data found for this week."),
                           ...entry.highlights.map((highlightStr) {
                             List<String> parts = highlightStr.split(':');
-                            String slot = parts.length > 1 ? parts[0].trim() : "MATCH";
-                            String desc = parts.length > 1 ? parts.sublist(1).join(':').trim() : highlightStr;
+                            String slot =
+                                parts.length > 1 ? parts[0].trim() : "MATCH";
+                            String desc = parts.length > 1
+                                ? parts.sublist(1).join(':').trim()
+                                : highlightStr;
                             return _buildArchivedMatchRow(slot, desc);
                           }),
                         ],
@@ -436,7 +893,7 @@ class RivalryScreen extends ConsumerWidget {
             );
           },
         );
-      }
+      },
     );
   }
 
@@ -447,136 +904,453 @@ class RivalryScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 75, 
-            child: Text(slot.toUpperCase(), style: const TextStyle(color: Colors.amber, fontSize: 9, fontWeight: FontWeight.bold))
+            width: 80,
+            child: Text(slot.toUpperCase(),
+                style: const TextStyle(
+                    color: Colors.amber,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold)),
           ),
           Expanded(
-            child: Text(description, style: const TextStyle(color: Colors.white70, fontSize: 11, fontStyle: FontStyle.italic)),
-          )
+            child: Text(description,
+                style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic)),
+          ),
         ],
       ),
     );
   }
 
   // =====================================================================
-  // --- 🚨 TAB 3: LEGACY (YEARLY ARCHIVES) 🚨
+  // --- TAB 3: LEGACY (Live Title History, Top-Rated Shows, Milestones & Archives)
   // =====================================================================
-  Widget _buildLegacyTab(WidgetRef ref) {
+  Widget _buildLegacyTab(WidgetRef ref, RosterState rosterState) {
     final legacyAsync = ref.watch(liveLegacyProvider);
+    final historyAsync = ref.watch(liveHistoryProvider);
+    final milestonesAsync = ref.watch(liveMilestonesProvider);
 
-    return legacyAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: Colors.amber)),
-      error: (err, stack) => const Center(child: Text("Error loading legacy data.", style: TextStyle(color: Colors.red))),
-      data: (archives) {
-        if (archives.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.museum, size: 60, color: Colors.white24),
-                SizedBox(height: 16),
-                Text("NO ARCHIVED SEASONS YET", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                SizedBox(height: 8),
-                Text("Complete your first year to build your legacy.", style: TextStyle(color: Colors.white30, fontSize: 12)),
+    final Wrestler? worldChamp =
+        rosterState.roster.where((w) => w.isChampion).firstOrNull;
+    final Wrestler? tvChamp =
+        rosterState.roster.where((w) => w.isTVChampion).firstOrNull;
+    final shows = historyAsync.valueOrNull ?? const <ShowHistory>[];
+    final topShows = List<ShowHistory>.from(shows)
+      ..sort((a, b) => b.avgRating.compareTo(a.avgRating));
+    final milestones = milestonesAsync.valueOrNull ?? const <Milestone>[];
+    final unlockedMilestones = milestones.where((m) => m.isUnlocked).toList();
+    final archives = legacyAsync.valueOrNull ?? const <YearlyArchive>[];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: [
+        // 1. CHAMPIONSHIP LINEAGE
+        _buildLegacySectionTitle("CHAMPIONSHIP LINEAGE", Icons.emoji_events),
+        Container(
+          padding: const EdgeInsets.all(14),
+          margin: const EdgeInsets.only(bottom: 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E1E1E),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.amber.withOpacity(0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildLegacyStatRow(
+                "World Heavyweight Champion",
+                worldChamp?.name ?? "VACANT",
+                valueColor: Colors.amber,
+              ),
+              const SizedBox(height: 8),
+              _buildLegacyStatRow(
+                "Television Champion",
+                tvChamp?.name ?? "VACANT",
+                valueColor: Colors.cyanAccent,
+              ),
+              if (rosterState.titleHistory.isNotEmpty) ...[
+                const Divider(color: Colors.white10, height: 22),
+                const Text("RECENT TITLE REIGNS",
+                    style: TextStyle(
+                        color: Colors.white38,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 8),
+                ...rosterState.titleHistory.reversed.take(6).map(
+                      (t) => Padding(
+                        padding: const EdgeInsets.only(bottom: 6.0),
+                        child: _buildLegacyStatRow(
+                          t.beltName,
+                          "${t.championName} (${t.reignWeeks} wk${t.reignWeeks == 1 ? '' : 's'})",
+                        ),
+                      ),
+                    ),
               ],
-            ),
-          );
-        }
+            ],
+          ),
+        ),
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: archives.length,
-          itemBuilder: (context, index) {
-            final archive = archives[index];
-            final formattedProfit = archive.totalProfit.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
-            
-            bool wonWar = archive.wins > archive.losses;
-            Color warColor = wonWar ? Colors.greenAccent : Colors.redAccent;
-            String warText = wonWar ? "RATINGS WAR VICTOR" : "RATINGS WAR DEFEAT";
+        // 2. TOP-RATED SHOWS & MATCHES
+        _buildLegacySectionTitle("TOP-RATED SHOWS & BOUTS", Icons.star),
+        Container(
+          padding: const EdgeInsets.all(14),
+          margin: const EdgeInsets.only(bottom: 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E1E1E),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: topShows.isEmpty
+              ? const Text(
+                  "Air your first show to begin tracking Hall-of-Fame ratings and Match of the Year contenders.",
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: topShows.take(5).map((s) {
+                    final String highlight =
+                        s.highlights.isNotEmpty ? s.highlights.last : "";
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildLegacyStatRow(
+                            "Y${s.year} W${s.week} • ${s.showName}",
+                            "${s.avgRating.toStringAsFixed(1)} ★",
+                            valueColor: Colors.amber,
+                          ),
+                          if (highlight.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2.0),
+                              child: Text(
+                                highlight,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 10,
+                                    fontStyle: FontStyle.italic),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ),
+
+        // 3. CAREER MILESTONES
+        _buildLegacySectionTitle(
+          "CAREER MILESTONES (${unlockedMilestones.length}/${milestones.length})",
+          Icons.workspace_premium,
+        ),
+        Container(
+          padding: const EdgeInsets.all(14),
+          margin: const EdgeInsets.only(bottom: 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E1E1E),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: unlockedMilestones.isEmpty
+              ? const Text(
+                  "No milestones unlocked yet. Sign a TV deal, lock in a Sponsor, or run your Week 1 broadcast!",
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                )
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: unlockedMilestones.take(12).map((m) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.amber.withOpacity(0.6)),
+                      ),
+                      child: Text(
+                        "🏆 ${m.title}",
+                        style: const TextStyle(
+                          color: Colors.amber,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ),
+
+        // 4. YEARLY SEASON ARCHIVES
+        _buildLegacySectionTitle("SEASON ARCHIVES", Icons.museum),
+        if (archives.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1A1A1A),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: const Text(
+              "Complete Week 52 to enshrine your Year 1 Ratings War record, Annual Profit, and Wrestler of the Year.",
+              style: TextStyle(color: Colors.white54, fontSize: 11),
+            ),
+          )
+        else
+          ...archives.map((archive) {
+            final formattedProfitAbs = archive.totalProfit
+                .abs()
+                .toString()
+                .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                    (Match m) => '${m[1]},');
+            final formattedProfit = archive.totalProfit < 0
+                ? "-\$$formattedProfitAbs"
+                : "\$$formattedProfitAbs";
+            final bool wonWar = archive.wins > archive.losses;
+            final Color warColor =
+                wonWar ? Colors.greenAccent : Colors.redAccent;
+            final String warText =
+                wonWar ? "RATINGS WAR VICTOR" : "RATINGS WAR DEFEAT";
 
             return Container(
-              margin: const EdgeInsets.only(bottom: 16),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: const Color(0xFF1E1E1E),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white12),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text("YEAR ${archive.year} ARCHIVE", style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 1.5)),
-                        Text(warText, style: TextStyle(color: warColor, fontWeight: FontWeight.bold, fontSize: 10)),
-                      ],
-                    ),
-                    const Divider(color: Colors.white10, height: 24),
-                    _buildLegacyStatRow("Season Record", "${archive.wins} W - ${archive.losses} L - ${archive.draws} D"),
-                    const SizedBox(height: 8),
-                    _buildLegacyStatRow("Annual Profit", "\$$formattedProfit"),
-                    const SizedBox(height: 8),
-                    _buildLegacyStatRow("Wrestler of the Year", archive.wrestlerOfTheYear),
-                    const SizedBox(height: 8),
-                    _buildLegacyStatRow("Event of the Year", "${archive.bestShowName} (⭐ ${archive.bestShowRating.toStringAsFixed(1)})"),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text("YEAR ${archive.year} ARCHIVE",
+                          style: const TextStyle(
+                              color: Colors.amber,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                              letterSpacing: 1.2)),
+                      Text(warText,
+                          style: TextStyle(
+                              color: warColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10)),
+                    ],
+                  ),
+                  const Divider(color: Colors.white10, height: 20),
+                  _buildLegacyStatRow("Season Record",
+                      "${archive.wins} W - ${archive.losses} L - ${archive.draws} D"),
+                  const SizedBox(height: 6),
+                  _buildLegacyStatRow("Annual Profit", formattedProfit),
+                  const SizedBox(height: 6),
+                  _buildLegacyStatRow(
+                      "Wrestler of the Year", archive.wrestlerOfTheYear),
+                  const SizedBox(height: 6),
+                  _buildLegacyStatRow("Event of the Year",
+                      "${archive.bestShowName} (⭐ ${archive.bestShowRating.toStringAsFixed(1)})"),
+                ],
               ),
             );
-          },
-        );
-      }
-    );
-  }
-
-  Widget _buildLegacyStatRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+          }),
       ],
     );
   }
 
+  Widget _buildLegacySectionTitle(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.amber, size: 15),
+          const SizedBox(width: 6),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.amber,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegacyStatRow(String label, String value,
+      {Color valueColor = Colors.white}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                color: Colors.white60,
+                fontSize: 11,
+                fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+                color: valueColor, fontSize: 11, fontWeight: FontWeight.w900),
+          ),
+        ),
+      ],
+    );
+  }
 
   // =====================================================================
-  // --- TAB 4: ASSISTANT GM
+  // --- TAB 4: ASSISTANT GM (Full 5-Match TV / 7-Match PPV Projection!)
   // =====================================================================
-  Widget _buildAssistantGMTab(BuildContext context, dynamic rosterState) {
-    dynamic topFeud;
-    if (rosterState.activeRivalries.isNotEmpty) {
-      final sortedFeuds = List<dynamic>.from(rosterState.activeRivalries);
-      sortedFeuds.sort((dynamic a, dynamic b) => (b.heat as num).compareTo(a.heat as num));
-      topFeud = sortedFeuds.first;
-    }
+  Widget _buildAssistantGMTab(BuildContext context, WidgetRef ref,
+      GameState gameState, RosterState rosterState) {
+    final bool isPPV = gameState.isPPV;
+    final List<String> slotLabels = isPPV
+        ? const [
+            "MAIN EVENT",
+            "CO-MAIN EVENT",
+            "GRUDGE SHOWCASE",
+            "FEATURED CONTEST",
+            "UNDERCARD BOUT 2",
+            "UNDERCARD BOUT 1",
+            "KICKOFF OPENER",
+          ]
+        : const [
+            "MAIN EVENT",
+            "CO-MAIN EVENT",
+            "MID-CARD SHOWCASE",
+            "UNDERCARD BOUT",
+            "OPENING CONTEST",
+          ];
+
+    final liveFeuds = ref.watch(liveRivalriesProvider).valueOrNull ?? const <Rivalry>[];
 
     final List<Wrestler> activeRoster = List<Wrestler>.from(
-      rosterState.roster.where((w) => w.companyId == 0 && w.isInjured == false)
-    );
-    
-    activeRoster.sort((Wrestler a, Wrestler b) => b.pop.compareTo(a.pop));
+      rosterState.roster.where(
+        (w) =>
+            w.companyId == 0 &&
+            !w.isInjured &&
+            !w.isOnIR &&
+            !w.isHoldingOut &&
+            !(w.isRetired ?? false) &&
+            (isPPV || w.contractType != ContractType.specialAttraction),
+      ),
+    )..sort((a, b) => b.pop.compareTo(a.pop));
 
-    String mainEventText = topFeud != null ? "${topFeud.wrestlerA.name} vs ${topFeud.wrestlerB.name}" : "N/A - Start a Feud First!";
-    String midCardText = "Need more active wrestlers.";
-    String openerText = "Need more active wrestlers.";
+    final Set<int> projectedIds = {};
+    final List<({String slot, String match, String reason, Color color})>
+        projectedSlots = [];
 
-    if (activeRoster.length >= 4) {
-      var champ = activeRoster.firstWhere((w) => w.isTVChampion, orElse: () => activeRoster[1]);
-      var challenger = activeRoster.firstWhere((w) => 
-        w.id != champ.id && 
-        (topFeud == null || (w.id != topFeud.wrestlerA.id && w.id != topFeud.wrestlerB.id)), 
-        orElse: () => activeRoster[2]
-      );
-      midCardText = "${champ.name} vs ${challenger.name}";
-    }
+    for (int i = 0; i < slotLabels.length; i++) {
+      final String slotName = slotLabels[i];
+      Wrestler? p1;
+      Wrestler? p2;
+      String reason = "Style-clash chemistry showcase.";
+      Color accent = i == 0
+          ? Colors.amber
+          : (i == 1
+              ? Colors.cyanAccent
+              : (i == slotLabels.length - 1
+                  ? Colors.redAccent
+                  : Colors.greenAccent));
 
-    if (activeRoster.length >= 6) {
-      var opener1 = activeRoster[activeRoster.length - 3];
-      var opener2 = activeRoster[activeRoster.length - 2];
-      openerText = "${opener1.name} vs ${opener2.name}";
+      // Use active feuds for top slots when available
+      if (i < 2 && liveFeuds.isNotEmpty) {
+        for (final feud in liveFeuds) {
+          final a = activeRoster
+              .where((w) =>
+                  w.name == feud.wrestler1Name && !projectedIds.contains(w.id))
+              .firstOrNull;
+          final b = activeRoster
+              .where((w) =>
+                  w.name == feud.wrestler2Name && !projectedIds.contains(w.id))
+              .firstOrNull;
+          if (a != null && b != null) {
+            p1 = a;
+            p2 = b;
+            reason = "Active Rivalry (${feud.heat} Heat) — ready to draw big!";
+            break;
+          }
+        }
+      }
+
+      // Smart automatic top-star Main Event & card projection (NEVER shows "N/A - Start a Feud First!")
+      if (p1 == null || p2 == null) {
+        final remaining =
+            activeRoster.where((w) => !projectedIds.contains(w.id)).toList();
+        final pool = remaining.length >= 2 ? remaining : activeRoster;
+
+        if (pool.length >= 2) {
+          if (i == 0) {
+            p1 = pool.firstWhere((w) => w.isChampion, orElse: () => pool.first);
+            p2 = pool.firstWhere(
+              (w) => w.id != p1!.id && w.isHeel != p1.isHeel,
+              orElse: () => pool.firstWhere((w) => w.id != p1!.id),
+            );
+            final chem =
+                MatchRatingEngine.evaluateStyleChemistry(p1.style, p2.style);
+            reason = p1.isChampion
+                ? "World Title Headliner • ${chem.label}"
+                : "Top-Star Dream Main Event • ${chem.label}";
+          } else if (i == 1) {
+            p1 = pool.firstWhere((w) => w.isTVChampion,
+                orElse: () => pool.first);
+            p2 = pool.firstWhere(
+              (w) => w.id != p1!.id && w.isHeel != p1.isHeel,
+              orElse: () => pool.firstWhere((w) => w.id != p1!.id),
+            );
+            final chem =
+                MatchRatingEngine.evaluateStyleChemistry(p1.style, p2.style);
+            reason = p1.isTVChampion
+                ? "Television Title Co-Main • ${chem.label}"
+                : "Upper-Card Showcase • ${chem.label}";
+          } else {
+            p1 = pool.first;
+            p2 = pool.firstWhere(
+              (w) => w.id != p1!.id && w.isHeel != p1.isHeel,
+              orElse: () => pool.firstWhere((w) => w.id != p1!.id),
+            );
+            final chem =
+                MatchRatingEngine.evaluateStyleChemistry(p1.style, p2.style);
+            reason = i == slotLabels.length - 1
+                ? "Hot Crowd Opener • ${chem.label}"
+                : "${p1.styleDisplayName} vs ${p2.styleDisplayName} • ${chem.label}";
+          }
+        }
+      }
+
+      if (p1 != null && p2 != null) {
+        projectedIds.add(p1.id);
+        projectedIds.add(p2.id);
+        projectedSlots.add((
+          slot: slotName,
+          match: "${p1.name} vs ${p2.name}",
+          reason: reason,
+          color: accent,
+        ));
+      } else {
+        projectedSlots.add((
+          slot: slotName,
+          match: "Sign more healthy wrestlers to fill slot",
+          reason: "Roster below required healthy competitors.",
+          color: Colors.white38,
+        ));
+      }
     }
 
     return SingleChildScrollView(
@@ -585,83 +1359,87 @@ class RivalryScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.blueAccent.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.blueAccent.withOpacity(0.5)),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.smart_toy, color: Colors.blueAccent, size: 24),
-                SizedBox(width: 12),
+                const Icon(Icons.smart_toy, color: Colors.blueAccent, size: 22),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("ASSISTANT GM PROJECTION", style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-                      SizedBox(height: 4),
-                      Text("Based on your active roster and active heat, here is the optimal 3-match card.", style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
+                      Text(
+                        "ASSISTANT GM PROJECTION (${slotLabels.length}-MATCH ${isPPV ? 'PPV' : 'TV'} CARD)",
+                        style: const TextStyle(
+                            color: Colors.blueAccent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "Optimized for your active roster (${activeRoster.length} ready), rivalries, and 7-Style Chemistry Matrix.",
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11, height: 1.4),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
-          _buildDraftBoardSlot(
-            slotName: "MAIN EVENT", 
-            logicReason: "Climax of hottest active rivalry.",
-            matchText: mainEventText,
-            color: Colors.amber,
-          ),
-          _buildDraftBoardSlot(
-            slotName: "MID-CARD SHOWCASE", 
-            logicReason: "Secondary Title Defense or Top Contender Match.",
-            matchText: midCardText,
-            color: Colors.greenAccent,
-          ),
-          _buildDraftBoardSlot(
-            slotName: "HOT OPENER", 
-            logicReason: "Fast-paced match between mid-card talent to pop the crowd.",
-            matchText: openerText,
-            color: Colors.redAccent,
-          ),
-
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
+          ...projectedSlots.map((s) => _buildDraftBoardSlot(
+                slotName: s.slot,
+                logicReason: s.reason,
+                matchText: s.match,
+                color: s.color,
+              )),
+          const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
-            height: 55,
+            height: 52,
             child: ElevatedButton.icon(
               icon: const Icon(Icons.check_circle, color: Colors.black),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.amber, 
-                foregroundColor: Colors.black, 
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+                backgroundColor: Colors.amber,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
-              label: const Text("CLOSE & GO BOOK", style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+              label: const Text("CLOSE & GO BOOK",
+                  style: TextStyle(
+                      fontWeight: FontWeight.w900, letterSpacing: 1.0)),
               onPressed: () {
                 HapticFeedback.selectionClick();
                 Navigator.pop(context);
               },
             ),
           ),
-          const SizedBox(height: 40), 
+          const SizedBox(height: 36),
         ],
       ),
     );
   }
 
-  Widget _buildDraftBoardSlot({required String slotName, required String logicReason, required String matchText, required Color color}) {
+  Widget _buildDraftBoardSlot(
+      {required String slotName,
+      required String logicReason,
+      required String matchText,
+      required Color color}) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFF1A1A1A),
         borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: color.withOpacity(0.8), width: 4)),
+        border: Border(left: BorderSide(color: color.withOpacity(0.85), width: 4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,14 +1447,27 @@ class RivalryScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(slotName, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-              Icon(Icons.auto_awesome, color: color.withOpacity(0.3), size: 14),
+              Text(slotName,
+                  style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4)),
+              Icon(Icons.auto_awesome, color: color.withOpacity(0.35), size: 14),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(matchText, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(matchText,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text(logicReason, style: const TextStyle(color: Colors.white54, fontSize: 10, fontStyle: FontStyle.italic)),
+          Text(logicReason,
+              style: const TextStyle(
+                  color: Colors.white54,
+                  fontSize: 10,
+                  fontStyle: FontStyle.italic)),
         ],
       ),
     );

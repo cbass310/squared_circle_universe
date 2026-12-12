@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // 🚨 NEW: Added Supabase
 import '../../../logic/game_state_provider.dart';
@@ -94,7 +94,7 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.3), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.3), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
@@ -189,7 +189,7 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
             
             if (!isDesktop) const SizedBox(height: 20),
 
-            Text("FINAL SCORE", style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
+            Text("FINAL SCORE", style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
             Text(formattedScore, style: TextStyle(color: Colors.greenAccent, fontSize: isDesktop ? 48 : 40, fontWeight: FontWeight.w900)),
             
             const SizedBox(height: 10),
@@ -201,8 +201,8 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
               decoration: BoxDecoration(
                 border: Border.all(color: themeColor, width: 2), 
                 borderRadius: BorderRadius.circular(30),
-                color: themeColor.withOpacity(0.1),
-                boxShadow: [BoxShadow(color: themeColor.withOpacity(0.2), blurRadius: 10)],
+                color: themeColor.withValues(alpha: 0.1),
+                boxShadow: [BoxShadow(color: themeColor.withValues(alpha: 0.2), blurRadius: 10)],
               ),
               child: Text("RANK: $rank", style: TextStyle(color: themeColor, fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 16)),
             ),
@@ -213,8 +213,8 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF1A1A1A),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: letterColor.withOpacity(0.5), width: 2),
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 5))],
+                border: Border.all(color: letterColor.withValues(alpha: 0.5), width: 2),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 10, offset: const Offset(0, 5))],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +246,7 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
                     backgroundColor: themeColor, 
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     elevation: 10,
-                    shadowColor: themeColor.withOpacity(0.5),
+                    shadowColor: themeColor.withValues(alpha: 0.5),
                   ),
                   onPressed: () => _mintCareerNFT(context, gameState.cash, rank),
                 ),

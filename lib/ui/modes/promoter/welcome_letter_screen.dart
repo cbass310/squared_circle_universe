@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../logic/game_state_provider.dart';
@@ -23,7 +23,7 @@ class WelcomeLetterScreen extends ConsumerWidget {
           Image.asset(
             "assets/images/office_background.png", // Fallback to whatever you have, or just dark
             fit: BoxFit.cover,
-            color: Colors.black.withOpacity(0.8),
+            color: Colors.black.withValues(alpha: 0.8),
             colorBlendMode: BlendMode.darken,
             errorBuilder: (c, e, s) => Container(color: const Color(0xFF0A0A0A)),
           ),
@@ -41,10 +41,10 @@ class WelcomeLetterScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E1E1E),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.amber.withOpacity(0.5), width: 2),
+                      border: Border.all(color: Colors.amber.withValues(alpha: 0.5), width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.8),
+                          color: Colors.black.withValues(alpha: 0.8),
                           blurRadius: 20,
                           offset: const Offset(0, 10),
                         )
@@ -64,7 +64,7 @@ class WelcomeLetterScreen extends ConsumerWidget {
                                 "OFFICIAL MEMORANDUM",
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.5), 
+                                  color: Colors.white.withValues(alpha: 0.5), 
                                   letterSpacing: isMobile ? 1.5 : 3.0, // Tighter letter spacing on mobile
                                   fontWeight: FontWeight.bold, 
                                   fontSize: 12
@@ -102,7 +102,7 @@ class WelcomeLetterScreen extends ConsumerWidget {
                           width: double.infinity, // Ensures the container stays within bounds
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.4),
+                            color: Colors.black.withValues(alpha: 0.4),
                             border: Border(left: BorderSide(color: Colors.redAccent.shade400, width: 4)),
                           ),
                           child: Text(

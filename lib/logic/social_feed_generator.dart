@@ -6,6 +6,36 @@ import 'game_state_provider.dart';
 class SocialFeedGenerator {
   static final Random _rng = Random();
 
+  /// Resiliently extracts both real wrestler names from a Match, even when
+  /// IsarLinks `match.wrestlers` is unattached in memory before DB persistence.
+  static (String, String) _extractCompetitorNames(Match match) {
+    String? w1;
+    String? w2;
+
+    if (match.wrestlers.isNotEmpty) {
+      final list = match.wrestlers.toList();
+      if (list.isNotEmpty && list[0].name.trim().isNotEmpty) w1 = list[0].name.trim();
+      if (list.length > 1 && list[1].name.trim().isNotEmpty) w2 = list[1].name.trim();
+    }
+
+    if (w1 == null || w2 == null) {
+      final win = match.winnerName.trim();
+      final lose = match.loserName.trim();
+      if (win.isEmpty || win == "Draw") {
+        final parts = lose.split(RegExp(r'\s*(&|vs\.?)\s*', caseSensitive: false));
+        if (parts.isNotEmpty && parts[0].trim().isNotEmpty) w1 ??= parts[0].trim();
+        if (parts.length > 1 && parts[1].trim().isNotEmpty) w2 ??= parts[1].trim();
+      } else {
+        w1 ??= win;
+        if (lose.isNotEmpty && lose != "Unknown" && lose != "Draw") {
+          w2 ??= lose;
+        }
+      }
+    }
+
+    return (w1 ?? "The Main Eventer", w2 ?? "Their Challenger");
+  }
+
   static List<String> generateLivingFeed(List<Match> currentCard, GameState state) {
     List<String> feed = [];
     if (currentCard.isEmpty) return feed;
@@ -14,16 +44,7 @@ class SocialFeedGenerator {
     Match opener = currentCard.first;
     
     double mainRating = mainEvent.rating;
-    
-    // Safely grab the names of the main eventers (even if it's a draw)
-    String w1 = "Competitor A";
-    String w2 = "Competitor B";
-    if (mainEvent.wrestlers.isNotEmpty) {
-      w1 = mainEvent.wrestlers.elementAt(0).name;
-      if (mainEvent.wrestlers.length > 1) {
-        w2 = mainEvent.wrestlers.elementAt(1).name;
-      }
-    }
+    final (w1, w2) = _extractCompetitorNames(mainEvent);
 
     // 1. POOL A: The Parody Podcasters (Blue Checkmarks)
     feed.add(_getPodcasterReaction(mainRating, state.isPPV, w1, w2));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants.dart';
 import '../../../logic/game_state_provider.dart';
 
 // --- IMPORT FOR THE WATERMARK ---
@@ -31,17 +32,28 @@ class RatingsWarScreen extends ConsumerWidget {
     // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 600; // 🛠️ Updated to 600 for Tablets!
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
+        final bool isCompactHeight = constraints.maxHeight < kCompactDesktopHeight;
 
         if (isDesktop) {
-          // 💻 PC LAYOUT (Wide Side-by-Side)
+          final double leftWidth = (constraints.maxWidth * 0.36).clamp(320.0, 440.0);
           return Scaffold(
             backgroundColor: Colors.black,
             body: SafeArea(
               child: Row(
                 children: [
-                  Expanded(flex: 4, child: _buildDesktopLeftLog(history, context)),
-                  Expanded(flex: 6, child: _buildDesktopRightDashboard(gameState, pName, wins, losses, draws, recentHistory)),
+                  SizedBox(width: leftWidth, child: _buildDesktopLeftLog(history, context)),
+                  Expanded(
+                    child: _buildDesktopRightDashboard(
+                      gameState,
+                      pName,
+                      wins,
+                      losses,
+                      draws,
+                      recentHistory,
+                      isCompactHeight: isCompactHeight,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -190,27 +202,74 @@ class RatingsWarScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDesktopRightDashboard(dynamic gameState, String pName, int wins, int losses, int draws, List<dynamic> recentHistory) {
+  Widget _buildDesktopRightDashboard(
+    dynamic gameState,
+    String pName,
+    int wins,
+    int losses,
+    int draws,
+    List<dynamic> recentHistory, {
+    required bool isCompactHeight,
+  }) {
     return Container(
       color: Colors.black,
       child: Stack(
         fit: StackFit.expand,
         children: [
           Opacity(
-            opacity: 0.15,
-            child: Image.asset("assets/images/crowd_background.png", fit: BoxFit.cover, errorBuilder: (c, e, s) => Container(color: Colors.black)),
+            opacity: 0.20,
+            child: Image.asset(
+              "assets/images/crowd_background.png",
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              errorBuilder: (c, e, s) => Container(color: Colors.black),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withOpacity(0.55),
+                  Colors.black.withOpacity(0.35),
+                  Colors.black.withOpacity(0.85),
+                ],
+              ),
+            ),
           ),
           const TVWatermark(isMobile: false),
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(40.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildScoreboard(gameState, pName, wins, losses, draws, isMobile: false),
-                const SizedBox(height: 40),
-                _buildChart(recentHistory, isMobile: false),
-              ],
-            ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final double chartHeight = (box.maxHeight * 0.34).clamp(155.0, 225.0);
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompactHeight ? 24.0 : 36.0,
+                  vertical: isCompactHeight ? 18.0 : 28.0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildScoreboard(
+                      gameState,
+                      pName,
+                      wins,
+                      losses,
+                      draws,
+                      isMobile: false,
+                      compact: isCompactHeight,
+                    ),
+                    SizedBox(height: isCompactHeight ? 18 : 28),
+                    _buildChart(
+                      recentHistory,
+                      isMobile: false,
+                      customHeight: chartHeight,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -221,10 +280,18 @@ class RatingsWarScreen extends ConsumerWidget {
   // --- 🧩 MODULAR COMPONENTS (Shared by Mobile and Desktop)
   // =====================================================================
   
-  Widget _buildScoreboard(dynamic gameState, String pName, int wins, int losses, int draws, {required bool isMobile}) {
+  Widget _buildScoreboard(
+    dynamic gameState,
+    String pName,
+    int wins,
+    int losses,
+    int draws, {
+    required bool isMobile,
+    bool compact = false,
+  }) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 12 : 32.0),
+      padding: EdgeInsets.all(isMobile ? 12 : (compact ? 20.0 : 28.0)),
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: [Colors.blue.shade900.withOpacity(0.8), Colors.black, Colors.red.shade900.withOpacity(0.8)], begin: Alignment.centerLeft, end: Alignment.centerRight),
         borderRadius: BorderRadius.circular(16),
@@ -241,11 +308,11 @@ class RatingsWarScreen extends ConsumerWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               "$wins - $losses - $draws", 
-              style: TextStyle(color: Colors.white, fontSize: isMobile ? 26 : 48, fontWeight: FontWeight.w900, fontFamily: "Monospace")
+              style: TextStyle(color: Colors.white, fontSize: isMobile ? 26 : (compact ? 36 : 44), fontWeight: FontWeight.w900, fontFamily: "Monospace")
             ),
           ),
           
-          Padding(padding: EdgeInsets.symmetric(vertical: isMobile ? 12 : 24), child: const Divider(color: Colors.white24)),
+          Padding(padding: EdgeInsets.symmetric(vertical: isMobile ? 10 : (compact ? 12 : 20)), child: const Divider(color: Colors.white24)),
           
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -253,16 +320,16 @@ class RatingsWarScreen extends ConsumerWidget {
             children: [
               Expanded(
                 flex: 4, 
-                child: _buildTeamColumn(pName, "assets/images/logo_scw.png", Colors.blueAccent, isMobile)
+                child: _buildTeamColumn(pName, "assets/images/logo_scw.png", Colors.blueAccent, isMobile, compact: compact)
               ),
               Expanded(
                 flex: 3,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(height: isMobile ? 10 : 20), 
-                    Text("VS", style: TextStyle(color: Colors.white30, fontSize: isMobile ? 20 : 36, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic)),
-                    SizedBox(height: isMobile ? 10 : 16),
+                    SizedBox(height: isMobile ? 10 : (compact ? 10 : 18)), 
+                    Text("VS", style: TextStyle(color: Colors.white30, fontSize: isMobile ? 20 : (compact ? 28 : 34), fontWeight: FontWeight.w900, fontStyle: FontStyle.italic)),
+                    SizedBox(height: isMobile ? 10 : 12),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), 
                       decoration: BoxDecoration(color: Colors.amber.withOpacity(0.2), borderRadius: BorderRadius.circular(6)), 
@@ -273,7 +340,7 @@ class RatingsWarScreen extends ConsumerWidget {
               ),
               Expanded(
                 flex: 4, 
-                child: _buildTeamColumn("EMPIRE WRESTLING", "assets/images/logo_empire.png", Colors.redAccent, isMobile)
+                child: _buildTeamColumn("EMPIRE WRESTLING", "assets/images/logo_empire.png", Colors.redAccent, isMobile, compact: compact)
               ),
             ],
           ),
@@ -283,31 +350,32 @@ class RatingsWarScreen extends ConsumerWidget {
   }
 
   // 🚨 FIX 2: WRAP EACH BAR IN AN EXPANDED WIDGET SO THEY DON'T CROWD
-  Widget _buildChart(List<dynamic> recentHistory, {required bool isMobile}) {
+  Widget _buildChart(List<dynamic> recentHistory, {required bool isMobile, double? customHeight}) {
+    final double h = customHeight ?? (isMobile ? 165.0 : 220.0);
+    final double barMaxH = (h - 72.0).clamp(60.0, 150.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text("RECENT RATINGS TREND", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 2.0)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         
         if (recentHistory.isEmpty)
           Container(
-            height: isMobile ? 160 : 250, width: double.infinity,
+            height: h, width: double.infinity,
             decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
             child: const Center(child: Text("NO DATA COLLECTED", style: TextStyle(color: Colors.white30, fontWeight: FontWeight.bold, letterSpacing: 2.0))),
           )
         else
           Container(
-            height: isMobile ? 160 : 250,
-            padding: const EdgeInsets.only(top: 20, bottom: 10, left: 10, right: 10),
+            height: h,
+            padding: const EdgeInsets.only(top: 16, bottom: 10, left: 10, right: 10),
             decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               crossAxisAlignment: CrossAxisAlignment.end,
-              // 🚨 The mapping now wraps the result in an Expanded
               children: recentHistory.map((entry) {
                 return Expanded(
-                  child: _buildComparisonBar(entry.week, entry.showRating, entry.rivalRating, isMobile ? 100 : 170),
+                  child: _buildComparisonBar(entry.week, entry.showRating, entry.rivalRating, barMaxH),
                 );
               }).toList(),
             ),
@@ -362,11 +430,12 @@ class RatingsWarScreen extends ConsumerWidget {
   }
 
   // 🚨 FIX 1: CONSTRICT THE HEIGHT OF THE TEXT BOX SO LOGOS STAY EVEN
-  Widget _buildTeamColumn(String name, String logoPath, Color color, bool isMobile) {
+  Widget _buildTeamColumn(String name, String logoPath, Color color, bool isMobile, {bool compact = false}) {
+    final double logoSize = isMobile ? 50 : (compact ? 72 : 96);
     return Column(
       children: [
         Container(
-          height: isMobile ? 50 : 100, width: isMobile ? 50 : 100,
+          height: logoSize, width: logoSize,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: color.withOpacity(0.5), width: 3),

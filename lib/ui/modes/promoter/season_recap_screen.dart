@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
@@ -132,27 +132,27 @@ class _SeasonRecapScreenState extends ConsumerState<SeasonRecapScreen> {
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.4), Colors.black],
+                            colors: [Colors.black.withValues(alpha: 0.4), Colors.black],
                             stops: const [0.5, 1.0],
                           ),
                         ),
                       ),
-                      SafeArea(
+                      const SafeArea(
                         child: Padding(
-                          padding: const EdgeInsets.all(20.0),
+                          padding: EdgeInsets.all(20.0),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.end,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.stars, color: Colors.amber, size: 24),
-                                  const SizedBox(width: 8),
-                                  const Text("SEASON FINALE", style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+                                  Icon(Icons.stars, color: Colors.amber, size: 24),
+                                  SizedBox(width: 8),
+                                  Text("SEASON FINALE", style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              const Text("YEAR-END AWARDS", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                              SizedBox(height: 4),
+                              Text("YEAR-END AWARDS", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
                             ],
                           ),
                         ),
@@ -251,7 +251,7 @@ class _SeasonRecapScreenState extends ConsumerState<SeasonRecapScreen> {
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 10,
-          shadowColor: Colors.amber.withOpacity(0.5),
+          shadowColor: Colors.amber.withValues(alpha: 0.5),
         ),
         onPressed: () async {
           HapticFeedback.heavyImpact();

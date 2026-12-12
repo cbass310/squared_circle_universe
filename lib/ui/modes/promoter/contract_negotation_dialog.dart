@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/wrestler.dart';
@@ -176,7 +176,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
             Text("Personality: $trait", style: const TextStyle(color: Colors.white70, fontSize: 14, fontStyle: FontStyle.italic), textAlign: TextAlign.center),
             if (widget.wrestler.isHoldingOut) ...[
               const SizedBox(height: 20),
-              Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.red.withOpacity(0.2), borderRadius: BorderRadius.circular(8)), child: const Text("CURRENTLY HOLDING OUT", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12))),
+              Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)), child: const Text("CURRENTLY HOLDING OUT", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12))),
             ]
           ],
         ),
@@ -242,7 +242,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
                     width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.redAccent.withOpacity(0.5))),
+                    decoration: BoxDecoration(color: Colors.redAccent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5))),
                     child: const Text("SPECIAL ATTRACTION: Refuses to sign long-term deals. Maximum 12-week contract.", style: TextStyle(color: Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold)),
                   ),
 
@@ -276,13 +276,13 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
                           children: [
                             const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text("Creative Control (Veto)", style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold))),
                             const SizedBox(height: 4),
-                            Text("Lowers asking price by 15%.", style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 10)),
+                            Text("Lowers asking price by 15%.", style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 10)),
                           ],
                         ),
                       ),
                       Switch(
                         value: _creativeControl,
-                        activeColor: Colors.purpleAccent,
+                        activeThumbColor: Colors.purpleAccent,
                         onChanged: _isNegotiating ? (val) { HapticFeedback.selectionClick(); setState(() => _creativeControl = val); } : null,
                       ),
                     ],
@@ -297,7 +297,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: _feedbackColor.withOpacity(0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: _feedbackColor, width: 2)),
+          decoration: BoxDecoration(color: _feedbackColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: _feedbackColor, width: 2)),
           child: Text(_aiFeedback, style: TextStyle(color: _feedbackColor, fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center),
         ),
         const SizedBox(height: 16),

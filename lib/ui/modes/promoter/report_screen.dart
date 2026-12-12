@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
+import '../../../core/constants.dart';
+import '../../../data/isar_service.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../data/models/financial_record.dart';
 
@@ -8,7 +10,7 @@ import '../../../data/models/financial_record.dart';
 import '../../components/tv_watermark.dart';
 
 final financialHistoryProvider = FutureProvider.autoDispose<List<FinancialRecord>>((ref) async {
-  final isar = Isar.getInstance();
+  final isar = await IsarService.open();
   if (isar == null) return [];
   // Grab the last 12 weeks for a deeper history log
   return await isar.financialRecords.where().sortByYearDesc().thenByWeekDesc().limit(12).findAll();
@@ -78,7 +80,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     // 🚨 SMART LAYOUT BUILDER 🚨
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 800;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           // 💻 PC LAYOUT (Wide Side-by-Side)
@@ -92,8 +94,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     flex: 6, 
                     child: Container(
                       color: Colors.black,
-                      padding: const EdgeInsets.all(40),
-                      child: _selectedRecord == null ? const SizedBox.shrink() : _buildDetailContent(),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(40),
+                        child: _selectedRecord == null ? const SizedBox.shrink() : _buildDetailContent(),
+                      ),
                     )
                   ),
                 ],
@@ -223,13 +227,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 // If on desktop and nothing selected, default to the most recent week
                 if (isDesktop && _selectedRecord == null) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    setState(() => _selectedRecord = records.first);
+                    if (mounted) setState(() => _selectedRecord = records.first);
                   });
                 }
 
                 return Column(
                   children: [
                     _buildTopLineSummary(gameState, records),
+                    if (gameState.pendingLedger.hasActivity)
+                      _buildPendingWeekCard(gameState),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                       child: Align(
@@ -266,7 +272,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                                       Text(r.netProfit >= 0 ? "PROFIT" : "LOSS", style: TextStyle(color: r.netProfit >= 0 ? Colors.green : Colors.red, fontSize: 10, fontWeight: FontWeight.w900)),
                                     ],
                                   ),
-                                  Text("${r.netProfit >= 0 ? '+' : ''}\$${_format(r.netProfit)}", style: TextStyle(color: r.netProfit >= 0 ? Colors.greenAccent : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
+                                  Text(_formatCurrency(r.netProfit, showPlus: true), style: TextStyle(color: r.netProfit >= 0 ? Colors.greenAccent : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
                                 ],
                               ),
                             ),
@@ -298,10 +304,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               children: [
                 const Text("STARTING CAPITAL", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
                 const SizedBox(height: 10),
-                Text("\$${_format(gameState.cash)}", style: const TextStyle(color: Colors.greenAccent, fontSize: 40, fontWeight: FontWeight.w900)),
+                Text(_formatCurrency(gameState.cash), style: const TextStyle(color: Colors.greenAccent, fontSize: 40, fontWeight: FontWeight.w900)),
               ],
             ),
           ),
+          if (gameState.pendingLedger.hasActivity) ...[
+            const SizedBox(height: 16),
+            _buildPendingWeekCard(gameState),
+          ],
           const Spacer(),
           const Center(child: Text("No financial data yet.\nRun your first show to generate a ledger.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 16))),
           const Spacer(),
@@ -342,12 +352,51 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         children: [
           const Text("TOTAL TREASURY", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
           const SizedBox(height: 8),
-          Text("\$${_format(gameState.cash)}", style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+          Text(_formatCurrency(gameState.cash), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
           const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider(color: Colors.white10, height: 1)),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: runwayColor.withOpacity(0.1), borderRadius: BorderRadius.circular(6), border: Border.all(color: runwayColor.withOpacity(0.3))),
             child: Text(runwayText, style: TextStyle(color: runwayColor, fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 1.0)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPendingWeekCard(GameState gameState) {
+    final p = gameState.pendingLedger;
+    final int net = p.netDelta;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.amber.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.amber.withOpacity(0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text("WEEK ${gameState.week} LIVE ACTIVITY", style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+              Text(_formatCurrency(net, showPlus: true), style: TextStyle(color: net >= 0 ? Colors.greenAccent : Colors.redAccent, fontWeight: FontWeight.w900, fontSize: 13, fontFamily: "Monospace")),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (p.sponsorUpfrontIncome > 0) _buildLegend("Sponsor Upfront", Colors.purpleAccent, p.sponsorUpfrontIncome),
+              if (p.eventIncome > 0) _buildLegend("Events (+)", Colors.cyanAccent, p.eventIncome),
+              if (p.trainingAndScoutingCosts > 0) _buildLegend("Academy/Scout", Colors.blueAccent, p.trainingAndScoutingCosts),
+              if (p.talentBonusAndBuyoutCosts > 0) _buildLegend("Bonuses/Buyouts", Colors.amber, p.talentBonusAndBuyoutCosts),
+              if (p.capitalExpenditures > 0) _buildLegend("CapEx Upgrades", Colors.deepOrangeAccent, p.capitalExpenditures),
+              if (p.eventExpenses > 0) _buildLegend("Events (-)", Colors.pinkAccent, p.eventExpenses),
+            ],
           ),
         ],
       ),
@@ -360,8 +409,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget _buildDetailContent() {
     final r = _selectedRecord!;
     
-    final int calcTotalIncome = r.tvRevenue + r.ticketSales + r.ppvRevenue + r.sponsorshipRevenue + r.merchandiseSales;
-    final int calcTotalExpenses = r.rosterPayroll + r.productionCosts + r.logisticsCosts + r.facilityCosts;
+    final int sponsorUpfront = r.sponsorUpfrontIncome ?? 0;
+    final int eventIn = r.eventIncome ?? 0;
+    final int trainingScout = r.trainingAndScoutingCosts ?? 0;
+    final int talentBonus = r.talentBonusAndBuyoutCosts ?? 0;
+    final int capex = r.capitalExpenditures ?? 0;
+    final int eventOut = r.eventExpenses ?? 0;
+
+    final int calcTotalIncome = r.totalIncome;
+    final int calcTotalExpenses = r.totalExpense;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,6 +458,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           _BarSegment(r.ppvRevenue, Colors.orange),
           _BarSegment(r.sponsorshipRevenue, Colors.purple),
           _BarSegment(r.merchandiseSales, Colors.yellow),
+          _BarSegment(sponsorUpfront, Colors.purpleAccent),
+          _BarSegment(eventIn, Colors.cyanAccent),
         ]),
         const SizedBox(height: 16),
         Wrap(
@@ -411,6 +469,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             _buildLegend("Tickets", Colors.green, r.ticketSales),
             if (r.ppvRevenue > 0) _buildLegend("PPV Buys", Colors.orange, r.ppvRevenue),
             if (r.sponsorshipRevenue > 0) _buildLegend("Sponsors", Colors.purple, r.sponsorshipRevenue),
+            if (sponsorUpfront > 0) _buildLegend("Sponsor Upfront", Colors.purpleAccent, sponsorUpfront),
+            if (eventIn > 0) _buildLegend("Backstage Events", Colors.cyanAccent, eventIn),
             _buildLegend("Merch", Colors.yellow, r.merchandiseSales),
           ],
         ),
@@ -433,6 +493,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           _BarSegment(r.productionCosts, Colors.orangeAccent),
           _BarSegment(r.logisticsCosts, Colors.brown),
           _BarSegment(r.facilityCosts, Colors.teal),
+          _BarSegment(trainingScout, Colors.blueAccent),
+          _BarSegment(talentBonus, Colors.amber),
+          _BarSegment(capex, Colors.deepOrangeAccent),
+          _BarSegment(eventOut, Colors.pinkAccent),
         ]),
         const SizedBox(height: 16),
         Wrap(
@@ -442,6 +506,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             _buildLegend("Production", Colors.orangeAccent, r.productionCosts),
             _buildLegend("Venue Rent", Colors.brown, r.logisticsCosts),
             _buildLegend("Facilities", Colors.teal, r.facilityCosts),
+            if (trainingScout > 0) _buildLegend("Academy/Scout", Colors.blueAccent, trainingScout),
+            if (talentBonus > 0) _buildLegend("Bonuses/Buyouts", Colors.amber, talentBonus),
+            if (capex > 0) _buildLegend("Upgrades/Deeds", Colors.deepOrangeAccent, capex),
+            if (eventOut > 0) _buildLegend("Event Costs", Colors.pinkAccent, eventOut),
           ],
         ),
         const SizedBox(height: 40), // Bottom padding
@@ -484,7 +552,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     );
   }
 
-  String _format(int number) => number.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
+  String _format(int number) => number.abs().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
+
+  String _formatCurrency(int amount, {bool showPlus = false}) {
+    final formatted = _format(amount);
+    if (amount < 0) return "-\$$formatted";
+    if (showPlus && amount > 0) return "+\$$formatted";
+    return "\$$formatted";
+  }
 }
 
 class _BarSegment {

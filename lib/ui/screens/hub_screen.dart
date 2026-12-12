@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+import '../../core/constants.dart';
 
 // --- LOGIC IMPORTS ---
 import '../../logic/promoter_provider.dart';
@@ -50,11 +51,11 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     final bool isLoggedIn = authState == AuthState.authenticated;
     final user = Supabase.instance.client.auth.currentUser;
 
-    // LAYOUT BUILDER ADAPTS TO PHONE VS TABLET
+    // LAYOUT BUILDER ADAPTS TO PHONE VS TABLET/DESKTOP
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 600 Breakpoint ensures Tablets get the Desktop Menu!
-        final bool isDesktop = constraints.maxWidth > 600;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
+        final bool isCompactHeight = constraints.maxHeight < kCompactDesktopHeight;
 
         return Scaffold(
           backgroundColor: Colors.black,
@@ -62,13 +63,13 @@ class _HubScreenState extends ConsumerState<HubScreen> {
             children: [
               // 1. DYNAMIC LAYOUT
               isDesktop 
-                  ? Row(children: [_buildDesktopMenu(hasSaveFile, isLoggedIn, user, gameState), _buildHeroImage(true)])
+                  ? Row(children: [_buildDesktopMenu(hasSaveFile, isLoggedIn, user, gameState, isCompactHeight), _buildHeroImage(true)])
                   : _buildMobileLayout(hasSaveFile, isLoggedIn, user, gameState),
                   
               // 2. THE GLOBAL NETWORK PROFILE BUTTON
               Positioned(
-                top: isDesktop ? 40 : 50, 
-                right: isDesktop ? 40 : 20,
+                top: isDesktop ? (isCompactHeight ? 20 : 32) : 50, 
+                right: isDesktop ? 32 : 20,
                 child: const GlobalNetworkButton(), 
               ),
             ],
@@ -109,7 +110,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: _buildMenuButtons(hasSaveFile, isLoggedIn, user, false, gameState),
+                children: _buildMenuButtons(hasSaveFile, isLoggedIn, user, false, gameState, false),
               ),
             ),
           ),
@@ -121,7 +122,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
   // ====================================================================
   // DESKTOP/TABLET LAYOUT
   // ====================================================================
-  Widget _buildDesktopMenu(bool hasSaveFile, bool isLoggedIn, User? user, dynamic gameState) {
+  Widget _buildDesktopMenu(bool hasSaveFile, bool isLoggedIn, User? user, dynamic gameState, bool isCompactHeight) {
     return Expanded(
       flex: 4, 
       child: Container(
@@ -129,13 +130,19 @@ class _HubScreenState extends ConsumerState<HubScreen> {
           color: Colors.black,
           border: Border(right: BorderSide(color: Colors.white10)),
         ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 40.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: _buildMenuButtons(hasSaveFile, isLoggedIn, user, true, gameState),
+        child: Scrollbar(
+          thumbVisibility: false,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: 28.0,
+                vertical: isCompactHeight ? 16.0 : 28.0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: _buildMenuButtons(hasSaveFile, isLoggedIn, user, true, gameState, isCompactHeight),
+              ),
             ),
           ),
         ),
@@ -146,33 +153,58 @@ class _HubScreenState extends ConsumerState<HubScreen> {
   // ====================================================================
   // THE REUSABLE MENU ITEMS
   // ====================================================================
-  List<Widget> _buildMenuButtons(bool hasSaveFile, bool isLoggedIn, User? user, bool isDesktop, dynamic gameState) {
+  List<Widget> _buildMenuButtons(bool hasSaveFile, bool isLoggedIn, User? user, bool isDesktop, dynamic gameState, bool isCompactHeight) {
+    final double logoHeight = isDesktop ? (isCompactHeight ? 105 : 150) : 120;
+    final double btnGap = isDesktop ? (isCompactHeight ? 10 : 14) : 14;
+
     return [
       Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.6),
-                blurRadius: 40,
-                spreadRadius: -10,
-                offset: const Offset(0, 10),
-              )
-            ]
-          ),
-          child: Image.asset(
-            "assets/images/imagelogo.png", 
-            height: isDesktop ? 180 : 120, 
-            fit: BoxFit.contain,
-            errorBuilder: (c, e, s) => Icon(Icons.sports_mma, size: isDesktop ? 100 : 80, color: Colors.amber),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: isCompactHeight ? 4 : 8),
+          child: ShaderMask(
+            shaderCallback: (Rect bounds) {
+              return const RadialGradient(
+                center: Alignment.center,
+                radius: 0.72,
+                colors: [
+                  Colors.white,
+                  Colors.white,
+                  Color(0xBBFFFFFF),
+                  Colors.transparent,
+                ],
+                stops: [0.0, 0.56, 0.80, 1.0],
+              ).createShader(bounds);
+            },
+            blendMode: BlendMode.dstIn,
+            child: ShaderMask(
+              shaderCallback: (Rect bounds) {
+                return const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.white,
+                    Colors.white,
+                    Colors.transparent,
+                  ],
+                  stops: [0.0, 0.14, 0.86, 1.0],
+                ).createShader(bounds);
+              },
+              blendMode: BlendMode.dstIn,
+              child: Image.asset(
+                "assets/images/imagelogo.png", 
+                height: logoHeight, 
+                fit: BoxFit.contain,
+                errorBuilder: (c, e, s) => Icon(Icons.sports_mma, size: isDesktop ? 80 : 72, color: Colors.amber),
+              ),
+            ),
           ),
         ),
       ),
-      SizedBox(height: isDesktop ? 25 : 15), 
+      SizedBox(height: isCompactHeight ? 10 : (isDesktop ? 18 : 14)), 
 
-      const Text("SELECT MODE", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-      const SizedBox(height: 20),
+      const Text("SELECT MODE", style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+      SizedBox(height: isCompactHeight ? 10 : 14),
 
       // 1. PROMOTER MODE
       _buildMenuButton(
@@ -180,9 +212,10 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         title: "PROMOTER MODE",
         subtitle: hasSaveFile ? "Continue Year ${gameState.year}" : "Build your empire. Manage your roster.",
         baseColor: Colors.amber,
+        compact: isCompactHeight,
         onTap: () => _showCareerOptions(hasSaveFile),
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: btnGap),
 
       // 2. GLOBAL NETWORK
       _buildMenuButton(
@@ -190,6 +223,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         title: "GLOBAL NETWORK",
         subtitle: "Predict real-world PPVs & earn rewards.",
         baseColor: Colors.cyanAccent,
+        compact: isCompactHeight,
         onTap: () {
           if (isLoggedIn) {
             if (adminEmails.contains(user!.email)) {
@@ -202,7 +236,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
           }
         },
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: btnGap),
 
       // 3. GLOBAL LEADERBOARDS
       _buildMenuButton(
@@ -210,9 +244,10 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         title: "HALL OF FAME",
         subtitle: "See where you rank in the world.",
         baseColor: Colors.purpleAccent,
+        compact: isCompactHeight,
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: btnGap),
 
       // 4. SETTINGS & LOCALIZATION 
       _buildMenuButton(
@@ -220,13 +255,14 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         title: "SETTINGS",
         subtitle: "Game Preferences.",
         baseColor: Colors.grey,
+        compact: isCompactHeight,
         onTap: () {
           Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
         },
       ),
 
-      const SizedBox(height: 40),
-      const Center(child: Text("v1.0.0 RELEASE", style: TextStyle(color: Colors.white24, fontSize: 10, letterSpacing: 2.0))),
+      SizedBox(height: isCompactHeight ? 14 : 24),
+      const Center(child: Text("v1.1.0 RELEASE", style: TextStyle(color: Colors.white24, fontSize: 10, letterSpacing: 2.0))),
     ];
   }
 
@@ -259,7 +295,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     );
   }
 
-  Widget _buildMenuButton({required IconData icon, required String title, required String subtitle, required Color baseColor, required VoidCallback onTap}) {
+  Widget _buildMenuButton({required IconData icon, required String title, required String subtitle, required Color baseColor, required VoidCallback onTap, bool compact = false}) {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
@@ -279,30 +315,30 @@ class _HubScreenState extends ConsumerState<HubScreen> {
           hoverColor: baseColor.withOpacity(0.1),
           splashColor: baseColor.withOpacity(0.2),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 20, vertical: compact ? 12 : 16),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(compact ? 10 : 12),
                   decoration: BoxDecoration(
                     color: baseColor.withOpacity(0.15),
                     shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: baseColor.withOpacity(0.2), blurRadius: 10)],
                   ),
-                  child: Icon(icon, color: baseColor, size: 28),
+                  child: Icon(icon, color: baseColor, size: compact ? 22 : 26),
                 ),
-                const SizedBox(width: 20),
+                SizedBox(width: compact ? 14 : 18),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-                      const SizedBox(height: 4),
-                      Text(subtitle, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12, fontWeight: FontWeight.w500)),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: compact ? 14 : 16, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                      const SizedBox(height: 3),
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: compact ? 11 : 12, fontWeight: FontWeight.w500)),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: baseColor.withOpacity(0.5), size: 24),
+                Icon(Icons.chevron_right_rounded, color: baseColor.withOpacity(0.5), size: compact ? 20 : 24),
               ],
             ),
           ),
@@ -424,20 +460,78 @@ class _HubScreenState extends ConsumerState<HubScreen> {
 
   Future<void> _startFreshGame() async {
     HapticFeedback.heavyImpact();
-    
+    bool spinnerOpen = true;
+
     showDialog(
       context: context,
       barrierDismissible: false,
+      useRootNavigator: true,
       builder: (ctx) => const Center(child: CircularProgressIndicator(color: Colors.amber)),
     );
 
-    await ref.read(gameProvider.notifier).resetGame(); 
-    await ref.read(rosterProvider.notifier).factoryReset(); 
-    
-    if (context.mounted) { 
-      Navigator.pop(context);
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const WelcomeLetterScreen())); 
-    } 
+    void closeSpinner() {
+      if (spinnerOpen && mounted) {
+        spinnerOpen = false;
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
+    try {
+      await Future(() async {
+        await ref.read(rosterProvider.notifier).factoryReset(resetGameState: true);
+      }).timeout(const Duration(seconds: 20));
+
+      closeSpinner();
+      if (mounted) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const WelcomeLetterScreen()));
+      }
+    } catch (e) {
+      closeSpinner();
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF1E1E1E),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Colors.redAccent, width: 2),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.error_outline, color: Colors.redAccent),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    "CAREER INITIALIZATION FAILED",
+                    style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.0),
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              "Could not initialize local save database.\n\nDetails: ${e.toString().replaceAll('Exception: ', '')}",
+              style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text("CLOSE", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _startFreshGame();
+                },
+                child: const Text("RETRY", style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+        );
+      }
+    } finally {
+      closeSpinner();
+    }
   }
 
   void _confirmNewGame() {

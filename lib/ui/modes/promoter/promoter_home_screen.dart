@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart'; 
+import '../../../core/constants.dart';
+import '../../../data/isar_service.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../logic/promoter_provider.dart'; 
 import '../../../logic/cloud_sync_service.dart';
@@ -22,10 +24,13 @@ import '../../screens/settings_screen.dart';
 import '../../components/global_network_button.dart'; 
 
 final unreadMessagesCountProvider = StreamProvider<int>((ref) async* {
-  final isar = Isar.getInstance();
-  if (isar == null) yield 0;
+  final isar = await IsarService.open();
+  if (isar == null) {
+    yield 0;
+    return;
+  }
   
-  yield* isar!.newsItems.filter().isReadEqualTo(false).watch(fireImmediately: true).map((items) => items.length);
+  yield* isar.newsItems.filter().isReadEqualTo(false).watch(fireImmediately: true).map((items) => items.length);
 });
 
 class PromoterHomeScreen extends ConsumerStatefulWidget {
@@ -55,7 +60,7 @@ class _PromoterHomeScreenState extends ConsumerState<PromoterHomeScreen> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 600; 
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint; 
 
         return Scaffold(
           backgroundColor: Colors.black,
@@ -66,8 +71,8 @@ class _PromoterHomeScreenState extends ConsumerState<PromoterHomeScreen> {
                 children: _mainTabs,
               ),
               Positioned(
-                top: isDesktop ? 40 : 50, 
-                right: isDesktop ? 40 : 20,
+                top: isDesktop ? 24 : 44, 
+                right: isDesktop ? 28 : 16,
                 child: const GlobalNetworkButton(),
               ),
             ],
@@ -109,6 +114,70 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
   
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
+  int _lastCheckedEventWeek = 1;
+
+  void _maybeTriggerBackstageEvent(int currentWeek) {
+    if (currentWeek <= 1 || currentWeek == _lastCheckedEventWeek) return;
+    _lastCheckedEventWeek = currentWeek;
+    final event = ref.read(rosterProvider.notifier).checkForRandomEvent();
+    if (event == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xFF1A1A1A),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Colors.amber, width: 2),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.bolt_rounded, color: Colors.amber, size: 26),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  "BACKSTAGE: ${event.title}",
+                  style: const TextStyle(color: Colors.amber, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.0),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            event.description,
+            style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
+                  onPressed: () {
+                    event.onOptionA(ref);
+                    Navigator.pop(ctx);
+                  },
+                  child: Text(event.optionA, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.cyanAccent, side: const BorderSide(color: Colors.cyanAccent)),
+                  onPressed: () {
+                    event.onOptionB(ref);
+                    Navigator.pop(ctx);
+                  },
+                  child: Text(event.optionB, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
 
   @override
   void initState() {
@@ -148,11 +217,12 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
     final unreadCountAsync = ref.watch(unreadMessagesCountProvider); 
     final int unreadCount = unreadCountAsync.value ?? 0; 
     
-    final bool isPPVWeek = gameState.isPPV; 
+    final bool isPPVWeek = gameState.isPPV;
+    _maybeTriggerBackstageEvent(gameState.week);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 600; 
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint; 
 
         if (isDesktop) {
           return Scaffold(
@@ -241,12 +311,10 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
     bool hasUnreadMessages = unreadCount > 0;
 
     if (!isPPVWeek) {
-      try { isMissingTvDeal = gameState.activeTvDeals == null || gameState.activeTvDeals.isEmpty; } catch (e) {
-         try { isMissingTvDeal = gameState.tvDeals == null || gameState.tvDeals.isEmpty; } catch (e) { isMissingTvDeal = false; }
-      }
+      isMissingTvDeal = gameState.activeTvDeal == null;
     }
 
-    try { isMissingSponsors = gameState.activeSponsors == null || gameState.activeSponsors.isEmpty; } catch (e) { isMissingSponsors = false; }
+    isMissingSponsors = gameState.activeSponsors.isEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -296,13 +364,12 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
                       boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 10, offset: const Offset(0, 5))],
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildStatItem("CASH", "\$${_formatNumber(gameState.cash)}", Colors.greenAccent),
+                        Expanded(child: _buildStatItem("CASH", "\$${_formatNumber(gameState.cash)}", Colors.greenAccent)),
                         Container(width: 1, height: 30, color: Colors.white10),
-                        _buildStatItem("FANS", _formatNumber(gameState.fans), Colors.blueAccent),
+                        Expanded(child: _buildStatItem("FANS", _formatNumber(gameState.fans), Colors.blueAccent)),
                         Container(width: 1, height: 30, color: Colors.white10),
-                        _buildStatItem("REP", "${gameState.reputation}", Colors.amber),
+                        Expanded(child: _buildStatItem("REP", "${gameState.reputation}", Colors.amber)),
                       ],
                     ),
                   ),
@@ -496,12 +563,18 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
   }
 
   Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
-        const SizedBox(height: 4),
-        Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+          ),
+        ],
+      ),
     );
   }
 

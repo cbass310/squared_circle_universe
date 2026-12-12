@@ -15,60 +15,90 @@ extension GetFinancialRecordCollection on Isar {
 
 const FinancialRecordSchema = CollectionSchema(
   name: r'FinancialRecord',
-  id: 6814186009972095999,
+  id: (1586551314 * 0x100000000) + 2916269055,
   properties: {
-    r'facilityCosts': PropertySchema(
+    r'capitalExpenditures': PropertySchema(
       id: 0,
+      name: r'capitalExpenditures',
+      type: IsarType.long,
+    ),
+    r'eventExpenses': PropertySchema(
+      id: 1,
+      name: r'eventExpenses',
+      type: IsarType.long,
+    ),
+    r'eventIncome': PropertySchema(
+      id: 2,
+      name: r'eventIncome',
+      type: IsarType.long,
+    ),
+    r'facilityCosts': PropertySchema(
+      id: 3,
       name: r'facilityCosts',
       type: IsarType.long,
     ),
     r'logisticsCosts': PropertySchema(
-      id: 1,
+      id: 4,
       name: r'logisticsCosts',
       type: IsarType.long,
     ),
     r'merchandiseSales': PropertySchema(
-      id: 2,
+      id: 5,
       name: r'merchandiseSales',
       type: IsarType.long,
     ),
     r'ppvRevenue': PropertySchema(
-      id: 3,
+      id: 6,
       name: r'ppvRevenue',
       type: IsarType.long,
     ),
     r'productionCosts': PropertySchema(
-      id: 4,
+      id: 7,
       name: r'productionCosts',
       type: IsarType.long,
     ),
     r'rosterPayroll': PropertySchema(
-      id: 5,
+      id: 8,
       name: r'rosterPayroll',
       type: IsarType.long,
     ),
+    r'sponsorUpfrontIncome': PropertySchema(
+      id: 9,
+      name: r'sponsorUpfrontIncome',
+      type: IsarType.long,
+    ),
     r'sponsorshipRevenue': PropertySchema(
-      id: 6,
+      id: 10,
       name: r'sponsorshipRevenue',
       type: IsarType.long,
     ),
+    r'talentBonusAndBuyoutCosts': PropertySchema(
+      id: 11,
+      name: r'talentBonusAndBuyoutCosts',
+      type: IsarType.long,
+    ),
     r'ticketSales': PropertySchema(
-      id: 7,
+      id: 12,
       name: r'ticketSales',
       type: IsarType.long,
     ),
+    r'trainingAndScoutingCosts': PropertySchema(
+      id: 13,
+      name: r'trainingAndScoutingCosts',
+      type: IsarType.long,
+    ),
     r'tvRevenue': PropertySchema(
-      id: 8,
+      id: 14,
       name: r'tvRevenue',
       type: IsarType.long,
     ),
     r'week': PropertySchema(
-      id: 9,
+      id: 15,
       name: r'week',
       type: IsarType.long,
     ),
     r'year': PropertySchema(
-      id: 10,
+      id: 16,
       name: r'year',
       type: IsarType.long,
     )
@@ -102,17 +132,23 @@ void _financialRecordSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.facilityCosts);
-  writer.writeLong(offsets[1], object.logisticsCosts);
-  writer.writeLong(offsets[2], object.merchandiseSales);
-  writer.writeLong(offsets[3], object.ppvRevenue);
-  writer.writeLong(offsets[4], object.productionCosts);
-  writer.writeLong(offsets[5], object.rosterPayroll);
-  writer.writeLong(offsets[6], object.sponsorshipRevenue);
-  writer.writeLong(offsets[7], object.ticketSales);
-  writer.writeLong(offsets[8], object.tvRevenue);
-  writer.writeLong(offsets[9], object.week);
-  writer.writeLong(offsets[10], object.year);
+  writer.writeLong(offsets[0], object.capitalExpenditures);
+  writer.writeLong(offsets[1], object.eventExpenses);
+  writer.writeLong(offsets[2], object.eventIncome);
+  writer.writeLong(offsets[3], object.facilityCosts);
+  writer.writeLong(offsets[4], object.logisticsCosts);
+  writer.writeLong(offsets[5], object.merchandiseSales);
+  writer.writeLong(offsets[6], object.ppvRevenue);
+  writer.writeLong(offsets[7], object.productionCosts);
+  writer.writeLong(offsets[8], object.rosterPayroll);
+  writer.writeLong(offsets[9], object.sponsorUpfrontIncome);
+  writer.writeLong(offsets[10], object.sponsorshipRevenue);
+  writer.writeLong(offsets[11], object.talentBonusAndBuyoutCosts);
+  writer.writeLong(offsets[12], object.ticketSales);
+  writer.writeLong(offsets[13], object.trainingAndScoutingCosts);
+  writer.writeLong(offsets[14], object.tvRevenue);
+  writer.writeLong(offsets[15], object.week);
+  writer.writeLong(offsets[16], object.year);
 }
 
 FinancialRecord _financialRecordDeserialize(
@@ -122,18 +158,24 @@ FinancialRecord _financialRecordDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = FinancialRecord();
-  object.facilityCosts = reader.readLong(offsets[0]);
+  object.capitalExpenditures = reader.readLongOrNull(offsets[0]);
+  object.eventExpenses = reader.readLongOrNull(offsets[1]);
+  object.eventIncome = reader.readLongOrNull(offsets[2]);
+  object.facilityCosts = reader.readLong(offsets[3]);
   object.id = id;
-  object.logisticsCosts = reader.readLong(offsets[1]);
-  object.merchandiseSales = reader.readLong(offsets[2]);
-  object.ppvRevenue = reader.readLong(offsets[3]);
-  object.productionCosts = reader.readLong(offsets[4]);
-  object.rosterPayroll = reader.readLong(offsets[5]);
-  object.sponsorshipRevenue = reader.readLong(offsets[6]);
-  object.ticketSales = reader.readLong(offsets[7]);
-  object.tvRevenue = reader.readLong(offsets[8]);
-  object.week = reader.readLong(offsets[9]);
-  object.year = reader.readLong(offsets[10]);
+  object.logisticsCosts = reader.readLong(offsets[4]);
+  object.merchandiseSales = reader.readLong(offsets[5]);
+  object.ppvRevenue = reader.readLong(offsets[6]);
+  object.productionCosts = reader.readLong(offsets[7]);
+  object.rosterPayroll = reader.readLong(offsets[8]);
+  object.sponsorUpfrontIncome = reader.readLongOrNull(offsets[9]);
+  object.sponsorshipRevenue = reader.readLong(offsets[10]);
+  object.talentBonusAndBuyoutCosts = reader.readLongOrNull(offsets[11]);
+  object.ticketSales = reader.readLong(offsets[12]);
+  object.trainingAndScoutingCosts = reader.readLongOrNull(offsets[13]);
+  object.tvRevenue = reader.readLong(offsets[14]);
+  object.week = reader.readLong(offsets[15]);
+  object.year = reader.readLong(offsets[16]);
   return object;
 }
 
@@ -145,11 +187,11 @@ P _financialRecordDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 1:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 2:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 3:
       return (reader.readLong(offset)) as P;
     case 4:
@@ -163,8 +205,20 @@ P _financialRecordDeserializeProp<P>(
     case 8:
       return (reader.readLong(offset)) as P;
     case 9:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 10:
+      return (reader.readLong(offset)) as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
+    case 12:
+      return (reader.readLong(offset)) as P;
+    case 13:
+      return (reader.readLongOrNull(offset)) as P;
+    case 14:
+      return (reader.readLong(offset)) as P;
+    case 15:
+      return (reader.readLong(offset)) as P;
+    case 16:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -266,6 +320,228 @@ extension FinancialRecordQueryWhere
 
 extension FinancialRecordQueryFilter
     on QueryBuilder<FinancialRecord, FinancialRecord, QFilterCondition> {
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      capitalExpendituresIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'capitalExpenditures',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      capitalExpendituresIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'capitalExpenditures',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      capitalExpendituresEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'capitalExpenditures',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      capitalExpendituresGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'capitalExpenditures',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      capitalExpendituresLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'capitalExpenditures',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      capitalExpendituresBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'capitalExpenditures',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventExpensesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'eventExpenses',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventExpensesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'eventExpenses',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventExpensesEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'eventExpenses',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventExpensesGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'eventExpenses',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventExpensesLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'eventExpenses',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventExpensesBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'eventExpenses',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventIncomeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'eventIncome',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventIncomeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'eventIncome',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventIncomeEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'eventIncome',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventIncomeGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'eventIncome',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventIncomeLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'eventIncome',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      eventIncomeBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'eventIncome',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
       facilityCostsEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
@@ -659,6 +935,80 @@ extension FinancialRecordQueryFilter
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      sponsorUpfrontIncomeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'sponsorUpfrontIncome',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      sponsorUpfrontIncomeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'sponsorUpfrontIncome',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      sponsorUpfrontIncomeEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'sponsorUpfrontIncome',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      sponsorUpfrontIncomeGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'sponsorUpfrontIncome',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      sponsorUpfrontIncomeLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'sponsorUpfrontIncome',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      sponsorUpfrontIncomeBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'sponsorUpfrontIncome',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
       sponsorshipRevenueEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
@@ -715,6 +1065,80 @@ extension FinancialRecordQueryFilter
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      talentBonusAndBuyoutCostsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'talentBonusAndBuyoutCosts',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      talentBonusAndBuyoutCostsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'talentBonusAndBuyoutCosts',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      talentBonusAndBuyoutCostsEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'talentBonusAndBuyoutCosts',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      talentBonusAndBuyoutCostsGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'talentBonusAndBuyoutCosts',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      talentBonusAndBuyoutCostsLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'talentBonusAndBuyoutCosts',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      talentBonusAndBuyoutCostsBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'talentBonusAndBuyoutCosts',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
       ticketSalesEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
@@ -762,6 +1186,80 @@ extension FinancialRecordQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'ticketSales',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      trainingAndScoutingCostsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'trainingAndScoutingCosts',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      trainingAndScoutingCostsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'trainingAndScoutingCosts',
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      trainingAndScoutingCostsEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'trainingAndScoutingCosts',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      trainingAndScoutingCostsGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'trainingAndScoutingCosts',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      trainingAndScoutingCostsLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'trainingAndScoutingCosts',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterFilterCondition>
+      trainingAndScoutingCostsBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'trainingAndScoutingCosts',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -948,6 +1446,48 @@ extension FinancialRecordQueryLinks
 extension FinancialRecordQuerySortBy
     on QueryBuilder<FinancialRecord, FinancialRecord, QSortBy> {
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByCapitalExpenditures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'capitalExpenditures', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByCapitalExpendituresDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'capitalExpenditures', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByEventExpenses() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventExpenses', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByEventExpensesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventExpenses', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByEventIncome() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventIncome', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByEventIncomeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventIncome', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
       sortByFacilityCosts() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'facilityCosts', Sort.asc);
@@ -1032,6 +1572,20 @@ extension FinancialRecordQuerySortBy
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortBySponsorUpfrontIncome() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sponsorUpfrontIncome', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortBySponsorUpfrontIncomeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sponsorUpfrontIncome', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
       sortBySponsorshipRevenue() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'sponsorshipRevenue', Sort.asc);
@@ -1046,6 +1600,20 @@ extension FinancialRecordQuerySortBy
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByTalentBonusAndBuyoutCosts() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'talentBonusAndBuyoutCosts', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByTalentBonusAndBuyoutCostsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'talentBonusAndBuyoutCosts', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
       sortByTicketSales() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ticketSales', Sort.asc);
@@ -1056,6 +1624,20 @@ extension FinancialRecordQuerySortBy
       sortByTicketSalesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ticketSales', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByTrainingAndScoutingCosts() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'trainingAndScoutingCosts', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      sortByTrainingAndScoutingCostsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'trainingAndScoutingCosts', Sort.desc);
     });
   }
 
@@ -1102,6 +1684,48 @@ extension FinancialRecordQuerySortBy
 
 extension FinancialRecordQuerySortThenBy
     on QueryBuilder<FinancialRecord, FinancialRecord, QSortThenBy> {
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByCapitalExpenditures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'capitalExpenditures', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByCapitalExpendituresDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'capitalExpenditures', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByEventExpenses() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventExpenses', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByEventExpensesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventExpenses', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByEventIncome() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventIncome', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByEventIncomeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'eventIncome', Sort.desc);
+    });
+  }
+
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
       thenByFacilityCosts() {
     return QueryBuilder.apply(this, (query) {
@@ -1199,6 +1823,20 @@ extension FinancialRecordQuerySortThenBy
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenBySponsorUpfrontIncome() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sponsorUpfrontIncome', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenBySponsorUpfrontIncomeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sponsorUpfrontIncome', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
       thenBySponsorshipRevenue() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'sponsorshipRevenue', Sort.asc);
@@ -1213,6 +1851,20 @@ extension FinancialRecordQuerySortThenBy
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByTalentBonusAndBuyoutCosts() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'talentBonusAndBuyoutCosts', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByTalentBonusAndBuyoutCostsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'talentBonusAndBuyoutCosts', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
       thenByTicketSales() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ticketSales', Sort.asc);
@@ -1223,6 +1875,20 @@ extension FinancialRecordQuerySortThenBy
       thenByTicketSalesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ticketSales', Sort.desc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByTrainingAndScoutingCosts() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'trainingAndScoutingCosts', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QAfterSortBy>
+      thenByTrainingAndScoutingCostsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'trainingAndScoutingCosts', Sort.desc);
     });
   }
 
@@ -1270,6 +1936,27 @@ extension FinancialRecordQuerySortThenBy
 extension FinancialRecordQueryWhereDistinct
     on QueryBuilder<FinancialRecord, FinancialRecord, QDistinct> {
   QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
+      distinctByCapitalExpenditures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'capitalExpenditures');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
+      distinctByEventExpenses() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'eventExpenses');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
+      distinctByEventIncome() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'eventIncome');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
       distinctByFacilityCosts() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'facilityCosts');
@@ -1312,6 +1999,13 @@ extension FinancialRecordQueryWhereDistinct
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
+      distinctBySponsorUpfrontIncome() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'sponsorUpfrontIncome');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
       distinctBySponsorshipRevenue() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'sponsorshipRevenue');
@@ -1319,9 +2013,23 @@ extension FinancialRecordQueryWhereDistinct
   }
 
   QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
+      distinctByTalentBonusAndBuyoutCosts() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'talentBonusAndBuyoutCosts');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
       distinctByTicketSales() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'ticketSales');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, FinancialRecord, QDistinct>
+      distinctByTrainingAndScoutingCosts() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'trainingAndScoutingCosts');
     });
   }
 
@@ -1350,6 +2058,26 @@ extension FinancialRecordQueryProperty
   QueryBuilder<FinancialRecord, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, int?, QQueryOperations>
+      capitalExpendituresProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'capitalExpenditures');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, int?, QQueryOperations>
+      eventExpensesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'eventExpenses');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, int?, QQueryOperations> eventIncomeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'eventIncome');
     });
   }
 
@@ -1392,6 +2120,13 @@ extension FinancialRecordQueryProperty
     });
   }
 
+  QueryBuilder<FinancialRecord, int?, QQueryOperations>
+      sponsorUpfrontIncomeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sponsorUpfrontIncome');
+    });
+  }
+
   QueryBuilder<FinancialRecord, int, QQueryOperations>
       sponsorshipRevenueProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -1399,9 +2134,23 @@ extension FinancialRecordQueryProperty
     });
   }
 
+  QueryBuilder<FinancialRecord, int?, QQueryOperations>
+      talentBonusAndBuyoutCostsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'talentBonusAndBuyoutCosts');
+    });
+  }
+
   QueryBuilder<FinancialRecord, int, QQueryOperations> ticketSalesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'ticketSales');
+    });
+  }
+
+  QueryBuilder<FinancialRecord, int?, QQueryOperations>
+      trainingAndScoutingCostsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'trainingAndScoutingCosts');
     });
   }
 

@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar/isar.dart';
+import '../../../data/isar_service.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../data/models/tv_network_deal.dart';
 
 // --- IMPORT FOR THE WATERMARK ---
 import '../../components/tv_watermark.dart';
 
-final availableTvDealsProvider = FutureProvider.family<List<TvNetworkDeal>, int>((ref, tier) async {
-  final isar = Isar.getInstance();
+final availableTvDealsProvider = FutureProvider.autoDispose.family<List<TvNetworkDeal>, int>((ref, tier) async {
+  await ref.read(gameProvider.notifier).seedNetworksIfNeeded();
+  final isar = await IsarService.open();
   if (isar == null) return [];
   
   final rawDeals = await isar.tvNetworkDeals.filter().tierLevelEqualTo(tier).findAll();
@@ -559,9 +561,10 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
           decoration: BoxDecoration(color: Colors.amber.withOpacity(0.05), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.amber.withOpacity(0.3))),
           child: const Text("Upgrading Production Values increases your maximum Show Rating cap and generates a flat bonus to all matches. Note: Higher tiers require weekly maintenance fees!", style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.5)),
         ),
-        _buildTechCard("BROADCAST & CAMERAS", "Unlocks higher show ratings. Required for top-tier TV networks.", gameState.techBroadcast, gameState.venueLevel, () => notifier.buyTechUpgrade("BROADCAST", _getTechCost(gameState.techBroadcast)), gameState.cash),
-        _buildTechCard("STAGE & PYROTECHNICS", "Increases crowd energy and boosts the Match Rating of your openers.", gameState.techPyro, gameState.venueLevel, () => notifier.buyTechUpgrade("PYRO", _getTechCost(gameState.techPyro)), gameState.cash),
-        _buildTechCard("MEDICAL & REHAB", "Reduces the severity of injuries and increases weekly stamina recovery.", gameState.techMedical, gameState.venueLevel, () => notifier.buyTechUpgrade("MEDICAL", _getTechCost(gameState.techMedical)), gameState.cash),
+        _buildTechCard("BROADCAST & CAMERAS", "Unlocks higher show ratings (L3 uncapped, L4 +0.2 polish). Required for top-tier TV networks.", gameState.techBroadcast, gameState.venueLevel, () => notifier.buyTechUpgrade("BROADCAST", _getTechCost(gameState.techBroadcast)), gameState.cash),
+        _buildTechCard("STAGE & PYROTECHNICS", "Boosts opener & PPV hype plus global production quality bonus.", gameState.techPyro, gameState.venueLevel, () => notifier.buyTechUpgrade("PYRO", _getTechCost(gameState.techPyro)), gameState.cash),
+        _buildTechCard("SOUND & ACOUSTICS", "Boosts promo segments & live crowd atmosphere rating.", gameState.techAudio, gameState.venueLevel, () => notifier.buyTechUpgrade("AUDIO", _getTechCost(gameState.techAudio)), gameState.cash),
+        _buildTechCard("MEDICAL & REHAB", "Cuts injury risk/duration and boosts weekly stamina recovery.", gameState.techMedical, gameState.venueLevel, () => notifier.buyTechUpgrade("MEDICAL", _getTechCost(gameState.techMedical)), gameState.cash),
         const SizedBox(height: 40), 
       ],
     );

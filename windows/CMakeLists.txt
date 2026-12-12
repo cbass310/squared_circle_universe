@@ -9,7 +9,7 @@ endif()
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "squared_circle_tycoon")
-add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+add_compile_definitions(_CRT_SECURE_NO_WARNINGS _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -88,6 +88,15 @@ install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
 
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endif()
+
+# On Windows ARM64, override isar_flutter_libs's x64-only isar.dll with the
+# native ARM64 Isar Core binary so Isar initializes cleanly at runtime.
+if((CMAKE_GENERATOR_PLATFORM STREQUAL "ARM64" OR FLUTTER_TARGET_PLATFORM STREQUAL "windows-arm64")
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/arm64/isar.dll")
+  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/libs/arm64/isar.dll"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()

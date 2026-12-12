@@ -3,15 +3,18 @@ import 'package:flutter/services.dart';
 import 'dart:math'; 
 import '../../widgets/wrestler_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants.dart';
 import '../../../logic/game_state_provider.dart';
 import '../../../logic/promoter_provider.dart';
 import '../../../logic/news_provider.dart';
 import '../../../logic/rival_provider.dart';
 import '../../../logic/sound_manager.dart'; 
 import '../../../logic/social_feed_generator.dart';
-import '../../../logic/booking_provider.dart'; 
+import '../../../logic/settings_provider.dart';
+import '../../../logic/match_rating_engine.dart';
 import '../../../data/models/match.dart';
 import '../../../data/models/wrestler.dart';
+import '../../../data/models/rivalry.dart' as db;
 import '../../../data/models/sponsorship_deal.dart';
 import 'booking_screen.dart'; 
 import 'post_show_recap_screen.dart';
@@ -56,7 +59,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 600;
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           return Scaffold(
@@ -150,33 +153,50 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
   }
 
   Widget _buildPreShowLeftColumn(dynamic gameState, SponsorshipDeal? eventSponsor, bool isDesktop) {
-    return Padding(
-      padding: EdgeInsets.all(isDesktop ? 32.0 : 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text("KICKOFF SHOW", style: TextStyle(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 3.0)),
-          const SizedBox(height: 8),
-          Text(gameState.nextPPVName.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-          if (eventSponsor != null)
-            Padding(padding: const EdgeInsets.only(top: 8.0), child: Text("Presented by ${eventSponsor.sponsorName}", style: const TextStyle(color: Colors.amber, fontSize: 16, fontStyle: FontStyle.italic))),
-          const SizedBox(height: 40),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), border: const Border(left: BorderSide(color: Colors.amber, width: 4))),
-            child: const Column(
+    return LayoutBuilder(
+      builder: (context, box) {
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(isDesktop ? 28.0 : 16.0),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: (box.maxHeight - (isDesktop ? 56 : 32)).clamp(0, double.infinity)),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("THE STAKES TONIGHT:", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-                SizedBox(height: 8),
-                Text("Premium Live Event", style: TextStyle(color: Colors.amber, fontSize: 20, fontWeight: FontWeight.bold)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("KICKOFF SHOW", style: TextStyle(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 3.0)),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(gameState.nextPPVName.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                    ),
+                    if (eventSponsor != null)
+                      Padding(padding: const EdgeInsets.only(top: 8.0), child: Text("Presented by ${eventSponsor.sponsorName}", style: const TextStyle(color: Colors.amber, fontSize: 16, fontStyle: FontStyle.italic))),
+                    const SizedBox(height: 28),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), border: const Border(left: BorderSide(color: Colors.amber, width: 4))),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("THE STAKES TONIGHT:", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+                          SizedBox(height: 8),
+                          Text("Premium Live Event", style: TextStyle(color: Colors.amber, fontSize: 20, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                _buildPreShowEnterButton(gameState, context),
               ],
             ),
           ),
-          const Spacer(),
-          _buildPreShowEnterButton(gameState, context),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -285,11 +305,12 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
       default: venueBackground = "assets/images/venue_gym.png"; 
     }
 
-    bool isCardFull = gameState.currentCard.length >= 3;
+    final int targetSlots = gameState.targetCardSize;
+    final bool isCardFull = gameState.currentCard.length >= targetSlots;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isDesktop = constraints.maxWidth > 600; 
+        final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
           return Scaffold(
@@ -364,143 +385,299 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     );
   }
 
-  // 🚨 THE FIXED INSTANT MATH AUTO-BOOK ALGORITHM 🚨
-  Future<void> _autoBookShow() async {
-    if (_isAutoBooking) return; 
+  List<String> _cardSlotLabels(bool isPPV) {
+    if (isPPV) {
+      return const [
+        "KICKOFF OPENER",
+        "UNDERCARD BOUT 1",
+        "UNDERCARD BOUT 2",
+        "FEATURED CONTEST",
+        "GRUDGE SHOWCASE",
+        "CO-MAIN EVENT",
+        "MAIN EVENT",
+      ];
+    }
+    return const [
+      "OPENING CONTEST",
+      "UNDERCARD BOUT",
+      "MID-CARD SHOWCASE",
+      "CO-MAIN EVENT",
+      "MAIN EVENT",
+    ];
+  }
+
+  // 🚨 ASSISTANT GM: AUTO-FILL OPEN SLOTS (5-Match TV / 7-Match PPV) 🚨
+  Future<void> _autoFillOpenSlots() async {
+    if (_isAutoBooking) return;
     setState(() => _isAutoBooking = true);
-    
+
     HapticFeedback.lightImpact();
+    final gameState = ref.read(gameProvider);
     final rosterState = ref.read(rosterProvider);
     final gameNotifier = ref.read(gameProvider.notifier);
+    final difficulty = ref.read(settingsProvider).difficulty;
 
-    // 1. Get healthy roster
-    List<Wrestler> activeRoster = List<Wrestler>.from(
-      rosterState.roster.where((w) => w.companyId == 0 && !w.isOnIR && !w.isInjured)
-    );
-
-    if (activeRoster.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Not enough healthy wrestlers to Auto-Book! (Need 6)"), backgroundColor: Colors.redAccent)
-      );
+    final int targetSlots = gameState.targetCardSize;
+    final int existingCount = gameState.currentCard.length;
+    if (existingCount >= targetSlots) {
       setState(() => _isAutoBooking = false);
       return;
     }
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => const Center(child: CircularProgressIndicator(color: Colors.cyanAccent)),
+    // 1. Filter healthy, available roster talent (no injured, IR, holding-out, or retired workers;
+    //    Special Attractions save themselves for PPVs unless fallback is needed)
+    final List<Wrestler> allHealthy = List<Wrestler>.from(
+      rosterState.roster.where(
+        (w) => w.companyId == 0 && !w.isOnIR && !w.isInjured && !w.isHoldingOut && !(w.isRetired ?? false),
+      ),
     );
+    final List<Wrestler> tvEligible = allHealthy.where((w) => w.contractType != ContractType.specialAttraction).toList();
+    final List<Wrestler> availablePool =
+        (!gameState.isPPV && tvEligible.length >= 2) ? tvEligible : allHealthy;
 
-    // 2. Sort by Popularity
-    activeRoster.sort((a, b) => b.pop.compareTo(a.pop));
-    
-    dynamic topFeud;
-    if (rosterState.activeRivalries.isNotEmpty) {
-      final sortedFeuds = List<dynamic>.from(rosterState.activeRivalries);
-      sortedFeuds.sort((dynamic a, dynamic b) => (b.heat as num).compareTo(a.heat as num));
-      topFeud = sortedFeuds.first;
-    }
-
-    // 3. Define the 3 Matchups
-    List<List<Wrestler>> suggestedMatches = [];
-
-    // --- OPENER ---
-    var opener1 = activeRoster[activeRoster.length - 3];
-    var opener2 = activeRoster[activeRoster.length - 2];
-    suggestedMatches.add([opener1, opener2]);
-
-    // --- MID-CARD ---
-    var champ = activeRoster.firstWhere((w) => w.isTVChampion, orElse: () => activeRoster[1]);
-    var challenger = activeRoster.firstWhere((w) => 
-      w.id != champ.id && 
-      (topFeud == null || (w.id != topFeud.wrestlerA.id && w.id != topFeud.wrestlerB.id)), 
-      orElse: () => activeRoster[2]
-    );
-    suggestedMatches.add([champ, challenger]);
-
-    // --- MAIN EVENT ---
-    if (topFeud != null) {
-      Wrestler me1 = activeRoster.firstWhere((w) => w.id == topFeud.wrestlerA.id, orElse: () => activeRoster[0]);
-      Wrestler me2 = activeRoster.firstWhere((w) => w.id == topFeud.wrestlerB.id, orElse: () => activeRoster[1]);
-      suggestedMatches.add([me1, me2]);
-    } else {
-      suggestedMatches.add([activeRoster[0], activeRoster[1]]);
-    }
-
-    // 4. Silently Simulate the Matches (INSTANT MATH ENGINE)
-    final rng = Random();
-    for (int i = 0; i < 3; i++) {
-      await Future.delayed(const Duration(milliseconds: 200)); 
-      
-      MatchType type = MatchType.standard;
-      if (rng.nextDouble() > 0.7) {
-        List<MatchType> altTypes = [MatchType.hardcore, MatchType.submission];
-        type = altTypes[rng.nextInt(altTypes.length)];
+    if (availablePool.length < 2) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Not enough healthy, available wrestlers to Auto-Fill! (Need at least 2)"),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       }
-
-      Wrestler p1 = suggestedMatches[i][0];
-      Wrestler p2 = suggestedMatches[i][1];
-
-      // INSTANT WINNER CALCULATION
-      double p1Score = p1.pop + (p1.ringSkill * 0.5) + rng.nextInt(20);
-      double p2Score = p2.pop + (p2.ringSkill * 0.5) + rng.nextInt(20);
-      Wrestler simWinner = p1Score >= p2Score ? p1 : p2;
-      Wrestler simLoser = simWinner == p1 ? p2 : p1;
-
-      // INSTANT RATING CALCULATION (1.0 to 5.0)
-      double avgPop = (p1.pop + p2.pop) / 2;
-      double avgSkill = (p1.ringSkill + p2.ringSkill) / 2;
-      double rawRating = ((avgPop * 0.5) + (avgSkill * 0.5)) / 20.0;
-      rawRating += (rng.nextDouble() * 0.8) - 0.4;
-      if (rawRating < 1.0) rawRating = 1.0;
-      if (rawRating > 5.0) rawRating = 5.0;
-
-      final completedMatch = Match()
-        ..type = type
-        ..rating = double.parse(rawRating.toStringAsFixed(1))
-        ..winnerName = simWinner.name
-        ..loserName = simLoser.name;
-
-      // Add to Isar Links Memory
-      completedMatch.wrestlers.addAll([p1, p2]);
-
-      // 🚨 THE FIX: Precise String Title Handover Logic for Auto-Booking!
-      String titleToStage = "";
-      if (p1.isChampion || p2.isChampion) {
-        titleToStage = "World Heavyweight";
-      } else if (p1.isTVChampion || p2.isTVChampion) {
-        titleToStage = "Television Title";
-      }
-      
-      gameNotifier.stageTitleMatch(titleToStage);
-
-      gameNotifier.addMatchToCard(completedMatch);
-    }
-
-    if (mounted) {
-      Navigator.pop(context); // Close loader
       setState(() => _isAutoBooking = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Assistant GM Auto-Booked the Show!"), backgroundColor: Colors.amber)
+      return;
+    }
+
+    bool loaderVisible = false;
+    if (mounted) {
+      loaderVisible = true;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => const Center(child: CircularProgressIndicator(color: Colors.amber)),
       );
+    }
+
+    try {
+      // Track wrestlers already booked in manual slots so we prioritize fresh unbooked talent
+      final Set<String> usedNames = {};
+      for (final m in gameState.currentCard) {
+        for (final w in m.wrestlers) {
+          usedNames.add(w.name);
+        }
+        if (m.winnerName.isNotEmpty && m.winnerName != "Draw") usedNames.add(m.winnerName);
+        if (m.loserName.isNotEmpty && m.loserName != "Unknown" && m.loserName != "Draw") {
+          usedNames.add(m.loserName);
+        }
+      }
+
+      final Set<String> bookedTitleSet = gameState.bookedTitles.where((t) => t.isNotEmpty).toSet();
+
+      final List<db.Rivalry> engineRivalries = rosterState.activeRivalries
+          .map(
+            (r) => db.Rivalry(
+              wrestler1Name: r.wrestlerA.name,
+              wrestler2Name: r.wrestlerB.name,
+              heat: r.heat,
+              status: db.RivalryStatus.active,
+            ),
+          )
+          .toList();
+
+      final sortedFeuds = List<UIRivalry>.from(rosterState.activeRivalries)
+        ..sort((a, b) => b.heat.compareTo(a.heat));
+
+      final rng = Random();
+      int filledCount = 0;
+
+      for (int slotIndex = existingCount; slotIndex < targetSlots; slotIndex++) {
+        await Future.delayed(const Duration(milliseconds: 110));
+
+        final bool isMainEvent = slotIndex == targetSlots - 1;
+        final bool isCoMain = slotIndex == targetSlots - 2;
+
+        List<Wrestler> unbooked = availablePool.where((w) => !usedNames.contains(w.name)).toList();
+
+        Wrestler? p1;
+        Wrestler? p2;
+
+        // Prioritize hot active rivalry for Main Event / Grudge Showcase if both are available
+        if ((isMainEvent || (gameState.isPPV && slotIndex == targetSlots - 3)) && sortedFeuds.isNotEmpty) {
+          for (final feud in sortedFeuds) {
+            final a = unbooked.where((w) => w.name == feud.wrestlerA.name).firstOrNull;
+            final b = unbooked.where((w) => w.name == feud.wrestlerB.name).firstOrNull;
+            if (a != null && b != null) {
+              p1 = a;
+              p2 = b;
+              break;
+            }
+          }
+        }
+
+        if (p1 == null || p2 == null) {
+          // Choose candidate pool: prefer unbooked healthy wrestlers; if fewer than 2 left, fall back to freshest healthy roster
+          List<Wrestler> candidates = unbooked.length >= 2
+              ? List<Wrestler>.from(unbooked)
+              : List<Wrestler>.from(availablePool);
+
+          if (isMainEvent) {
+            candidates.sort((a, b) => b.pop.compareTo(a.pop));
+          } else if (isCoMain) {
+            candidates.sort((a, b) {
+              if (a.isTVChampion != b.isTVChampion) return a.isTVChampion ? -1 : 1;
+              return b.pop.compareTo(a.pop);
+            });
+          } else {
+            // Undercard: prioritize neglected / high-stamina talent so the whole roster stays active
+            candidates.sort((a, b) {
+              final unbookedCmp = (b.weeksUnbooked ?? 0).compareTo(a.weeksUnbooked ?? 0);
+              if (unbookedCmp != 0) return unbookedCmp;
+              return b.stamina.compareTo(a.stamina);
+            });
+          }
+
+          p1 = candidates.first;
+          // Prefer opposite alignment (Face vs Heel) for better crowd psychology
+          final oppositePool = candidates.where((w) => w.id != p1!.id && w.isHeel != p1.isHeel).toList();
+          if (oppositePool.isNotEmpty) {
+            p2 = oppositePool.first;
+          } else {
+            p2 = candidates.firstWhere((w) => w.id != p1!.id);
+          }
+        }
+
+        usedNames.add(p1.name);
+        usedNames.add(p2.name);
+
+        MatchType type = MatchType.standard;
+        if (gameState.isPPV && (isMainEvent || isCoMain) && rng.nextDouble() < 0.45) {
+          final ppvStips = [MatchType.cage, MatchType.ladder, MatchType.hardcore, MatchType.submission];
+          type = ppvStips[rng.nextInt(ppvStips.length)];
+        } else if (rng.nextDouble() < 0.25) {
+          final tvStips = [MatchType.hardcore, MatchType.submission];
+          type = tvStips[rng.nextInt(tvStips.length)];
+        }
+
+        double rating = MatchRatingEngine.calculateMatchRating(
+          wrestlerA: p1,
+          wrestlerB: p2,
+          activeRivalries: engineRivalries,
+          venueLevel: gameState.venueLevel,
+          currentFans: gameState.fans,
+          matchType: type,
+          difficulty: difficulty,
+        );
+
+        // Stage championship on Main Event / Co-Main if a champ is involved and title isn't already on the card
+        String titleToStage = "";
+        if ((isMainEvent || isCoMain) &&
+            (p1.isChampion || p2.isChampion) &&
+            !bookedTitleSet.contains("World Heavyweight")) {
+          titleToStage = "World Heavyweight";
+          bookedTitleSet.add(titleToStage);
+          rating += 0.5;
+        } else if ((isMainEvent || isCoMain) &&
+            (p1.isTVChampion || p2.isTVChampion) &&
+            !bookedTitleSet.contains("Television Title")) {
+          titleToStage = "Television Title";
+          bookedTitleSet.add(titleToStage);
+          rating += 0.5;
+        }
+
+        if (type == MatchType.cage || type == MatchType.ladder) rating += 0.5;
+        if (type == MatchType.hardcore) rating += 0.25;
+        if (type == MatchType.submission) rating += 0.15;
+
+        final double minFloor = difficulty == "EASY" ? 1.5 : 0.5;
+        rating = double.parse(rating.clamp(minFloor, 5.0).toStringAsFixed(1));
+
+        // Calculate winner weighted by pop + ring skill + slight RNG
+        final double p1Score = p1.pop + (p1.ringSkill * 0.5) + rng.nextInt(20);
+        final double p2Score = p2.pop + (p2.ringSkill * 0.5) + rng.nextInt(20);
+        final Wrestler simWinner = p1Score >= p2Score ? p1 : p2;
+        final Wrestler simLoser = simWinner.id == p1.id ? p2 : p1;
+
+        String finishType = "Pinfall";
+        if (type == MatchType.submission) finishType = "Submission";
+        if (type == MatchType.ladder) finishType = "Ladder Retrieval";
+        if (type == MatchType.cage) finishType = "Cage Escape";
+        if (type == MatchType.hardcore) finishType = rng.nextBool() ? "KO" : "Pinfall";
+
+        final completedMatch = Match()
+          ..type = type
+          ..rating = rating
+          ..winnerName = simWinner.name
+          ..loserName = simLoser.name
+          ..finishType = finishType
+          ..duration = 10 + rng.nextInt(6);
+
+        completedMatch.wrestlers.addAll([p1, p2]);
+
+        await ref.read(rosterProvider.notifier).addMatchInteraction(p1.name, p2.name);
+        gameNotifier.stageTitleMatch(titleToStage);
+        gameNotifier.addMatchToCard(completedMatch);
+        filledCount++;
+      }
+
+      if (mounted && loaderVisible) {
+        Navigator.pop(context);
+        loaderVisible = false;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Assistant GM auto-filled $filledCount open ${filledCount == 1 ? 'slot' : 'slots'}!"),
+            backgroundColor: Colors.amber,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted && loaderVisible) {
+        Navigator.pop(context);
+        loaderVisible = false;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Auto-Fill failed: $e"),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAutoBooking = false);
+      }
     }
   }
 
   Widget _buildMatchList(dynamic gameState, bool isCardFull, bool isDesktop) {
+    final List<String> slotLabels = _cardSlotLabels(gameState.isPPV == true);
+    final int targetSlots = slotLabels.length;
+    final int bookedCount = gameState.currentCard.length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (isDesktop)
-          const SafeArea(
+          SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.all(24.0),
+              padding: const EdgeInsets.fromLTRB(24.0, 20.0, 24.0, 14.0),
               child: Row(
                 children: [
-                  Icon(Icons.tv, color: Colors.amber),
-                  SizedBox(width: 10),
-                  Text("BROADCAST HUB", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1.5)),
+                  const Icon(Icons.tv, color: Colors.amber),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        gameState.isPPV ? "${gameState.nextPPVName.toUpperCase()} (PPV)" : "BROADCAST HUB",
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1.5),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -515,30 +692,43 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("OFFICIAL CARD", style: TextStyle(color: Colors.amber[700], fontWeight: FontWeight.bold, letterSpacing: 1.5, fontSize: 11)),
-                    
+                    Flexible(
+                      child: Text(
+                        "OFFICIAL CARD ($bookedCount/$targetSlots)",
+                        style: TextStyle(color: Colors.amber[700], fontWeight: FontWeight.bold, letterSpacing: 1.5, fontSize: 11),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     if (!isCardFull)
                       TextButton.icon(
-                        icon: const Icon(Icons.auto_awesome, color: Colors.amber, size: 16),
-                        label: const Text("DELEGATE TO GM", style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                        icon: const Icon(Icons.auto_awesome, color: Colors.amber, size: 15),
+                        label: const Text(
+                          "AUTO-FILL OPEN SLOTS",
+                          style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                        ),
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          backgroundColor: Colors.cyanAccent.withOpacity(0.1),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.amber)),
+                          backgroundColor: Colors.amber.withOpacity(0.12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: const BorderSide(color: Colors.amber),
+                          ),
                         ),
-                        onPressed: _autoBookShow,
+                        onPressed: _isAutoBooking ? null : _autoFillOpenSlots,
                       ),
                   ],
                 ),
-                const SizedBox(height: 15),
-                _buildMatchSlot(context, gameState, 1, "OPENING CONTEST", 0),
-                const SizedBox(height: 10),
-                _buildMatchSlot(context, gameState, 2, "MID-CARD SHOWCASE", 1),
-                const SizedBox(height: 10),
-                _buildMatchSlot(context, gameState, 3, "MAIN EVENT", 2),
-                const SizedBox(height: 30),
+                const SizedBox(height: 12),
+                ...List.generate(targetSlots, (i) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10.0),
+                    child: _buildMatchSlot(context, gameState, i + 1, slotLabels[i], i),
+                  );
+                }),
+                const SizedBox(height: 20),
                 if (isCardFull) _buildGoLiveButton(gameState), 
                 const SizedBox(height: 40), 
               ],
@@ -598,7 +788,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
 
     if (!context.mounted) return;
     
-    final rosterState = ref.watch(rosterProvider);
+    final rosterState = ref.read(rosterProvider);
     final notifier = ref.read(gameProvider.notifier);
     final rosterNotifier = ref.read(rosterProvider.notifier);
     
@@ -621,15 +811,23 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
       builder: (ctx) => const Center(child: CircularProgressIndicator(color: Colors.redAccent)),
     );
 
-    // 🚨 NEW ORGANIC FEUD LOGIC TRIGGERED HERE 🚨
-    await rosterNotifier.evaluateShowForNewFeuds(completedCardToPass);
+    try {
+      // 🚨 NEW ORGANIC FEUD LOGIC TRIGGERED HERE 🚨
+      await rosterNotifier.evaluateShowForNewFeuds(completedCardToPass);
 
-    await rosterNotifier.decayRivalries();
-    await rosterNotifier.processContracts(); 
-    await ref.read(rivalProvider.notifier).runAIWeeklyLogic();
-    await ref.read(newsProvider.notifier).generateWeeklyNews(completedCardToPass, rosterState.roster);
-    
-    await notifier.processWeek(rosterState.roster);
+      await ref.read(rivalProvider.notifier).runAIWeeklyLogic();
+      await ref.read(newsProvider.notifier).generateWeeklyNews(completedCardToPass, rosterState.roster);
+      
+      await notifier.processWeek(rosterState.roster);
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Show execution stopped: $e"), backgroundColor: Colors.redAccent),
+        );
+      }
+      return;
+    }
     
     final updatedGameState = ref.read(gameProvider);
 

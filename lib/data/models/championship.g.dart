@@ -15,7 +15,7 @@ extension GetChampionshipCollection on Isar {
 
 const ChampionshipSchema = CollectionSchema(
   name: r'Championship',
-  id: 2012614306586847484,
+  id: (468598284 * 0x100000000) + 1845127420,
   properties: {
     r'history': PropertySchema(
       id: 0,
@@ -47,7 +47,7 @@ const ChampionshipSchema = CollectionSchema(
   indexes: {},
   links: {
     r'champion': LinkSchema(
-      id: 1877216697257004914,
+      id: (437073571 * 0x100000000) + 3866070898,
       name: r'champion',
       target: r'Wrestler',
       single: true,

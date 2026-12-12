@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart'; // 🚨 IMPORT ADDED HERE
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'; 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../logic/promoter_provider.dart';
@@ -278,7 +278,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   side: const BorderSide(color: Colors.redAccent, width: 2),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  backgroundColor: Colors.redAccent.withOpacity(0.05),
+                  backgroundColor: Colors.redAccent.withValues(alpha: 0.05),
                 ),
                 onPressed: _showFactoryResetDialog,
               ),
@@ -317,7 +317,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               activeTrackColor: Colors.amber,
               inactiveTrackColor: Colors.white10,
               thumbColor: Colors.amber,
-              overlayColor: Colors.amber.withOpacity(0.2),
+              overlayColor: Colors.amber.withValues(alpha: 0.2),
               trackHeight: 6.0,
             ),
             child: Slider(value: value, min: 0.0, max: 1.0, onChanged: onChanged),
