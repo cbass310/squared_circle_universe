@@ -231,7 +231,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   });
                 }
 
-                return Column(
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     _buildTopLineSummary(gameState, records),
                     if (gameState.pendingLedger.hasActivity)
@@ -243,43 +244,42 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                         child: Text("HISTORICAL LEDGER", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
                       ),
                     ),
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        itemCount: records.length,
-                        itemBuilder: (context, index) {
-                          final r = records[index];
-                          final isSelected = _selectedRecord?.id == r.id;
+                    ...records.map((r) {
+                      final isSelected = _selectedRecord?.id == r.id;
 
-                          return GestureDetector(
-                            onTap: () => _selectRecord(r, isDesktop),
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: isSelected ? Colors.amber.withOpacity(0.05) : const Color(0xFF1A1A1A),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: isSelected ? Colors.amber : Colors.white10, width: isSelected ? 2 : 1),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Column(
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: GestureDetector(
+                          onTap: () => _selectRecord(r, isDesktop),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isSelected ? Colors.amber.withOpacity(0.05) : const Color(0xFF1A1A1A),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: isSelected ? Colors.amber : Colors.white10, width: isSelected ? 2 : 1),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text("Year ${r.year}, Week ${r.week}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                                      Text("Year ${r.year}, Week ${r.week}", maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
                                       const SizedBox(height: 4),
                                       Text(r.netProfit >= 0 ? "PROFIT" : "LOSS", style: TextStyle(color: r.netProfit >= 0 ? Colors.green : Colors.red, fontSize: 10, fontWeight: FontWeight.w900)),
                                     ],
                                   ),
-                                  Text(_formatCurrency(r.netProfit, showPlus: true), style: TextStyle(color: r.netProfit >= 0 ? Colors.greenAccent : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(_formatCurrency(r.netProfit, showPlus: true), style: TextStyle(color: r.netProfit >= 0 ? Colors.greenAccent : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
+                              ],
                             ),
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+                        ),
+                      );
+                    }),
                   ],
                 );
               },
@@ -291,7 +291,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   }
 
   Widget _buildEmptyState(GameState gameState) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,7 +304,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               children: [
                 const Text("STARTING CAPITAL", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
                 const SizedBox(height: 10),
-                Text(_formatCurrency(gameState.cash), style: const TextStyle(color: Colors.greenAccent, fontSize: 40, fontWeight: FontWeight.w900)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_formatCurrency(gameState.cash), style: const TextStyle(color: Colors.greenAccent, fontSize: 40, fontWeight: FontWeight.w900)),
+                ),
               ],
             ),
           ),
@@ -312,9 +315,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             const SizedBox(height: 16),
             _buildPendingWeekCard(gameState),
           ],
-          const Spacer(),
+          const SizedBox(height: 36),
           const Center(child: Text("No financial data yet.\nRun your first show to generate a ledger.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, fontSize: 16))),
-          const Spacer(),
         ],
       ),
     );
@@ -352,12 +354,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         children: [
           const Text("TOTAL TREASURY", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
           const SizedBox(height: 8),
-          Text(_formatCurrency(gameState.cash), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_formatCurrency(gameState.cash), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+          ),
           const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider(color: Colors.white10, height: 1)),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: runwayColor.withOpacity(0.1), borderRadius: BorderRadius.circular(6), border: Border.all(color: runwayColor.withOpacity(0.3))),
-            child: Text(runwayText, style: TextStyle(color: runwayColor, fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 1.0)),
+            child: Text(runwayText, textAlign: TextAlign.center, style: TextStyle(color: runwayColor, fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 0.8)),
           ),
         ],
       ),
@@ -379,9 +384,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("WEEK ${gameState.week} LIVE ACTIVITY", style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+              Expanded(
+                child: Text("WEEK ${gameState.week} LIVE ACTIVITY", maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+              ),
+              const SizedBox(width: 8),
               Text(_formatCurrency(net, showPlus: true), style: TextStyle(color: net >= 0 ? Colors.greenAccent : Colors.redAccent, fontWeight: FontWeight.w900, fontSize: 13, fontFamily: "Monospace")),
             ],
           ),

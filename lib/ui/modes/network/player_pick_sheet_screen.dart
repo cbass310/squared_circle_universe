@@ -1259,15 +1259,17 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
                         size: 14,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        _hasUnsavedChanges
-                            ? "UNSAVED CHANGES — TAP UPDATE PICKS"
-                            : "PICKS SAVED • EDITABLE UNTIL LOCK",
-                        style: TextStyle(
-                          color: _hasUnsavedChanges ? _goldAccent : _cyanAccent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 10,
-                          letterSpacing: 0.9,
+                      Flexible(
+                        child: Text(
+                          _hasUnsavedChanges
+                              ? "UNSAVED CHANGES — TAP UPDATE PICKS"
+                              : "PICKS SAVED • EDITABLE UNTIL LOCK",
+                          style: TextStyle(
+                            color: _hasUnsavedChanges ? _goldAccent : _cyanAccent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 10,
+                            letterSpacing: 0.7,
+                          ),
                         ),
                       ),
                     ],
@@ -1289,15 +1291,17 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
                       const Icon(Icons.lock_clock_rounded,
                           color: Colors.amberAccent, size: 14),
                       const SizedBox(width: 8),
-                      Text(
-                        _savedAnswers.isNotEmpty
-                            ? "PICKS LOCKED IN — AWAITING RESULTS"
-                            : "CARD LOCKED — AWAITING RESULTS",
-                        style: const TextStyle(
-                          color: Colors.amberAccent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 10,
-                          letterSpacing: 1.0,
+                      Flexible(
+                        child: Text(
+                          _savedAnswers.isNotEmpty
+                              ? "PICKS LOCKED IN — AWAITING RESULTS"
+                              : "CARD LOCKED — AWAITING RESULTS",
+                          style: const TextStyle(
+                            color: Colors.amberAccent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 10,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
                     ],
@@ -1388,18 +1392,22 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
                                     ? Icons.save_rounded
                                     : Icons.verified_outlined,
                           ),
-                    label: Text(
-                      _isSubmitting
-                          ? "SAVING PICKS..."
-                          : _savedAnswers.isEmpty
-                              ? "LOCK IN PICKS ($_pickedMatchCount/${_matches.length})"
-                              : _hasUnsavedChanges
-                                  ? "UPDATE PICKS"
-                                  : "PICKS SAVED",
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.4,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _isSubmitting
+                            ? "SAVING PICKS..."
+                            : _savedAnswers.isEmpty
+                                ? "LOCK IN PICKS ($_pickedMatchCount/${_matches.length})"
+                                : _hasUnsavedChanges
+                                    ? "UPDATE PICKS"
+                                    : "PICKS SAVED",
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
+                        ),
                       ),
                     ),
                     onPressed: _isSubmitting ? null : _upsertPicks,
@@ -1413,13 +1421,17 @@ class _PlayerPickSheetScreenState extends State<PlayerPickSheetScreen> {
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.leaderboard,
                       color: Colors.purpleAccent, size: 19),
-                  label: const Text(
-                    "VIEW GLOBAL LEADERBOARD",
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
-                      letterSpacing: 1.4,
-                      color: Colors.purpleAccent,
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      "VIEW GLOBAL LEADERBOARD",
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                        letterSpacing: 1.2,
+                        color: Colors.purpleAccent,
+                      ),
                     ),
                   ),
                   style: OutlinedButton.styleFrom(

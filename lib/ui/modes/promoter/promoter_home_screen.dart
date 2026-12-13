@@ -627,7 +627,9 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
                     children: [
                       Row(
                         children: [
-                          Text(title, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                          Flexible(
+                            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                          ),
                           if (isPulsing) ...[
                             const SizedBox(width: 8),
                             Container(

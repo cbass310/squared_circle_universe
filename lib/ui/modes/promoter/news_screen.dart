@@ -808,9 +808,13 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
             children: [
               Icon(Icons.bolt, color: Colors.amber, size: 18),
               SizedBox(width: 8),
-              Text(
-                "PROMOTER RESPONSE REQUIRED",
-                style: TextStyle(color: Colors.amber, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5),
+              Expanded(
+                child: Text(
+                  "PROMOTER RESPONSE REQUIRED",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.amber, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.2),
+                ),
               ),
             ],
           ),

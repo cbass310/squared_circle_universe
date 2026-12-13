@@ -410,8 +410,9 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
   // ----------------------------------------------------------------
   // CONTRACT PROPOSAL DETAILS (Right Pane / Mobile Modal)
   // ----------------------------------------------------------------
-  Widget _buildContractProposal(TvNetworkDeal deal, GameNotifier notifier) {
+  Widget _buildContractProposal(TvNetworkDeal deal, GameNotifier notifier, {bool isScrollableMobile = false}) {
     return Column(
+      mainAxisSize: isScrollableMobile ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -433,22 +434,22 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
         const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider(color: Colors.white10, thickness: 2)),
         
         Text(deal.description, style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.5, fontStyle: FontStyle.italic)),
-        const SizedBox(height: 30),
+        const SizedBox(height: 24),
 
         _buildDetailRow(Icons.payments_rounded, "Weekly Rights Fee", "\$${deal.weeklyPayout}", Colors.greenAccent),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _buildDetailRow(Icons.star_rounded, "Minimum Rating Target", "${deal.targetMinimumRating} Stars", Colors.amber),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _buildDetailRow(Icons.percent_rounded, "PPV Buyrate Share", deal.cannibalizesPPVs ? "0% (Cannibalized)" : "${(deal.ppvBonusMultiplier * 100).toInt()}%", deal.cannibalizesPPVs ? Colors.redAccent : Colors.blueAccent),
         
-        const Spacer(),
+        if (isScrollableMobile) const SizedBox(height: 28) else const Spacer(),
         SizedBox(
           width: double.infinity,
-          height: 60,
+          height: 58,
           child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
             icon: const Icon(Icons.edit_document),
-            label: const FittedBox(fit: BoxFit.scaleDown, child: Text("SIGN EXCLUSIVE CONTRACT", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.0))),
+            label: const FittedBox(fit: BoxFit.scaleDown, child: Text("SIGN EXCLUSIVE CONTRACT", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.0))),
             onPressed: () {
               HapticFeedback.heavyImpact();
               
@@ -462,6 +463,7 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
             },
           ),
         ),
+        if (isScrollableMobile) const SizedBox(height: 16),
       ],
     );
   }
@@ -483,11 +485,8 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
-              child: SizedBox(
-                height: MediaQuery.of(context).size.height * 0.45, 
-                child: _buildContractProposal(_selectedDeal!, ref.read(gameProvider.notifier))
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10),
+              child: _buildContractProposal(_selectedDeal!, ref.read(gameProvider.notifier), isScrollableMobile: true),
             ),
           ),
         ],
@@ -752,10 +751,15 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
     return Row(
       children: [
         Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: color, size: 20)),
-        const SizedBox(width: 16),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
-        const Spacer(),
-        Text(value, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          flex: 0,
+          child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w900, fontFamily: "Monospace")),
+        ),
       ],
     );
   }
@@ -764,10 +768,15 @@ class _BroadcastingHubScreenState extends ConsumerState<BroadcastingHubScreen> w
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          Text(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.w900, fontSize: 14)),
+          Expanded(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 0,
+            child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: valueColor, fontWeight: FontWeight.w900, fontSize: 13)),
+          ),
         ],
       ),
     );

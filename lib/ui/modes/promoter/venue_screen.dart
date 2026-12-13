@@ -361,19 +361,27 @@ class _VenueScreenState extends ConsumerState<VenueScreen> {
 
   Widget _buildStatBadge(IconData icon, String label, String value, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(8), border: Border.all(color: color.withOpacity(0.3))),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 2),
-              Text(value, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
-            ],
+          Icon(icon, color: color, size: 22),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, maxLines: 1, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ),
           )
         ],
       ),
@@ -393,16 +401,18 @@ class _VenueScreenState extends ConsumerState<VenueScreen> {
             children: [
               Icon(hasFans ? Icons.check_circle : Icons.warning_amber_rounded, color: hasFans ? Colors.greenAccent : Colors.redAccent, size: 16),
               const SizedBox(width: 8),
-              Text("Requires $reqFansFormatted Fans", style: TextStyle(color: hasFans ? Colors.greenAccent : Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+              Expanded(
+                child: Text("Requires $reqFansFormatted Fans", style: TextStyle(color: hasFans ? Colors.greenAccent : Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
               icon: const Icon(Icons.shopping_cart),
-              label: Text("PURCHASE DEED ($cost)", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.0)),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text("PURCHASE DEED ($cost)", maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.0))),
               onPressed: () {
                 bool success = notifier.purchaseVenueUpgrade();
                 if (success) {
@@ -423,9 +433,9 @@ class _VenueScreenState extends ConsumerState<VenueScreen> {
       );
     } else if (isLocked) {
       return Container(
-        width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 18), alignment: Alignment.center,
+        width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12), alignment: Alignment.center,
         decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white24)),
-        child: const Text("LOCKED - UPGRADE PREVIOUS TIER FIRST", style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+        child: const Text("LOCKED - UPGRADE PREVIOUS TIER FIRST", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
       );
     } else if (isCurrent) {
       return Container(

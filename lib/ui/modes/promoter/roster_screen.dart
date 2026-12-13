@@ -555,9 +555,13 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 16)
                         ),
                         icon: Icon(currentWeek >= w.cooldownUntilWeek ? Icons.handshake : Icons.lock_clock),
-                        label: Text(
-                          currentWeek >= w.cooldownUntilWeek ? "ENTER NEGOTIATIONS" : "BIDDING WAR / COOLDOWN", 
-                          style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.0)
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            currentWeek >= w.cooldownUntilWeek ? "ENTER NEGOTIATIONS" : "BIDDING WAR / COOLDOWN",
+                            maxLines: 1,
+                            style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.0),
+                          ),
                         ),
                         onPressed: () {
                           if (currentWeek < w.cooldownUntilWeek) {
@@ -584,7 +588,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: const BorderSide(color: Colors.redAccent), padding: const EdgeInsets.symmetric(vertical: 16)),
                         icon: const Icon(Icons.lock),
-                        label: const Text("UNDER EXCLUSIVE CONTRACT", style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                        label: const FittedBox(fit: BoxFit.scaleDown, child: Text("UNDER EXCLUSIVE CONTRACT", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.0))),
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Poaching mechanics unlock in V2!"), backgroundColor: Colors.redAccent));
                         },
@@ -718,19 +722,25 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
 
   Widget _buildAttributeBox(String label, String value, Color color, {IconData? icon}) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
       decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withOpacity(0.3))),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[Icon(icon, color: color, size: 14), const SizedBox(width: 4)],
-              Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[Icon(icon, color: color, size: 14), const SizedBox(width: 4)],
+                Text(label, maxLines: 1, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
-          Text(value, style: TextStyle(color: color, fontSize: 24, fontWeight: FontWeight.w900)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, maxLines: 1, style: TextStyle(color: color, fontSize: 24, fontWeight: FontWeight.w900)),
+          ),
         ],
       ),
     );

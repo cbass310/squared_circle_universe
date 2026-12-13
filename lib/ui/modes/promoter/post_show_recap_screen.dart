@@ -194,67 +194,85 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
                   ),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text("SCW RATING",
-                            style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold)),
-                        Text("${lastLedger.showRating} ⭐",
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("SCW RATING",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text("${lastLedger.showRating} ⭐",
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
                     ),
-                    Column(
-                      children: [
-                        Text(
-                          lastLedger.warResult,
-                          style: TextStyle(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        children: [
+                          Text(
+                            lastLedger.warResult,
+                            style: TextStyle(
+                              color: lastLedger.warResult == "VICTORY"
+                                  ? Colors.greenAccent
+                                  : (lastLedger.warResult == "DEFEAT"
+                                      ? Colors.redAccent
+                                      : Colors.grey),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                          Icon(
+                            lastLedger.warResult == "VICTORY"
+                                ? Icons.arrow_upward
+                                : (lastLedger.warResult == "DEFEAT"
+                                    ? Icons.arrow_downward
+                                    : Icons.drag_handle),
                             color: lastLedger.warResult == "VICTORY"
                                 ? Colors.greenAccent
                                 : (lastLedger.warResult == "DEFEAT"
                                     ? Colors.redAccent
                                     : Colors.grey),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 14,
-                            letterSpacing: 1.0,
+                            size: 18,
                           ),
-                        ),
-                        Icon(
-                          lastLedger.warResult == "VICTORY"
-                              ? Icons.arrow_upward
-                              : (lastLedger.warResult == "DEFEAT"
-                                  ? Icons.arrow_downward
-                                  : Icons.drag_handle),
-                          color: lastLedger.warResult == "VICTORY"
-                              ? Colors.greenAccent
-                              : (lastLedger.warResult == "DEFEAT"
-                                  ? Colors.redAccent
-                                  : Colors.grey),
-                          size: 18,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text("RIVAL RATING",
-                            style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold)),
-                        Text("${lastLedger.rivalRating} ⭐",
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text("RIVAL RATING",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text("${lastLedger.rivalRating} ⭐",
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -262,26 +280,35 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
             ),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  "OFFICIAL MATCH RESULTS (${completedCard.length})",
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+                Expanded(
+                  child: Text(
+                    "OFFICIAL MATCH RESULTS (${completedCard.length})",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
-                const Text(
-                  "SCROLL TO VIEW ALL",
-                  style: TextStyle(
-                    color: Colors.white30,
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.0,
+                const SizedBox(width: 8),
+                const Flexible(
+                  flex: 0,
+                  child: Text(
+                    "SCROLL TO VIEW ALL",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white30,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.6,
+                    ),
                   ),
                 ),
               ],

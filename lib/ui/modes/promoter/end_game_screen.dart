@@ -190,7 +190,13 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
             if (!isDesktop) const SizedBox(height: 20),
 
             Text("FINAL SCORE", style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
-            Text(formattedScore, style: TextStyle(color: Colors.greenAccent, fontSize: isDesktop ? 48 : 40, fontWeight: FontWeight.w900)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(formattedScore, style: TextStyle(color: Colors.greenAccent, fontSize: isDesktop ? 48 : 40, fontWeight: FontWeight.w900)),
+              ),
+            ),
             
             const SizedBox(height: 10),
             Text(gameState.promotionName.toUpperCase(), style: const TextStyle(color: Colors.grey, fontSize: 14, letterSpacing: 2, fontWeight: FontWeight.bold)),
@@ -223,7 +229,9 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
                     children: [
                       Icon(Icons.mail, color: letterColor, size: 18),
                       const SizedBox(width: 8),
-                      const Text("FROM: THE BOARD OF DIRECTORS", style: TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                      const Expanded(
+                        child: Text("FROM: THE BOARD OF DIRECTORS", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                      ),
                     ],
                   ),
                   const Divider(color: Colors.white10, height: 20),
@@ -241,7 +249,7 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
                 height: 60,
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.token, color: Colors.black),
-                  label: const Text("MINT CAREER NFT", style: TextStyle(fontWeight: FontWeight.w900, color: Colors.black, fontSize: 16)),
+                  label: const FittedBox(fit: BoxFit.scaleDown, child: Text("MINT CAREER NFT", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, color: Colors.black, fontSize: 16))),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: themeColor, 
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -273,7 +281,7 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
                        Navigator.of(context).popUntil((route) => route.isFirst);
                      }
                   },
-                  child: const Text("RETURN TO MAIN MENU", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text("RETURN TO MAIN MENU", maxLines: 1, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
                 ),
               ),
             ),

@@ -304,7 +304,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(context)),
-                    Text(widget.segmentLabel.toUpperCase(), style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 2.0)),
+                    Expanded(
+                      child: Text(widget.segmentLabel.toUpperCase(), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.5)),
+                    ),
                     const SizedBox(width: 40), // Balance
                   ],
                 ),
@@ -819,7 +821,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   const SizedBox(height: 8),
                   Text(w.name.toUpperCase(), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
                   const SizedBox(height: 4),
-                  Text("${w.isHeel ? 'HEEL' : 'FACE'} • ${w.styleDisplayName}", style: const TextStyle(color: Colors.cyanAccent, fontSize: 9, fontWeight: FontWeight.w900)),
+                  Text("${w.isHeel ? 'HEEL' : 'FACE'} • ${w.styleDisplayName}", maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.cyanAccent, fontSize: 9, fontWeight: FontWeight.w900)),
                 ],
               ),
       ),
@@ -1014,53 +1016,59 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               ),
             ),
           ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
-              const Icon(Icons.videocam, color: Colors.redAccent, size: 30),
-              const SizedBox(height: 8),
-              Text(state.isFinished ? "FINAL MATCH RATING" : "LIVE BROADCAST", style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-              const SizedBox(height: 16),
-              
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  IconData starIcon;
-                  if (index < state.currentMatchRating.floor()) {
-                    starIcon = Icons.star;
-                  } else if (index < state.currentMatchRating) {
-                    starIcon = Icons.star_half;
-                  } else {
-                    starIcon = Icons.star_border;
-                  }
-                  return Icon(starIcon, color: Colors.amber, size: isMobile ? 32 : 50, shadows: [Shadow(color: Colors.amber.withOpacity(0.5), blurRadius: 10)]);
-                }),
-              ),
-              const SizedBox(height: 8),
-              Text("${state.currentMatchRating.toStringAsFixed(1)} STARS", style: TextStyle(color: Colors.white, fontSize: isMobile ? 24 : 40, fontWeight: FontWeight.w900)),
-              
-              const Spacer(),
-              
-              if (state.isFinished)
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                      icon: const Icon(Icons.check_circle),
-                      label: const Text("RETURN TO CARD", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
-                      onPressed: () {
-                        HapticFeedback.selectionClick();
-                        notifier.reset();
-                        Navigator.pop(context); 
-                      },
+          SafeArea(
+            bottom: false,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Spacer(),
+                Icon(Icons.videocam, color: Colors.redAccent, size: isMobile ? 24 : 30),
+                SizedBox(height: isMobile ? 4 : 8),
+                Text(state.isFinished ? "FINAL MATCH RATING" : "LIVE BROADCAST", style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+                SizedBox(height: isMobile ? 8 : 16),
+                
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (index) {
+                    IconData starIcon;
+                    if (index < state.currentMatchRating.floor()) {
+                      starIcon = Icons.star;
+                    } else if (index < state.currentMatchRating) {
+                      starIcon = Icons.star_half;
+                    } else {
+                      starIcon = Icons.star_border;
+                    }
+                    return Icon(starIcon, color: Colors.amber, size: isMobile ? 28 : 50, shadows: [Shadow(color: Colors.amber.withOpacity(0.5), blurRadius: 10)]);
+                  }),
+                ),
+                SizedBox(height: isMobile ? 4 : 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text("${state.currentMatchRating.toStringAsFixed(1)} STARS", style: TextStyle(color: Colors.white, fontSize: isMobile ? 22 : 40, fontWeight: FontWeight.w900)),
+                ),
+                
+                const Spacer(),
+                
+                if (state.isFinished)
+                  Padding(
+                    padding: EdgeInsets.all(isMobile ? 12.0 : 16.0),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: isMobile ? 48 : 60,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                        icon: const Icon(Icons.check_circle),
+                        label: const FittedBox(fit: BoxFit.scaleDown, child: Text("RETURN TO CARD", maxLines: 1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          notifier.reset();
+                          Navigator.pop(context); 
+                        },
+                      ),
                     ),
-                  ),
-                )
-            ],
+                  )
+              ],
+            ),
           ),
         ],
       ),

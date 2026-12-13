@@ -452,6 +452,7 @@ class RivalryScreen extends ConsumerWidget {
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     value: selectedA.id,
                     dropdownColor: const Color(0xFF222222),
                     decoration: const InputDecoration(
@@ -489,6 +490,7 @@ class RivalryScreen extends ConsumerWidget {
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     value: selectedB.id,
                     dropdownColor: const Color(0xFF222222),
                     decoration: const InputDecoration(
@@ -1128,19 +1130,28 @@ class RivalryScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("YEAR ${archive.year} ARCHIVE",
-                          style: const TextStyle(
-                              color: Colors.amber,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 14,
-                              letterSpacing: 1.2)),
-                      Text(warText,
-                          style: TextStyle(
-                              color: warColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10)),
+                      Expanded(
+                        child: Text("YEAR ${archive.year} ARCHIVE",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.amber,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                                letterSpacing: 1.0)),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        flex: 0,
+                        child: Text(warText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: warColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 10)),
+                      ),
                     ],
                   ),
                   const Divider(color: Colors.white10, height: 20),

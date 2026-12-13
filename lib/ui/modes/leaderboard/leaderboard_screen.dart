@@ -198,10 +198,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               indicatorWeight: 3,
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white54,
-              labelStyle: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.5),
+              labelPadding: EdgeInsets.symmetric(horizontal: 8),
+              labelStyle: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.8),
               tabs: [
-                Tab(text: "TYCOON LEGACY"),
-                Tab(text: "PICK 'EM CHAMPIONS"),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text("TYCOON LEGACY"))),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text("PICK 'EM CHAMPIONS"))),
               ],
             ),
           ),
@@ -271,6 +272,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               isTycoon 
                   ? (entry['promotion_name']?.toString().toUpperCase() ?? "UNKNOWN PROMOTER")
                   : (entry['player_name']?.toString().toUpperCase() ?? "UNKNOWN PLAYER"), 
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(color: isTopThree ? rankColor : Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.0, fontSize: 14)
             ),
             subtitle: Padding(
@@ -300,15 +303,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     String sub = isTycoon ? "COMPLETE A BOOKING YEAR TO RANK." : "GRADE A PPV EVENT TO RANK.";
 
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(isTycoon ? Icons.domain_disabled : Icons.public_off, color: Colors.white24, size: 60),
-          const SizedBox(height: 20),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-          const SizedBox(height: 8),
-          Text(sub, textAlign: TextAlign.center, style: TextStyle(color: themeColor.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(isTycoon ? Icons.domain_disabled : Icons.public_off, color: Colors.white24, size: 60),
+            const SizedBox(height: 20),
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+            const SizedBox(height: 8),
+            Text(sub, textAlign: TextAlign.center, style: TextStyle(color: themeColor.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          ],
+        ),
       ),
     );
   }

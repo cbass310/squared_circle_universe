@@ -37,7 +37,7 @@ class WelcomeLetterScreen extends ConsumerWidget {
                     // Reduced margins for smaller screens
                     margin: EdgeInsets.all(isMobile ? 16.0 : 24.0),
                     // Reduced padding for smaller screens
-                    padding: EdgeInsets.all(isMobile ? 24.0 : 32.0),
+                    padding: EdgeInsets.all(isMobile ? 20.0 : 32.0),
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E1E1E),
                       borderRadius: BorderRadius.circular(16),
@@ -128,19 +128,11 @@ class WelcomeLetterScreen extends ConsumerWidget {
                         SizedBox(
                           width: double.infinity,
                           height: 55,
-                          child: ElevatedButton.icon(
-                            icon: const Icon(Icons.draw, color: Colors.black),
-                            label: Text(
-                              "SIGN CONTRACT & ENTER", 
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900, 
-                                fontSize: isMobile ? 14 : 16, // Slightly smaller text on small phones
-                                letterSpacing: 1.0
-                              )
-                            ),
+                          child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.amber,
                               foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                             onPressed: () {
@@ -151,6 +143,26 @@ class WelcomeLetterScreen extends ConsumerWidget {
                                 MaterialPageRoute(builder: (context) => const PromoterHomeScreen()),
                               );
                             },
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.draw, color: Colors.black, size: 20),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    "SIGN CONTRACT & ENTER",
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: isMobile ? 14 : 16,
+                                      letterSpacing: 1.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ],

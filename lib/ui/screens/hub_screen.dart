@@ -315,29 +315,36 @@ class _HubScreenState extends ConsumerState<HubScreen> {
           hoverColor: baseColor.withOpacity(0.1),
           splashColor: baseColor.withOpacity(0.2),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 20, vertical: compact ? 12 : 16),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 16, vertical: compact ? 12 : 14),
             child: Row(
               children: [
                 Container(
-                  padding: EdgeInsets.all(compact ? 10 : 12),
+                  padding: EdgeInsets.all(compact ? 10 : 11),
                   decoration: BoxDecoration(
                     color: baseColor.withOpacity(0.15),
                     shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: baseColor.withOpacity(0.2), blurRadius: 10)],
                   ),
-                  child: Icon(icon, color: baseColor, size: compact ? 22 : 26),
+                  child: Icon(icon, color: baseColor, size: compact ? 22 : 24),
                 ),
-                SizedBox(width: compact ? 14 : 18),
+                SizedBox(width: compact ? 12 : 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: compact ? 14 : 16, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: compact ? 14 : 15, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                       const SizedBox(height: 3),
-                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: compact ? 11 : 12, fontWeight: FontWeight.w500)),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        softWrap: true,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: compact ? 11 : 12, fontWeight: FontWeight.w500, height: 1.25),
+                      ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
                 Icon(Icons.chevron_right_rounded, color: baseColor.withOpacity(0.5), size: compact ? 20 : 24),
               ],
             ),
@@ -372,7 +379,9 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: accentColor, letterSpacing: 1.2)),
+                      Expanded(
+                        child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: accentColor, letterSpacing: 1.2)),
+                      ),
                       IconButton(icon: const Icon(Icons.close, color: Colors.white54), onPressed: () => Navigator.pop(context)),
                     ],
                   ),

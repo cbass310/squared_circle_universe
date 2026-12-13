@@ -296,7 +296,9 @@ class _SponsorshipScreenState extends ConsumerState<SponsorshipScreen> with Sing
             children: [
               const Icon(Icons.lock, color: Colors.white24, size: 20),
               const SizedBox(width: 10),
-              Text(title, style: const TextStyle(color: Colors.white30, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+              Expanded(
+                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white30, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -345,7 +347,8 @@ class _SponsorshipScreenState extends ConsumerState<SponsorshipScreen> with Sing
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(deal.sponsorName.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900))),
+                    Expanded(child: Text(deal.sponsorName.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900))),
+                    const SizedBox(width: 8),
                     _buildArchetypeBadge(deal.archetype),
                   ],
                 ),
@@ -408,7 +411,8 @@ class _SponsorshipScreenState extends ConsumerState<SponsorshipScreen> with Sing
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: Text(deal.sponsorName.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
+              Expanded(child: Text(deal.sponsorName.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
+              const SizedBox(width: 8),
               _buildArchetypeBadge(deal.archetype),
             ],
           ),
@@ -460,9 +464,11 @@ class _SponsorshipScreenState extends ConsumerState<SponsorshipScreen> with Sing
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+          Expanded(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+          ),
+          const SizedBox(width: 8),
           Text(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.w900, fontSize: 12)),
         ],
       ),

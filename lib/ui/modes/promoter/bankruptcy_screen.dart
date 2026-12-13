@@ -37,18 +37,22 @@ class _BankruptcyScreenState extends ConsumerState<BankruptcyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.account_balance_wallet_rounded, color: Colors.redAccent, size: 80),
-              const SizedBox(height: 20),
-              const Text(
-                "BANKRUPT!",
-                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.redAccent, letterSpacing: 2.0),
-              ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.account_balance_wallet_rounded, color: Colors.redAccent, size: 72),
+                const SizedBox(height: 16),
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    "BANKRUPT!",
+                    style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.redAccent, letterSpacing: 2.0),
+                  ),
+                ),
               const SizedBox(height: 10),
               Text(
                 "The Board of Directors at $promoName has officially relieved you of your duties due to gross financial mismanagement.",
@@ -85,13 +89,18 @@ class _BankruptcyScreenState extends ConsumerState<BankruptcyScreen> {
                   icon: _isWiping 
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 3))
                       : const Icon(Icons.refresh, color: Colors.black),
-                  label: Text(
-                    _isWiping ? "LIQUIDATING ASSETS..." : "START NEW PROMOTION", 
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.0)
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _isWiping ? "LIQUIDATING ASSETS..." : "START NEW PROMOTION",
+                      maxLines: 1,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.0),
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.amber,
                     foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     disabledBackgroundColor: Colors.amber.shade700,
                   ),
@@ -129,6 +138,7 @@ class _BankruptcyScreenState extends ConsumerState<BankruptcyScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

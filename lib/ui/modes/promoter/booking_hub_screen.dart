@@ -213,7 +213,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
           shadowColor: Colors.amber.withOpacity(0.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
         ),
-        label: const Text("ENTER BOOKING HUB", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 1.5)),
+        label: const FittedBox(fit: BoxFit.scaleDown, child: Text("ENTER BOOKING HUB", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 1.5))),
         onPressed: () {
           HapticFeedback.heavyImpact();
           bool missingTv = false;
@@ -690,22 +690,23 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Flexible(
+                    Expanded(
                       child: Text(
                         "OFFICIAL CARD ($bookedCount/$targetSlots)",
-                        style: TextStyle(color: Colors.amber[700], fontWeight: FontWeight.bold, letterSpacing: 1.5, fontSize: 11),
+                        style: TextStyle(color: Colors.amber[700], fontWeight: FontWeight.bold, letterSpacing: 1.0, fontSize: 11),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
                     if (!isCardFull)
                       TextButton.icon(
-                        icon: const Icon(Icons.auto_awesome, color: Colors.amber, size: 15),
+                        icon: const Icon(Icons.auto_awesome, color: Colors.amber, size: 14),
                         label: const Text(
                           "AUTO-FILL OPEN SLOTS",
-                          style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                          maxLines: 1,
+                          style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.5),
                         ),
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -937,7 +938,9 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
           children: [
             Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
             SizedBox(width: 10),
-            Text("WARNING: REVENUE LOSS", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Expanded(
+              child: Text("WARNING: REVENUE LOSS", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 0.8)),
+            ),
           ],
         ),
         content: Text(warningMessage, style: const TextStyle(color: Colors.white70, height: 1.5)),
@@ -1003,7 +1006,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     return AlertDialog(
       backgroundColor: const Color(0xFF121212),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Colors.white10)),
-      title: const Row(children: [Icon(Icons.tag, color: Colors.blueAccent), SizedBox(width: 10), Text("SOCIAL FEED REACTION", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))]),
+      title: const Row(children: [Icon(Icons.tag, color: Colors.blueAccent), SizedBox(width: 10), Expanded(child: Text("SOCIAL FEED REACTION", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)))]),
       content: SizedBox(
         width: double.maxFinite,
         child: ListView.builder(

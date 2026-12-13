@@ -11,6 +11,31 @@ class GlobalNetworkButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Surface any authentication failure visibly on the active screen
+    ref.listen<AuthState>(authStateProvider, (previous, next) {
+      if (!context.mounted) return;
+      if (ModalRoute.of(context)?.isCurrent != true) return;
+      if (next == AuthState.error) {
+        final message = ref.read(authStateProvider.notifier).lastError ??
+            'Sign-in failed. Please try again.';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              backgroundColor: Colors.redAccent.shade700,
+              duration: const Duration(seconds: 5),
+            ),
+          );
+      }
+    });
+
     // 🚨 LIVE VIDEO FEED: Watch the Riverpod provider!
     final authState = ref.watch(authStateProvider);
     final bool isLoggedIn = authState == AuthState.authenticated;
@@ -88,33 +113,42 @@ class GlobalNetworkButton extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         backgroundColor: const Color(0xFF121212),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Colors.cyanAccent, width: 2)),
-        title: const Center(child: Text("CONNECT PROFILE", style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 🚨 EDITED: Removed "and sync to the blockchain" to guarantee Steam/Apple approval
-            const Text("Join the Global Network to play Pick 'Ems, record your Promoter Score and see where you rank on the global leaderboard.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12)),
-            const SizedBox(height: 24),
+        title: const Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text("CONNECT PROFILE", style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+          ),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 🚨 EDITED: Removed "and sync to the blockchain" to guarantee Steam/Apple approval
+              const Text("Join the Global Network to play Pick 'Ems, record your Promoter Score and see where you rank on the global leaderboard.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.4)),
+              const SizedBox(height: 24),
 
-            _buildDialogButton("SIGN IN WITH GOOGLE", Icons.g_mobiledata, Colors.white, () {
-              Navigator.pop(ctx);
-              ref.read(authStateProvider.notifier).signInWithGoogle();
-            }),
-            const SizedBox(height: 12),
-            _buildDialogButton("SIGN IN WITH APPLE", Icons.apple, Colors.white, () {
-              Navigator.pop(ctx);
-              ref.read(authStateProvider.notifier).signInWithApple();
-            }),
-            
-            // 🚨 TEMPORARILY DISABLED FOR V1 LAUNCH 🚨
-            // const SizedBox(height: 12),
-            // _buildDialogButton("SIGN IN WITH SOLANA", Icons.account_balance_wallet, Colors.purpleAccent, () {
-            //   Navigator.pop(ctx);
-            //   ref.read(authStateProvider.notifier).signInWithSolana(context);
-            // }),
-          ],
+              _buildDialogButton("SIGN IN WITH GOOGLE", Icons.g_mobiledata, Colors.white, () {
+                Navigator.pop(ctx);
+                ref.read(authStateProvider.notifier).signInWithGoogle();
+              }),
+              const SizedBox(height: 12),
+              _buildDialogButton("SIGN IN WITH APPLE", Icons.apple, Colors.white, () {
+                Navigator.pop(ctx);
+                ref.read(authStateProvider.notifier).signInWithApple();
+              }),
+              
+              // 🚨 TEMPORARILY DISABLED FOR V1 LAUNCH 🚨
+              // const SizedBox(height: 12),
+              // _buildDialogButton("SIGN IN WITH SOLANA", Icons.account_balance_wallet, Colors.purpleAccent, () {
+              //   Navigator.pop(ctx);
+              //   ref.read(authStateProvider.notifier).signInWithSolana(context);
+              // }),
+            ],
+          ),
         ),
       ),
     );
@@ -124,60 +158,90 @@ class GlobalNetworkButton extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         backgroundColor: const Color(0xFF1E1E1E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Colors.white24, width: 1)),
         title: Column(
           children: [
             const Icon(Icons.account_circle, color: Colors.cyanAccent, size: 50),
             const SizedBox(height: 10),
-            Text(user?.email ?? "User", style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(
+              user?.email ?? "User",
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
             const Text("STATUS: ONLINE", style: TextStyle(color: Colors.greenAccent, fontSize: 10, letterSpacing: 1.0, fontWeight: FontWeight.w900)),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Divider(color: Colors.white10),
-            const SizedBox(height: 10),
-            
-            // 🚨 TEMPORARILY DISABLED FOR V1 LAUNCH 🚨
-            // _buildDialogButton("CONNECT SOLANA WALLET", Icons.account_balance_wallet, Colors.purpleAccent, () async {
-            //   Navigator.pop(ctx);
-            //   await ref.read(authStateProvider.notifier).signInWithSolana(context);
-            // }),
-            // const SizedBox(height: 12),
-            
-            _buildDialogButton("LOG OUT", Icons.logout, Colors.redAccent, () async {
-              Navigator.pop(ctx);
-              await ref.read(authStateProvider.notifier).signOut();
-            }),
-          ],
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Divider(color: Colors.white10),
+              const SizedBox(height: 10),
+              
+              // 🚨 TEMPORARILY DISABLED FOR V1 LAUNCH 🚨
+              // _buildDialogButton("CONNECT SOLANA WALLET", Icons.account_balance_wallet, Colors.purpleAccent, () async {
+              //   Navigator.pop(ctx);
+              //   await ref.read(authStateProvider.notifier).signInWithSolana(context);
+              // }),
+              // const SizedBox(height: 12),
+              
+              _buildDialogButton("LOG OUT", Icons.logout, Colors.redAccent, () async {
+                Navigator.pop(ctx);
+                await ref.read(authStateProvider.notifier).signOut();
+              }),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildDialogButton(String text, IconData icon, Color baseColor, VoidCallback onTap) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(colors: [const Color(0xFF1A1A1A), baseColor.withValues(alpha: 0.1)], begin: Alignment.centerLeft, end: Alignment.centerRight),
-        border: Border.all(color: baseColor.withValues(alpha: 0.4), width: 1),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-            child: Row(
-              children: [
-                Icon(icon, color: baseColor, size: 20),
-                const SizedBox(width: 16),
-                Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 1.0))),
-                Icon(Icons.chevron_right_rounded, color: baseColor.withValues(alpha: 0.5), size: 18),
-              ],
+          gradient: LinearGradient(colors: [const Color(0xFF1A1A1A), baseColor.withValues(alpha: 0.1)], begin: Alignment.centerLeft, end: Alignment.centerRight),
+          border: Border.all(color: baseColor.withValues(alpha: 0.4), width: 1),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Center(child: Icon(icon, color: baseColor, size: 22)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.8),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(Icons.chevron_right_rounded, color: baseColor.withValues(alpha: 0.5), size: 18),
+                ],
+              ),
             ),
           ),
         ),

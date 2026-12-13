@@ -32,7 +32,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
                 SizedBox(width: 8),
-                Text("FACTORY RESET", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                Expanded(
+                  child: Text("FACTORY RESET", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                ),
               ],
             ),
             content: Column(
@@ -169,7 +171,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text("Difficulty Level", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  const Expanded(
+                    child: Text("Difficulty Level", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(width: 12),
                   DropdownButton<String>(
                     value: settings.difficulty,
                     dropdownColor: const Color(0xFF202020),
@@ -248,9 +253,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.emoji_events, color: Colors.black),
-                label: const Text("VIEW PROMOTER MILESTONES", style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0, color: Colors.black, height: 1.2)),
+                label: const FittedBox(fit: BoxFit.scaleDown, child: Text("VIEW PROMOTER MILESTONES", maxLines: 1, style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0, color: Colors.black, height: 1.2))),
                 style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                   backgroundColor: Colors.amber, 
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -273,9 +278,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
-                label: const Text("FACTORY RESET UNIVERSE", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.redAccent, letterSpacing: 1.0, height: 1.2)),
+                label: const FittedBox(fit: BoxFit.scaleDown, child: Text("FACTORY RESET UNIVERSE", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.redAccent, letterSpacing: 1.0, height: 1.2))),
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                   side: const BorderSide(color: Colors.redAccent, width: 2),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   backgroundColor: Colors.redAccent.withValues(alpha: 0.05),

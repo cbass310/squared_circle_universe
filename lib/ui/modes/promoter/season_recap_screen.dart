@@ -264,12 +264,16 @@ class _SeasonRecapScreenState extends ConsumerState<SeasonRecapScreen> {
             );
           }
         },
-        child: Text(
-          'ADVANCE TO YEAR $nextYear',
-          style: const TextStyle(
-            fontSize: 20, 
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.0,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'ADVANCE TO YEAR $nextYear',
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 20, 
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.0,
+            ),
           ),
         ),
       ),
@@ -293,9 +297,13 @@ class _SeasonRecapScreenState extends ConsumerState<SeasonRecapScreen> {
             style: const TextStyle(fontSize: 12, color: Colors.white54, fontWeight: FontWeight.bold, letterSpacing: 1.5),
           ),
           const SizedBox(height: 8),
-          Text(
-            value, 
-            style: TextStyle(fontSize: isMobile ? 24 : 32, fontWeight: FontWeight.w900, color: Colors.white),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value, 
+              style: TextStyle(fontSize: isMobile ? 24 : 32, fontWeight: FontWeight.w900, color: Colors.white),
+            ),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),

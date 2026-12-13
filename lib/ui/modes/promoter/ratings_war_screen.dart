@@ -59,36 +59,39 @@ class RatingsWarScreen extends ConsumerWidget {
             ),
           );
         } else {
-          // 📱 MOBILE LAYOUT (40/60 Vertical Split)
+          // 📱 MOBILE LAYOUT (Single scrollable column so scoreboard never overflows on short phones)
           return Scaffold(
             backgroundColor: Colors.black,
-            body: Column(
-              children: [
-                // TOP 40%: The Cinematic Viewport (Scoreboard)
-                Expanded(
-                  flex: 4,
-                  child: Stack(
-                    fit: StackFit.expand,
+            body: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
                     children: [
-                      Image.asset(
-                        "assets/images/crowd_background.png", 
-                        fit: BoxFit.cover,
-                        errorBuilder: (c, e, s) => Container(color: const Color(0xFF151515)),
+                      Positioned.fill(
+                        child: Image.asset(
+                          "assets/images/crowd_background.png",
+                          fit: BoxFit.cover,
+                          errorBuilder: (c, e, s) => Container(color: const Color(0xFF151515)),
+                        ),
                       ),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.black.withOpacity(0.6), Colors.black.withOpacity(0.8), Colors.black],
-                            stops: const [0.0, 0.5, 1.0],
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.black.withOpacity(0.6), Colors.black.withOpacity(0.8), Colors.black],
+                              stops: const [0.0, 0.5, 1.0],
+                            ),
                           ),
                         ),
                       ),
-                      const TVWatermark(isMobile: true),
+                      const Positioned.fill(child: TVWatermark(isMobile: true)),
                       SafeArea(
+                        bottom: false,
                         child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -98,12 +101,12 @@ class RatingsWarScreen extends ConsumerWidget {
                                     icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.amber, size: 20),
                                     onPressed: () => Navigator.pop(context),
                                     padding: EdgeInsets.zero,
-                                    alignment: Alignment.topLeft,
+                                    alignment: Alignment.centerLeft,
                                   ),
                                   const Text("WAR ROOM", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
                                 ],
                               ),
-                              const Spacer(),
+                              const SizedBox(height: 8),
                               _buildScoreboard(gameState, pName, wins, losses, draws, isMobile: true),
                             ],
                           ),
@@ -111,38 +114,30 @@ class RatingsWarScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                ),
-                // BOTTOM 60%: The Dashboard Data (Chart + Ledger)
-                Expanded(
-                  flex: 6,
-                  child: Container(
-                    color: Colors.black,
-                    width: double.infinity,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildChart(recentHistory, isMobile: true),
-                          const SizedBox(height: 32),
-                          const Text("BATTLE LEDGER", style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
-                          const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider(color: Colors.white10, thickness: 1)),
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildChart(recentHistory, isMobile: true),
+                        const SizedBox(height: 32),
+                        const Text("BATTLE LEDGER", style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+                        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider(color: Colors.white10, thickness: 1)),
+                        
+                        if (history.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(24.0),
+                            child: Center(child: Text("No data yet. Book your first show!", style: TextStyle(color: Colors.white54))),
+                          )
+                        else
+                          ...history.map((entry) => _buildHistoryItem(entry)),
                           
-                          if (history.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.all(24.0),
-                              child: Center(child: Text("No data yet. Book your first show!", style: TextStyle(color: Colors.white54))),
-                            )
-                          else
-                            ...history.map((entry) => _buildHistoryItem(entry)),
-                            
-                          const SizedBox(height: 40), 
-                        ],
-                      ),
+                        const SizedBox(height: 40),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         }
@@ -351,8 +346,8 @@ class RatingsWarScreen extends ConsumerWidget {
 
   // 🚨 FIX 2: WRAP EACH BAR IN AN EXPANDED WIDGET SO THEY DON'T CROWD
   Widget _buildChart(List<dynamic> recentHistory, {required bool isMobile, double? customHeight}) {
-    final double h = customHeight ?? (isMobile ? 165.0 : 220.0);
-    final double barMaxH = (h - 72.0).clamp(60.0, 150.0);
+    final double h = customHeight ?? (isMobile ? 175.0 : 220.0);
+    final double barMaxH = (h - 90.0).clamp(48.0, 140.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -515,8 +510,11 @@ class RatingsWarScreen extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Text("WK $week", style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text("WK $week", maxLines: 1, style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold)),
+        ),
       ],
     );
   }

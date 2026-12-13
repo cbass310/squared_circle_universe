@@ -21,10 +21,28 @@ class GlobalNetworkAuthScreen extends ConsumerWidget {
     // This watches the background server. The millisecond the login is successful, 
     // it automatically closes this screen and drops the player back at the Hub!
     ref.listen<AuthState>(authStateProvider, (previous, next) {
+      if (!context.mounted) return;
       if (next == AuthState.authenticated) {
-        if (context.mounted) {
-          Navigator.of(context).pop();
-        }
+        Navigator.of(context).pop();
+      } else if (next == AuthState.error &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        final message = ref.read(authStateProvider.notifier).lastError ??
+            'Sign-in failed. Please try again.';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              backgroundColor: Colors.redAccent.shade700,
+              duration: const Duration(seconds: 5),
+            ),
+          );
       }
     });
 
@@ -175,11 +193,31 @@ class GlobalNetworkAuthScreen extends ConsumerWidget {
                   SizedBox(height: isDesktop ? 50 : 30),
                   
                   if (isAuthenticating)
-                    const Center(child: CircularProgressIndicator(color: Colors.cyanAccent))
+                    Center(
+                      child: Column(
+                        children: [
+                          const CircularProgressIndicator(color: Colors.cyanAccent),
+                          const SizedBox(height: 14),
+                          TextButton(
+                            onPressed: () {
+                              ref.read(authStateProvider.notifier).cancelAuthenticating();
+                            },
+                            child: const Text(
+                              'CANCEL',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
                   else ...[
                     _buildAuthButton(
                       icon: Icons.g_mobiledata,
-                      label: 'CONTINUE WITH GOOGLE',
+                      label: 'SIGN IN WITH GOOGLE',
                       onPressed: () {
                         HapticFeedback.heavyImpact();
                         ref.read(authStateProvider.notifier).signInWithGoogle();
@@ -228,19 +266,31 @@ class GlobalNetworkAuthScreen extends ConsumerWidget {
       child: SizedBox(
         width: double.infinity,
         height: 55,
-        child: ElevatedButton.icon(
-          icon: Icon(icon, color: Colors.white, size: 28),
-          label: Text(
-            label,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.0),
-          ),
+        child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF1E1E1E),
             foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             elevation: 0,
           ),
           onPressed: onPressed,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: Colors.white, size: 26),
+                const SizedBox(width: 10),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.0),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

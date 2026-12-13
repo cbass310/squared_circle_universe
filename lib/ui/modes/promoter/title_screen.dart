@@ -152,7 +152,8 @@ class TitleScreen extends ConsumerWidget {
               indicatorWeight: 3,
               labelColor: Colors.amber,
               unselectedLabelColor: Colors.white54,
-              labelStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.5),
+              labelPadding: EdgeInsets.symmetric(horizontal: 8),
+              labelStyle: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.8),
               tabs: [
                 Tab(text: "ACTIVE CHAMPIONS"),
                 Tab(text: "TITLE LINEAGE"),
@@ -304,12 +305,12 @@ class TitleScreen extends ConsumerWidget {
                   ),
                 ),
                 Positioned(
-                  bottom: 12, left: 16,
+                  bottom: 12, left: 16, right: 16,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, letterSpacing: 1.0)),
-                      Text(desc, style: const TextStyle(color: Colors.white54, fontSize: 9)),
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, letterSpacing: 1.0)),
+                      Text(desc, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 9)),
                     ],
                   ),
                 )

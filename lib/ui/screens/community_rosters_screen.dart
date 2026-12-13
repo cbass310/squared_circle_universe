@@ -274,8 +274,9 @@ class _CommunityRostersScreenState extends ConsumerState<CommunityRostersScreen>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(mod['mod_name'].toString().toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                  child: Text(mod['mod_name'].toString().toUpperCase(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
@@ -304,7 +305,7 @@ class _CommunityRostersScreenState extends ConsumerState<CommunityRostersScreen>
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 icon: const Icon(Icons.cloud_download, size: 20),
-                label: const Text("DOWNLOAD & PLAY", style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                label: const FittedBox(fit: BoxFit.scaleDown, child: Text("DOWNLOAD & PLAY", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5))),
                 onPressed: () => _downloadAndInject(mod),
               ),
             ),

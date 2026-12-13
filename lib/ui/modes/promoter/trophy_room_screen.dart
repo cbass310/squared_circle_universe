@@ -142,7 +142,11 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text("PROMOTER MILESTONES", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text("PROMOTER MILESTONES", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.amber),
           onPressed: () => Navigator.pop(context),
@@ -203,9 +207,11 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
                 child: Column(
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text("CAREER COMPLETION", style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
+                        const Expanded(
+                          child: Text("CAREER COMPLETION", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                        ),
+                        const SizedBox(width: 8),
                         Text("$unlockedCount / ${_milestones.length}", style: const TextStyle(color: Colors.amber, fontSize: 16, fontWeight: FontWeight.w900)),
                       ],
                     ),
@@ -229,9 +235,9 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
                   padding: const EdgeInsets.all(16),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: isDesktop ? 4 : 2, 
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: isDesktop ? 1.0 : 0.85, 
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    childAspectRatio: isDesktop ? 1.0 : 0.76, 
                   ),
                   itemCount: _milestones.length,
                   itemBuilder: (context, index) {
@@ -255,20 +261,20 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: m.isUnlocked ? Colors.amber.withOpacity(0.1) : Colors.white.withOpacity(0.05),
             ),
             child: Icon(
               _getIcon(m.iconCode),
-              size: 32, 
+              size: 30, 
               color: m.isUnlocked ? Colors.amber : Colors.white24
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8.0),
             child: Text(

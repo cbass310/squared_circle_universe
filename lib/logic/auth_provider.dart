@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,6 +23,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final _supabase = Supabase.instance.client;
   late AppLinks _appLinks;
   HttpServer? _localServer; // 🚨 The PC Catcher's Mitt
+  String? lastError;
 
   AuthNotifier() : super(AuthState.initial) {
     _checkInitialSession();
@@ -32,6 +34,32 @@ class AuthNotifier extends StateNotifier<AuthState> {
         (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
       _startLocalServer();
     }
+  }
+
+  void _setError(String message) {
+    debugPrint('Auth Error: $message');
+    lastError = message;
+    state = AuthState.error;
+  }
+
+  void cancelAuthenticating() {
+    if (state == AuthState.authenticating) {
+      lastError = null;
+      state = AuthState.unauthenticated;
+    }
+  }
+
+  String _formatAuthError(Object e) {
+    if (e is AuthException) return e.message;
+    if (e is PlatformException) {
+      final msg = e.message?.trim();
+      if (msg != null && msg.isNotEmpty) return msg;
+      return e.code;
+    }
+    if (e is SignInWithAppleAuthorizationException) {
+      return e.message;
+    }
+    return e.toString().replaceFirst('Exception: ', '');
   }
 
   // ==========================================================
@@ -51,9 +79,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
           try {
             await _supabase.auth.getSessionFromUrl(fullUri);
+            lastError = null;
             state = AuthState.authenticated;
           } catch (e) {
-            debugPrint('Supabase Session Error: $e');
+            _setError('Sign-in callback failed: ${_formatAuthError(e)}');
           }
 
           request.response
@@ -76,10 +105,43 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   void _setupDeepLinks() {
+    if (kIsWeb) return;
     _appLinks = AppLinks();
-    _appLinks.uriLinkStream.listen((uri) {
+    _appLinks.uriLinkStream.listen((uri) async {
       debugPrint('Deep Link Received: $uri');
-      _supabase.auth.getSessionFromUrl(uri);
+      if (uri.scheme != 'io.supabase.squaredcircle') return;
+
+      final oauthError = uri.queryParameters['error_description'] ??
+          uri.queryParameters['error'];
+      if (oauthError != null && oauthError.isNotEmpty) {
+        _setError('Sign-in failed: ${Uri.decodeComponent(oauthError)}');
+        return;
+      }
+
+      final hasAuthPayload = uri.queryParameters.containsKey('code') ||
+          uri.fragment.contains('access_token');
+      if (!hasAuthPayload) return;
+
+      if (_supabase.auth.currentSession != null) {
+        lastError = null;
+        state = AuthState.authenticated;
+        return;
+      }
+
+      try {
+        await _supabase.auth.getSessionFromUrl(uri);
+        lastError = null;
+        state = AuthState.authenticated;
+      } catch (e) {
+        // supabase_flutter also listens for PKCE deep links internally; if the
+        // session is already established, ignore duplicate-exchange errors.
+        if (_supabase.auth.currentSession != null) {
+          lastError = null;
+          state = AuthState.authenticated;
+        } else {
+          _setError('Could not complete sign-in: ${_formatAuthError(e)}');
+        }
+      }
     });
   }
 
@@ -94,8 +156,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     _supabase.auth.onAuthStateChange.listen((data) {
       final AuthChangeEvent event = data.event;
       if (event == AuthChangeEvent.signedIn) {
+        lastError = null;
         state = AuthState.authenticated;
       } else if (event == AuthChangeEvent.signedOut) {
+        lastError = null;
         state = AuthState.unauthenticated;
       }
     });
@@ -115,6 +179,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // 🍎 APPLE LOGIN
   // ==========================================================
   Future<void> signInWithApple() async {
+    lastError = null;
     state = AuthState.authenticating;
     try {
       // 🚨 THE PLATFORM DECIPHER 🚨
@@ -136,7 +201,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         );
 
         final idToken = credential.identityToken;
-        if (idToken == null) throw 'No ID Token found.';
+        if (idToken == null) throw 'No Apple ID Token returned.';
 
         await _supabase.auth.signInWithIdToken(
           provider: OAuthProvider.apple,
@@ -144,17 +209,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
           nonce: rawNonce,
         );
       } else {
-        // 🚨 WINDOWS, ANDROID, & WEB FALLBACK 🚨
-        // If they are on a PC, route them through the standard web browser OAuth.
-        // This will now use the Services ID (.web) you set up in the Supabase Dashboard!
-        await _supabase.auth.signInWithOAuth(
+        // 🚨 ANDROID, WINDOWS, LINUX, & WEB OAUTH 🚨
+        // Routes through system browser OAuth and returns via custom deep link on Android.
+        final launched = await _supabase.auth.signInWithOAuth(
           OAuthProvider.apple,
           redirectTo: _getRedirectUrl,
+          authScreenLaunchMode: !kIsWeb && Platform.isAndroid
+              ? LaunchMode.externalApplication
+              : LaunchMode.platformDefault,
         );
+        if (!launched) {
+          throw 'Could not open browser for Apple Sign-In.';
+        }
       }
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        lastError = null;
+        state = AuthState.unauthenticated;
+        return;
+      }
+      _setError('Apple Sign-In failed: ${_formatAuthError(e)}');
     } catch (e) {
-      debugPrint('Apple Auth Error: $e');
-      state = AuthState.error;
+      _setError('Apple Sign-In failed: ${_formatAuthError(e)}');
     }
   }
 
@@ -162,23 +238,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // 🇬 GOOGLE LOGIN
   // ==========================================================
   Future<void> signInWithGoogle() async {
+    lastError = null;
     state = AuthState.authenticating;
     try {
-      final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+      // Use native GoogleSignIn on iOS. On Android (and Desktop/Web), use Supabase
+      // browser OAuth with custom URL scheme redirect so direct-download & CI-signed
+      // APKs never fail on SHA-1 keystore fingerprint mismatches.
+      final isNativeIOS = !kIsWeb && Platform.isIOS;
 
-      if (isMobile) {
+      if (isNativeIOS) {
         const webClientId =
             '1516941054-u6ngjhp7qrh583k9hhs2vts8569l63uf.apps.googleusercontent.com';
         const iosClientId =
             '1516941054-5a1ovs12o1s4qhdqc62fgq240i912grr.apps.googleusercontent.com';
 
         final GoogleSignIn googleSignIn = GoogleSignIn(
-          clientId: Platform.isIOS ? iosClientId : null,
+          clientId: iosClientId,
           serverClientId: webClientId,
         );
 
         final googleUser = await googleSignIn.signIn();
         if (googleUser == null) {
+          lastError = null;
           state = AuthState.unauthenticated;
           return;
         }
@@ -187,7 +268,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         final accessToken = googleAuth.accessToken;
         final idToken = googleAuth.idToken;
 
-        if (idToken == null) throw 'No ID Token found.';
+        if (idToken == null) throw 'No Google ID Token returned.';
 
         await _supabase.auth.signInWithIdToken(
           provider: OAuthProvider.google,
@@ -195,14 +276,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: accessToken,
         );
       } else {
-        await _supabase.auth.signInWithOAuth(
+        final launched = await _supabase.auth.signInWithOAuth(
           OAuthProvider.google,
           redirectTo: _getRedirectUrl,
+          authScreenLaunchMode: !kIsWeb && Platform.isAndroid
+              ? LaunchMode.externalApplication
+              : LaunchMode.platformDefault,
         );
+        if (!launched) {
+          throw 'Could not open browser for Google Sign-In.';
+        }
       }
     } catch (e) {
-      debugPrint('Google Auth Error: $e');
-      state = AuthState.error;
+      _setError('Google Sign-In failed: ${_formatAuthError(e)}');
     }
   }
 
