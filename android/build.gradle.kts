@@ -40,9 +40,9 @@ subprojects {
             androidExt.compileSdkVersion(36)
 
             // 2. Fix Isar Missing Namespace
-            if (androidExt.namespace == null || androidExt.namespace!!.isEmpty()) {
+            if (androidExt.namespace.isNullOrEmpty()) {
                 var targetNamespace = project.group.toString()
-                if (targetNamespace.isEmpty()) {
+                if (targetNamespace.isEmpty() || targetNamespace == "unspecified") {
                     targetNamespace = "com.example." + project.name.replace("-", "_")
                 }
                 androidExt.namespace = targetNamespace
