@@ -29,7 +29,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>io.supabase.squaredcircle</string>
+				<string>com.googleusercontent.apps.1516941054-5a1ovs12o1s4qhdqc62fgq240i912grr</string>
 			</array>
 		</dict>
 	</array>
@@ -42,6 +42,8 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Squared Circle Tycoon accesses your photo library if you choose to select or save images.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -82,16 +84,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>CFBundleURLTypes</key>
-<array>
-    <dict>
-        <key>CFBundleTypeRole</key>
-        <string>Editor</string>
-        <key>CFBundleURLSchemes</key>
-        <array>
-            <string>com.googleusercontent.apps.1516941054-5a1ovs12o1s4qhdqc62fgq240i912grr</string>
-        </array>
-    </dict>
-</array>
 </dict>
 </plist>
