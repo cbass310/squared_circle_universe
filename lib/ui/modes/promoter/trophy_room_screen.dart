@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:isar/isar.dart';
+import '../../../data/isar_compat.dart';
 import 'package:intl/intl.dart';
 import '../../../../data/isar_service.dart';
 import '../../../../data/models/milestone.dart';

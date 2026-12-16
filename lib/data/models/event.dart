@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart'; // <--- THIS LINE IS CRITICAL
+import '../isar_compat.dart'; // <--- THIS LINE IS CRITICAL
 import 'match.dart'; 
 
 part 'event.g.dart';

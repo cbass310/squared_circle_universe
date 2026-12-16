@@ -7,6 +7,7 @@ import '../../../logic/game_state_provider.dart';
 import 'report_screen.dart';
 import 'promoter_home_screen.dart';
 import '../../components/tv_watermark.dart';
+import '../../components/demo_gate_widgets.dart';
 
 class PostShowRecapScreen extends ConsumerStatefulWidget {
   final List<Match> completedCard;
@@ -64,29 +65,39 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
         final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint;
 
         if (isDesktop) {
+          final Widget desktopBody = SafeArea(
+            top: !kDemoMode,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: _buildDashboard(
+                      context, gameState, widget.completedCard, lastLedger, true),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: _buildArtworkPane(isMobile: false),
+                ),
+              ],
+            ),
+          );
           return Scaffold(
             backgroundColor: Colors.black,
-            body: SafeArea(
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: _buildDashboard(
-                        context, widget.completedCard, lastLedger, true),
-                  ),
-                  Expanded(
-                    flex: 5,
-                    child: _buildArtworkPane(isMobile: false),
-                  ),
-                ],
-              ),
-            ),
+            body: kDemoMode
+                ? Column(
+                    children: [
+                      const DemoModeBanner(),
+                      Expanded(child: desktopBody),
+                    ],
+                  )
+                : desktopBody,
           );
         } else {
           return Scaffold(
             backgroundColor: Colors.black,
             body: Column(
               children: [
+                if (kDemoMode) const DemoModeBanner(),
                 Expanded(
                   flex: 3,
                   child: Stack(
@@ -94,6 +105,7 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
                     children: [
                       _buildArtworkPane(isMobile: true),
                       const SafeArea(
+                        top: !kDemoMode,
                         child: Padding(
                           padding: EdgeInsets.all(16.0),
                           child: Column(
@@ -126,7 +138,7 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
                     color: Colors.black,
                     width: double.infinity,
                     child: _buildDashboard(
-                        context, widget.completedCard, lastLedger, false),
+                        context, gameState, widget.completedCard, lastLedger, false),
                   ),
                 ),
               ],
@@ -137,8 +149,8 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
     );
   }
 
-  Widget _buildDashboard(BuildContext context, List<Match> completedCard,
-      dynamic lastLedger, bool isDesktop) {
+  Widget _buildDashboard(BuildContext context, GameState gameState,
+      List<Match> completedCard, dynamic lastLedger, bool isDesktop) {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF121212),
@@ -441,6 +453,23 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
                 ),
                 onPressed: () {
                   HapticFeedback.heavyImpact();
+                  if (kDemoMode && gameState.week > kDemoMaxWeeks) {
+                    showDemoCompleteModal(
+                      context,
+                      gameState,
+                      isGateTriggered: true,
+                      onReturnToOffice: () {
+                        if (!context.mounted) return;
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const PromoterHomeScreen()),
+                          (route) => route.isFirst,
+                        );
+                      },
+                    );
+                    return;
+                  }
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(

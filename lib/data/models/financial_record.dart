@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import '../isar_compat.dart';
 
 part 'financial_record.g.dart';
 

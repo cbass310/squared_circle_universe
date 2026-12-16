@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar/isar.dart';
+import '../data/isar_compat.dart';
 import '../data/isar_service.dart';
 import '../data/services/roster_name_pools.dart';
 import '../data/models/wrestler.dart';

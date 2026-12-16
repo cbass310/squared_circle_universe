@@ -4,9 +4,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart'; 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar/isar.dart';
+import '../data/isar_compat.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; 
 
+import '../core/constants.dart';
 import '../data/isar_service.dart';
 import '../data/models/wrestler.dart';
 import '../data/models/match.dart';
@@ -375,12 +376,18 @@ class GameNotifier extends StateNotifier<GameState> {
 
   Future<void> _initDb() async {
     if (kIsWeb) {
+      final db = await _getDb();
+      final networkCount = await db.tvNetworkDeals.count();
+      if (networkCount == 0) await _seedNetworks();
+      await _seedMilestones();
+      await _injectWelcomeEmail(db);
+
       state = state.copyWith(
         isLoading: false,
         isBiddingWarActive: true,
         activeTvDeal: null,
         activeSponsors: [],
-        isFullGameUnlocked: true,
+        isFullGameUnlocked: !kDemoMode,
       );
       _generateInitialSponsors();
       return;
@@ -990,7 +997,10 @@ class GameNotifier extends StateNotifier<GameState> {
   // 🚀 PROCESS WEEK ENGINE 
   // =========================================================================
   Future<void> processWeek(List<Wrestler> roster) async {
-    if (!state.isFullGameUnlocked && state.week >= 12) {
+    if (kDemoMode && state.week > kDemoMaxWeeks) {
+      throw Exception("DEMO_LIMIT_REACHED");
+    }
+    if (!kDemoMode && !state.isFullGameUnlocked && state.week >= 12) {
       throw Exception("DEMO_LIMIT_REACHED");
     }
 

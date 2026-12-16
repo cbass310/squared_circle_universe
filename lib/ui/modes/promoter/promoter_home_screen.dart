@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar/isar.dart'; 
+import '../../../data/isar_compat.dart'; 
 import '../../../core/constants.dart';
 import '../../../data/isar_service.dart';
 import '../../../logic/game_state_provider.dart';
@@ -22,6 +22,7 @@ import '../../screens/settings_screen.dart';
 
 // --- WIDGET IMPORTS ---
 import '../../components/global_network_button.dart'; 
+import '../../components/demo_gate_widgets.dart';
 
 final unreadMessagesCountProvider = StreamProvider<int>((ref) async* {
   final isar = await IsarService.open();
@@ -62,21 +63,30 @@ class _PromoterHomeScreenState extends ConsumerState<PromoterHomeScreen> {
       builder: (context, constraints) {
         final bool isDesktop = constraints.maxWidth >= kDesktopBreakpoint; 
 
+        final Widget shellStack = Stack(
+          children: [
+            IndexedStack(
+              index: _selectedIndex,
+              children: _mainTabs,
+            ),
+            Positioned(
+              top: isDesktop ? 24 : 44, 
+              right: isDesktop ? 28 : 16,
+              child: const GlobalNetworkButton(),
+            ),
+          ],
+        );
+
         return Scaffold(
           backgroundColor: Colors.black,
-          body: Stack(
-            children: [
-              IndexedStack(
-                index: _selectedIndex,
-                children: _mainTabs,
-              ),
-              Positioned(
-                top: isDesktop ? 24 : 44, 
-                right: isDesktop ? 28 : 16,
-                child: const GlobalNetworkButton(),
-              ),
-            ],
-          ),
+          body: kDemoMode
+              ? Column(
+                  children: [
+                    const DemoModeBanner(),
+                    Expanded(child: shellStack),
+                  ],
+                )
+              : shellStack,
           bottomNavigationBar: Container(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: Colors.white10)),
@@ -117,6 +127,7 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
   int _lastCheckedEventWeek = 1;
 
   void _maybeTriggerBackstageEvent(int currentWeek) {
+    if (kDemoMode && currentWeek > kDemoMaxWeeks) return;
     if (currentWeek <= 1 || currentWeek == _lastCheckedEventWeek) return;
     _lastCheckedEventWeek = currentWeek;
     final event = ref.read(rosterProvider.notifier).checkForRandomEvent();
@@ -401,7 +412,12 @@ class _DashboardTabState extends ConsumerState<DashboardTab> with SingleTickerPr
                               children: [
                                 Row(
                                   children: [
-                                    Text("WEEK ${gameState.week}", style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                                    Text(
+                                      (kDemoMode && gameState.week > kDemoMaxWeeks)
+                                          ? "WEEK $kDemoMaxWeeks • DEMO COMPLETE"
+                                          : "WEEK ${gameState.week}",
+                                      style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                                    ),
                                     const SizedBox(width: 8),
                                     Icon(isPPVWeek ? Icons.bolt : Icons.live_tv, color: Colors.white54, size: 14),
                                   ],

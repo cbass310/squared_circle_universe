@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import '../isar_compat.dart';
 import 'match.dart'; // We will link the matches to the show!
 
 part 'show_card.g.dart'; // REQUIRED FOR ISAR

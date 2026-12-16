@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import '../isar_compat.dart';
 import 'match.dart';
 
 part 'show_history.g.dart';

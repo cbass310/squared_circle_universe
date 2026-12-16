@@ -21,6 +21,7 @@ import 'post_show_recap_screen.dart';
 import 'season_recap_screen.dart'; 
 import 'end_game_screen.dart'; 
 import 'bankruptcy_screen.dart';
+import '../../components/demo_gate_widgets.dart';
 
 class BookingHubScreen extends ConsumerStatefulWidget {
   const BookingHubScreen({super.key});
@@ -38,11 +39,106 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     final gameState = ref.watch(gameProvider);
     final rosterState = ref.watch(rosterProvider);
 
+    if (kDemoMode && gameState.week > kDemoMaxWeeks) {
+      return _buildDemoLockedScreen(gameState);
+    }
+
     if (gameState.isPPV && !_hasPassedPreShow && gameState.currentCard.isEmpty) {
       return _buildPreShowPanel(gameState, rosterState);
     }
 
     return _buildBookingInterface(gameState);
+  }
+
+  Widget _buildDemoLockedScreen(GameState gameState) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFF121214),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFFFD740), width: 2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0xFFFFD740),
+                    offset: Offset(4, 4),
+                    blurRadius: 0,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.lock, color: Color(0xFFFFD740), size: 42),
+                  const SizedBox(height: 12),
+                  const Text(
+                    "4-WEEK DEMO COMPLETE",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    "Week 5 and beyond are unlocked in the full edition of Squared Circle Tycoon. View your 4-week summary and get the full game at 10% off.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.emoji_events, color: Colors.black),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          "VIEW SUMMARY & GET FULL GAME",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFD740),
+                        foregroundColor: Colors.black,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.heavyImpact();
+                        showDemoCompleteModal(
+                          context,
+                          gameState,
+                          isGateTriggered: true,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // ========================================================================
@@ -784,6 +880,16 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
   }
 
   Future<void> _executeShow(dynamic gameState) async {
+    if (kDemoMode && gameState.week > kDemoMaxWeeks) {
+      if (context.mounted) {
+        showDemoCompleteModal(
+          context,
+          ref.read(gameProvider),
+          isGateTriggered: true,
+        );
+      }
+      return;
+    }
     HapticFeedback.heavyImpact();
     ref.read(soundProvider).playSound("bell.mp3");
 
@@ -823,6 +929,14 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
+        if (kDemoMode && e.toString().contains("DEMO_LIMIT_REACHED")) {
+          showDemoCompleteModal(
+            context,
+            ref.read(gameProvider),
+            isGateTriggered: true,
+          );
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Show execution stopped: $e"), backgroundColor: Colors.redAccent),
         );

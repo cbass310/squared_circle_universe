@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import '../isar_compat.dart';
 import 'wrestler.dart'; // Make sure this points to your wrestler.dart file
 
 part 'championship.g.dart'; // This line will be red until you run the generator

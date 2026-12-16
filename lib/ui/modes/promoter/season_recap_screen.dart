@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar/isar.dart';
+import '../../../data/isar_compat.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // 🚨 NEW: Added Supabase!
 import '../../../logic/game_state_provider.dart';
 import '../../../data/models/wrestler.dart';

@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import '../isar_compat.dart';
 import 'wrestler.dart';
 
 part 'match.g.dart';

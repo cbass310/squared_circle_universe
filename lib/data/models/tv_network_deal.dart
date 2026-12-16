@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import '../isar_compat.dart';
 
 part 'tv_network_deal.g.dart'; // REQUIRED FOR ISAR
 
