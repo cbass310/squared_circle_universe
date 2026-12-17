@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+import '../../core/constants.dart';
 import '../../logic/auth_provider.dart';
 
 class GlobalNetworkButton extends ConsumerWidget {
@@ -38,14 +39,30 @@ class GlobalNetworkButton extends ConsumerWidget {
 
     // 🚨 LIVE VIDEO FEED: Watch the Riverpod provider!
     final authState = ref.watch(authStateProvider);
-    final bool isLoggedIn = authState == AuthState.authenticated;
-    final user = Supabase.instance.client.auth.currentUser;
+    final bool isLoggedIn = isSupabaseInitialized && authState == AuthState.authenticated;
+    final user = isSupabaseInitialized ? Supabase.instance.client.auth.currentUser : null;
     
     final bool isDesktop = MediaQuery.of(context).size.width > 800;
 
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
+        if (!isSupabaseInitialized) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  kDemoMode
+                      ? 'Global Network accounts are available in the full edition.'
+                      : 'Online profile service is currently unavailable.',
+                  style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                ),
+                backgroundColor: Colors.amber,
+              ),
+            );
+          return;
+        }
         if (isLoggedIn) {
           _showProfileMenu(context, ref, user);
         } else {

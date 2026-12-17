@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:app_links/app_links.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import '../core/constants.dart';
 
 enum AuthState {
   initial,
@@ -20,12 +21,16 @@ enum AuthState {
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  final _supabase = Supabase.instance.client;
+  SupabaseClient get _supabase => Supabase.instance.client;
   late AppLinks _appLinks;
   HttpServer? _localServer; // 🚨 The PC Catcher's Mitt
   String? lastError;
 
   AuthNotifier() : super(AuthState.initial) {
+    if (!isSupabaseInitialized) {
+      state = AuthState.unauthenticated;
+      return;
+    }
     _checkInitialSession();
     _setupDeepLinks();
 
@@ -179,6 +184,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // 🍎 APPLE LOGIN
   // ==========================================================
   Future<void> signInWithApple() async {
+    if (!isSupabaseInitialized) {
+      _setError(kDemoMode
+          ? 'Online profiles are available in the full edition.'
+          : 'Online authentication is currently unavailable.');
+      return;
+    }
     lastError = null;
     state = AuthState.authenticating;
     try {
@@ -238,6 +249,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // 🇬 GOOGLE LOGIN
   // ==========================================================
   Future<void> signInWithGoogle() async {
+    if (!isSupabaseInitialized) {
+      _setError(kDemoMode
+          ? 'Online profiles are available in the full edition.'
+          : 'Online authentication is currently unavailable.');
+      return;
+    }
     lastError = null;
     state = AuthState.authenticating;
     try {
@@ -296,6 +313,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // 🟣 SOLANA WEB3 WALLET CONNECTION (Phantom & Solflare)
   // ==========================================================
   Future<void> signInWithSolana(BuildContext context) async {
+    if (!isSupabaseInitialized) return;
     // 1. Check if they are logged into a base account (Google/Apple)
     final user = _supabase.auth.currentUser;
     if (user == null) {
@@ -412,6 +430,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> signOut() async {
+    if (!isSupabaseInitialized) {
+      state = AuthState.unauthenticated;
+      return;
+    }
     await _supabase.auth.signOut();
   }
 }

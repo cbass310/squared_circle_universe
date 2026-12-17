@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/constants.dart';
 
 class CloudSyncService {
   static Future syncScoreToCloud({
@@ -8,6 +9,7 @@ class CloudSyncService {
     required int fans,
     required int rep,
   }) async {
+    if (!isSupabaseInitialized) return;
     try {
       final supabase = Supabase.instance.client;
       final user = supabase.auth.currentUser;

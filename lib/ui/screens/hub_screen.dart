@@ -48,8 +48,8 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     
     // 🚨 LIVE VIDEO FEED: Watch the Riverpod provider!
     final authState = ref.watch(authStateProvider);
-    final bool isLoggedIn = authState == AuthState.authenticated;
-    final user = Supabase.instance.client.auth.currentUser;
+    final bool isLoggedIn = isSupabaseInitialized && authState == AuthState.authenticated;
+    final user = isSupabaseInitialized ? Supabase.instance.client.auth.currentUser : null;
 
     // LAYOUT BUILDER ADAPTS TO PHONE VS TABLET/DESKTOP
     return LayoutBuilder(
@@ -225,6 +225,20 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         baseColor: Colors.cyanAccent,
         compact: isCompactHeight,
         onTap: () {
+          if (!isSupabaseInitialized) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  kDemoMode
+                      ? "Global Network is available in the full edition!"
+                      : "Online Network is currently unavailable.",
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                ),
+                backgroundColor: Colors.amber,
+              ),
+            );
+            return;
+          }
           if (isLoggedIn) {
             if (adminEmails.contains(user!.email)) {
               _showNetworkOptions(); 
@@ -245,7 +259,23 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         subtitle: "See where you rank in the world.",
         baseColor: Colors.purpleAccent,
         compact: isCompactHeight,
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
+        onTap: () {
+          if (!isSupabaseInitialized) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  kDemoMode
+                      ? "Global Hall of Fame is available in the full edition!"
+                      : "Online Leaderboards are currently unavailable.",
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                ),
+                backgroundColor: Colors.amber,
+              ),
+            );
+            return;
+          }
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
+        },
       ),
       SizedBox(height: btnGap),
 
@@ -432,7 +462,24 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     }));
     
     options.add(const SizedBox(height: 12));
-    options.add(_buildBottomSheetButton("COMMUNITY MODS", Icons.cloud_download, Colors.cyanAccent, () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunityRostersScreen())); }));
+    options.add(_buildBottomSheetButton("COMMUNITY MODS", Icons.cloud_download, Colors.cyanAccent, () {
+      Navigator.pop(context);
+      if (!isSupabaseInitialized) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              kDemoMode
+                  ? "Community Mods are available in the full edition!"
+                  : "Online Community Mods are currently unavailable.",
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+            ),
+            backgroundColor: Colors.amber,
+          ),
+        );
+        return;
+      }
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunityRostersScreen()));
+    }));
     options.add(const SizedBox(height: 12));
     options.add(_buildBottomSheetButton("IMPORT LOCAL FILE", Icons.folder, Colors.purpleAccent, () async { Navigator.pop(context); final importer = RosterImporter(ref, context); await importer.pickAndImport(); }));
 

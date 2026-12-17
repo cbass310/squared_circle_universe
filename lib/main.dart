@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // 🚨 IMPORT THE SPLASH SCREEN
+import 'core/constants.dart';
 import 'ui/screens/splash_screen.dart'; 
 
 // 🚨 NEW IMPORT: THE HIGHLANDER RULE 
@@ -54,14 +55,41 @@ Future<void> main(List<String> args) async {
     DeviceOrientation.landscapeRight,
   ]);
   
-  // 3. Unlock the vault to get your keys
-  await dotenv.load(fileName: ".env");
-  
-  // 4. Fire up the pure-Dart Supabase Engine
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
-  );
+  // 3. Load .env on native platforms (skip on Web so static hosts that ignore
+  //    dotfiles never 404 on assets/.env and crash startup).
+  String supabaseUrl = kSupabaseUrlEnv;
+  String supabaseAnonKey = kSupabaseAnonKeyEnv;
+
+  if (!kIsWeb) {
+    try {
+      await dotenv.load(fileName: ".env");
+      if (supabaseUrl.isEmpty) {
+        supabaseUrl = dotenv.env['SUPABASE_URL'] ?? '';
+      }
+      if (supabaseAnonKey.isEmpty) {
+        supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY'] ?? '';
+      }
+    } catch (e) {
+      debugPrint("dotenv load skipped/failed (continuing offline-safe): $e");
+    }
+  }
+
+  // 4. Fire up the pure-Dart Supabase Engine when credentials are available.
+  if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
+    try {
+      await Supabase.initialize(
+        url: supabaseUrl,
+        anonKey: supabaseAnonKey,
+      );
+      isSupabaseInitialized = true;
+    } catch (e) {
+      isSupabaseInitialized = false;
+      debugPrint("Supabase initialization skipped/failed: $e");
+    }
+  } else {
+    isSupabaseInitialized = false;
+    debugPrint("Supabase keys not configured; running in offline/demo mode.");
+  }
 
   // ====================================================================
   // 🚨 4.5 THE HIGHLANDER RULE: PREVENT MULTIPLE COPIES ON PC 🚨
@@ -75,7 +103,7 @@ Future<void> main(List<String> args) async {
         if (newArgs.isNotEmpty) {
           final deepLink = newArgs.first;
           final uri = Uri.tryParse(deepLink);
-          if (uri != null) {
+          if (uri != null && isSupabaseInitialized) {
             // Pass the login token directly into your ALREADY RUNNING game
             Supabase.instance.client.auth.getSessionFromUrl(uri);
           }

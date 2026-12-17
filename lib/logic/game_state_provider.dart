@@ -1678,24 +1678,26 @@ class GameNotifier extends StateNotifier<GameState> {
     _generateInitialSponsors();
     await saveGame(); 
 
-    try {
-      final supabase = Supabase.instance.client;
-      final user = supabase.auth.currentUser;
-      
-      if (user != null) {
-        final int legacyScore = (newCash ~/ 1000) + newFans + (newRep * 100);
+    if (isSupabaseInitialized) {
+      try {
+        final supabase = Supabase.instance.client;
+        final user = supabase.auth.currentUser;
         
-        await supabase.from('leaderboard').upsert({
-          'user_id': user.id,
-          'promoter_name': state.promotionName,
-          'current_year': state.year,
-          'current_week': state.week, 
-          'total_score': legacyScore,
-          'updated_at': DateTime.now().toIso8601String(),
-        });
+        if (user != null) {
+          final int legacyScore = (newCash ~/ 1000) + newFans + (newRep * 100);
+          
+          await supabase.from('leaderboard').upsert({
+            'user_id': user.id,
+            'promoter_name': state.promotionName,
+            'current_year': state.year,
+            'current_week': state.week, 
+            'total_score': legacyScore,
+            'updated_at': DateTime.now().toIso8601String(),
+          });
+        }
+      } catch (e) {
+        debugPrint("Silent Leaderboard Sync Failed: $e");
       }
-    } catch (e) {
-      debugPrint("Silent Leaderboard Sync Failed: $e");
     }
     
     await ref.read(rosterProvider.notifier).decayRivalries();
@@ -1783,19 +1785,21 @@ class GameNotifier extends StateNotifier<GameState> {
     });
 
     // 6. Supabase Cloud Sync
-    try {
-      final supabase = Supabase.instance.client;
-      final user = supabase.auth.currentUser;
-      
-      if (user != null) {
-        final int legacyScore = (state.cash ~/ 1000) + state.fans + (state.reputation * 100);
-        await supabase.from('tycoon_scores').insert({
-          'user_id': user.id,
-          'promotion_name': state.promotionName,
-          'score': legacyScore,
-        });
-      }
-    } catch (e) {}
+    if (isSupabaseInitialized) {
+      try {
+        final supabase = Supabase.instance.client;
+        final user = supabase.auth.currentUser;
+        
+        if (user != null) {
+          final int legacyScore = (state.cash ~/ 1000) + state.fans + (state.reputation * 100);
+          await supabase.from('tycoon_scores').insert({
+            'user_id': user.id,
+            'promotion_name': state.promotionName,
+            'score': legacyScore,
+          });
+        }
+      } catch (e) {}
+    }
 
     // 7. Reset the week to 1, add a year, and WIPE the War Room ledger!
     state = state.copyWith(week: 1, year: state.year + 1, ledger: []);
