@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants.dart';
+import '../../../data/models/backstage_play.dart';
 import '../../../logic/game_state_provider.dart';
 
 // --- IMPORT FOR THE WATERMARK ---
@@ -8,6 +9,73 @@ import '../../components/tv_watermark.dart';
 
 class RatingsWarScreen extends ConsumerWidget {
   const RatingsWarScreen({super.key});
+
+  Widget _buildRivalCounterPlayBanner(GameState gameState) {
+    final play = gameState.activeRivalCounterPlay;
+    if (play == null) return const SizedBox.shrink();
+    final headline = gameState.rivalCounterPlayHeadline ??
+        BackstagePlayCatalog.rivalCounterPlayHeadline(play);
+    final hint = BackstagePlayCatalog.rivalCounterPlayCounterHint(play);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFEF5350), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33EF5350),
+            offset: Offset(3, 3),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.newspaper_rounded, color: Color(0xFFEF5350), size: 16),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  "DIRT SHEET BREAKING NEWS",
+                  style: TextStyle(
+                    color: Color(0xFFEF5350),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            headline,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hint,
+            style: const TextStyle(
+              color: Color(0xFFFFD740),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,6 +187,8 @@ class RatingsWarScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (gameState.activeRivalCounterPlay != null)
+                          _buildRivalCounterPlayBanner(gameState),
                         _buildChart(recentHistory, isMobile: true),
                         const SizedBox(height: 32),
                         const Text("BATTLE LEDGER", style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2.0)),
@@ -198,7 +268,7 @@ class RatingsWarScreen extends ConsumerWidget {
   }
 
   Widget _buildDesktopRightDashboard(
-    dynamic gameState,
+    GameState gameState,
     String pName,
     int wins,
     int losses,
@@ -245,6 +315,8 @@ class RatingsWarScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    if (gameState.activeRivalCounterPlay != null)
+                      _buildRivalCounterPlayBanner(gameState),
                     _buildScoreboard(
                       gameState,
                       pName,

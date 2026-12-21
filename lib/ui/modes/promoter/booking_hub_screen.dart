@@ -12,6 +12,7 @@ import '../../../logic/sound_manager.dart';
 import '../../../logic/social_feed_generator.dart';
 import '../../../logic/settings_provider.dart';
 import '../../../logic/match_rating_engine.dart';
+import '../../../data/models/backstage_play.dart';
 import '../../../data/models/match.dart';
 import '../../../data/models/wrestler.dart';
 import '../../../data/models/rivalry.dart' as db;
@@ -558,7 +559,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
       // Track wrestlers already booked in manual slots so we prioritize fresh unbooked talent
       final Set<String> usedNames = {};
       for (final m in gameState.currentCard) {
-        for (final w in m.wrestlers) {
+        for (final w in m.effectiveParticipants) {
           usedNames.add(w.name);
         }
         if (m.winnerName.isNotEmpty && m.winnerName != "Draw") usedNames.add(m.winnerName);
@@ -654,16 +655,6 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
           type = tvStips[rng.nextInt(tvStips.length)];
         }
 
-        double rating = MatchRatingEngine.calculateMatchRating(
-          wrestlerA: p1,
-          wrestlerB: p2,
-          activeRivalries: engineRivalries,
-          venueLevel: gameState.venueLevel,
-          currentFans: gameState.fans,
-          matchType: type,
-          difficulty: difficulty,
-        );
-
         // Stage championship on Main Event / Co-Main if a champ is involved and title isn't already on the card
         String titleToStage = "";
         if ((isMainEvent || isCoMain) &&
@@ -671,18 +662,23 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
             !bookedTitleSet.contains("World Heavyweight")) {
           titleToStage = "World Heavyweight";
           bookedTitleSet.add(titleToStage);
-          rating += 0.5;
         } else if ((isMainEvent || isCoMain) &&
             (p1.isTVChampion || p2.isTVChampion) &&
             !bookedTitleSet.contains("Television Title")) {
           titleToStage = "Television Title";
           bookedTitleSet.add(titleToStage);
-          rating += 0.5;
         }
 
-        if (type == MatchType.cage || type == MatchType.ladder) rating += 0.5;
-        if (type == MatchType.hardcore) rating += 0.25;
-        if (type == MatchType.submission) rating += 0.15;
+        double rating = MatchRatingEngine.calculateMatchRating(
+          wrestlerA: p1,
+          wrestlerB: p2,
+          activeRivalries: engineRivalries,
+          venueLevel: gameState.venueLevel,
+          currentFans: gameState.fans,
+          matchType: type,
+          isTitleMatch: titleToStage.isNotEmpty,
+          difficulty: difficulty,
+        );
 
         final double minFloor = difficulty == "EASY" ? 1.5 : 0.5;
         rating = double.parse(rating.clamp(minFloor, 5.0).toStringAsFixed(1));
@@ -708,6 +704,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
           ..duration = 10 + rng.nextInt(6);
 
         completedMatch.wrestlers.addAll([p1, p2]);
+        completedMatch.inMemoryParticipants.addAll([p1, p2]);
 
         await ref.read(rosterProvider.notifier).addMatchInteraction(p1.name, p2.name);
         gameNotifier.stageTitleMatch(titleToStage);
@@ -747,7 +744,184 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     }
   }
 
-  Widget _buildMatchList(dynamic gameState, bool isCardFull, bool isDesktop) {
+  bool _hasCoMainOvershadowWarning(GameState gameState) {
+    if (gameState.currentCard.length < 4) return false;
+    final coMain = gameState.currentCard[gameState.currentCard.length - 2];
+    final mainEvent = gameState.currentCard.last;
+    final coP = coMain.effectiveParticipants;
+    final mainP = mainEvent.effectiveParticipants;
+    if (coP.length < 2 || mainP.length < 2) return false;
+    final int coPop = coP[0].pop + coP[1].pop;
+    final int mainPop = mainP[0].pop + mainP[1].pop;
+    return coPop > mainPop;
+  }
+
+  Widget _buildRivalCounterPlayBanner(GameState gameState) {
+    final play = gameState.activeRivalCounterPlay;
+    if (play == null) return const SizedBox.shrink();
+    final headline = gameState.rivalCounterPlayHeadline ??
+        BackstagePlayCatalog.rivalCounterPlayHeadline(play);
+    final hint = BackstagePlayCatalog.rivalCounterPlayCounterHint(play);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFEF5350), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33EF5350),
+            offset: Offset(2, 2),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.newspaper_rounded, color: Color(0xFFEF5350), size: 15),
+              SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  "DIRT SHEET BREAKING NEWS",
+                  style: TextStyle(
+                    color: Color(0xFFEF5350),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            headline,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hint,
+            style: const TextStyle(
+              color: Color(0xFFFFD740),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPacingWarningBanner() {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFD740).withOpacity(0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFFFD740), width: 1.5),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: Color(0xFFFFD740), size: 18),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              "PACING WARNING: Co-Main star power exceeds your Main Event (-15% Show Pacing penalty).",
+              style: TextStyle(
+                color: Color(0xFFFFD740),
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openBackstageBriefcase(BuildContext context) {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _BackstageBriefcaseSheet(),
+    );
+  }
+
+  Widget _buildBackstagePlayButton(GameState gameState) {
+    final activePlay = gameState.activePlayThisWeek;
+    final int count = gameState.briefcasePlays.length;
+
+    if (activePlay != null) {
+      final spec = BackstagePlayCatalog.forType(activePlay);
+      final Color accent =
+          spec.isDirty ? const Color(0xFFEF5350) : const Color(0xFF26A69A);
+      return OutlinedButton.icon(
+        icon: Icon(Icons.bolt_rounded, color: accent, size: 18),
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            "ARMED: ${spec.title.toUpperCase()}",
+            maxLines: 1,
+            style: TextStyle(
+              color: accent,
+              fontWeight: FontWeight.w900,
+              fontSize: 11,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: accent.withOpacity(0.12),
+          side: BorderSide(color: accent, width: 1.8),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        onPressed: () => _openBackstageBriefcase(context),
+      );
+    }
+
+    return OutlinedButton.icon(
+      icon: const Icon(Icons.work_outline_rounded, color: Color(0xFFFFD740), size: 18),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          "PLAY A CARD ($count/3)",
+          maxLines: 1,
+          style: const TextStyle(
+            color: Color(0xFFFFD740),
+            fontWeight: FontWeight.w900,
+            fontSize: 12,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: const Color(0xFF1E1E1E),
+        side: const BorderSide(color: Color(0xFFFFD740), width: 1.8),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      onPressed: () => _openBackstageBriefcase(context),
+    );
+  }
+
+  Widget _buildMatchList(GameState gameState, bool isCardFull, bool isDesktop) {
     final List<String> slotLabels = _cardSlotLabels(gameState.isPPV == true);
     final int targetSlots = slotLabels.length;
     final int bookedCount = gameState.currentCard.length;
@@ -785,6 +959,10 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (gameState.activeRivalCounterPlay != null)
+                  _buildRivalCounterPlayBanner(gameState),
+                if (_hasCoMainOvershadowWarning(gameState))
+                  _buildPacingWarningBanner(),
                 Row(
                   children: [
                     Expanded(
@@ -825,8 +1003,20 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
                     child: _buildMatchSlot(context, gameState, i + 1, slotLabels[i], i),
                   );
                 }),
-                const SizedBox(height: 20),
-                if (isCardFull) _buildGoLiveButton(gameState), 
+                const SizedBox(height: 16),
+                if (isCardFull)
+                  Row(
+                    children: [
+                      Expanded(flex: 5, child: _buildBackstagePlayButton(gameState)),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 5, child: _buildGoLiveButton(gameState)),
+                    ],
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    child: _buildBackstagePlayButton(gameState),
+                  ),
                 const SizedBox(height: 40), 
               ],
             ),
@@ -863,23 +1053,27 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     );
   }
 
-  Widget _buildGoLiveButton(dynamic gameState) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton.icon(
-        icon: const Icon(Icons.videocam, color: Colors.white),
-        label: const Text("GO LIVE!", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red[800], 
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+  Widget _buildGoLiveButton(GameState gameState) {
+    return ElevatedButton.icon(
+      icon: const Icon(Icons.videocam, color: Colors.white, size: 18),
+      label: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          "GO LIVE!",
+          maxLines: 1,
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.white, letterSpacing: 0.8),
         ),
-        onPressed: () => _executeShow(gameState),
       ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.red[800], 
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      onPressed: () => _executeShow(gameState),
     );
   }
 
-  Future<void> _executeShow(dynamic gameState) async {
+  Future<void> _executeShow(GameState gameState) async {
     if (kDemoMode && gameState.week > kDemoMaxWeeks) {
       if (context.mounted) {
         showDemoCompleteModal(
@@ -898,12 +1092,13 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     final rosterState = ref.read(rosterProvider);
     final notifier = ref.read(gameProvider.notifier);
     final rosterNotifier = ref.read(rosterProvider.notifier);
+    final currentGameState = ref.read(gameProvider);
     
-    bool isSeasonFinale = gameState.week == 52;
-    bool isCareerFinale = gameState.year == 3 && gameState.week == 52; 
+    bool isSeasonFinale = currentGameState.week == 52;
+    bool isCareerFinale = currentGameState.year == 3 && currentGameState.week == 52; 
     
-    final completedCardToPass = List<Match>.from(gameState.currentCard); 
-    final socialFeed = SocialFeedGenerator.generateLivingFeed(gameState.currentCard, gameState);
+    final completedCardToPass = List<Match>.from(currentGameState.currentCard); 
+    final socialFeed = SocialFeedGenerator.generateLivingFeed(currentGameState.currentCard, currentGameState);
 
     await showDialog(
       context: context,
@@ -922,10 +1117,19 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
       // 🚨 NEW ORGANIC FEUD LOGIC TRIGGERED HERE 🚨
       await rosterNotifier.evaluateShowForNewFeuds(completedCardToPass);
 
-      await ref.read(rivalProvider.notifier).runAIWeeklyLogic();
+      // Wave 2 Exact Order: prepareWeeklyShow BEFORE processWeek, runAIPoachAndSignings AFTER processWeek
+      await ref.read(rivalProvider.notifier).prepareWeeklyShow(
+        backroomTampering:
+            currentGameState.activePlayThisWeek == BackstagePlayType.backroomTampering,
+      );
       await ref.read(newsProvider.notifier).generateWeeklyNews(completedCardToPass, rosterState.roster);
       
       await notifier.processWeek(rosterState.roster);
+
+      await ref.read(rivalProvider.notifier).runAIPoachAndSignings(
+        poachAggressionBoostWeeks:
+            ref.read(gameProvider).rivalPoachAggressionBoostWeeks,
+      );
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
@@ -971,7 +1175,7 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     }
   }
 
-  Widget _buildMatchSlot(BuildContext context, dynamic gameState, int index, String label, int listIndex) {
+  Widget _buildMatchSlot(BuildContext context, GameState gameState, int index, String label, int listIndex) {
     Match? bookedMatch;
     if (gameState.currentCard.length > listIndex) bookedMatch = gameState.currentCard[listIndex];
     bool isBooked = bookedMatch != null;
@@ -979,16 +1183,18 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
     String matchTitle = "EMPTY SLOT";
     String statusText = "Tap to book segment";
     Color titleColor = Colors.white24;
+    final List<Wrestler> participants =
+        bookedMatch != null ? bookedMatch.effectiveParticipants : const [];
 
     if (isBooked) {
       if (bookedMatch.rating > 0) {
           matchTitle = bookedMatch.winnerName.isNotEmpty ? "Winner: ${bookedMatch.winnerName}" : "Draw / No Contest";
           statusText = "${bookedMatch.rating} Stars";
           titleColor = Colors.greenAccent; 
-      } else if (bookedMatch.wrestlers.isNotEmpty) {
+      } else if (participants.isNotEmpty) {
          try {
-            String p1 = bookedMatch.wrestlers.elementAt(0).name;
-            String p2 = bookedMatch.wrestlers.length > 1 ? bookedMatch.wrestlers.elementAt(1).name : "???";
+            String p1 = participants[0].name;
+            String p2 = participants.length > 1 ? participants[1].name : "???";
             matchTitle = "$p1 vs $p2";
             statusText = "${bookedMatch.type.name.toUpperCase()} MATCH";
             titleColor = Colors.white;
@@ -1017,10 +1223,10 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
                 children: [
                   Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10, letterSpacing: 1.0)),
                   const SizedBox(height: 4),
-                  if (isBooked && bookedMatch.wrestlers.isNotEmpty)
+                  if (isBooked && participants.isNotEmpty)
                     Row(
                       children: [
-                        ...bookedMatch.wrestlers.take(2).map((w) => Padding(padding: const EdgeInsets.only(right: 6.0), child: WrestlerAvatar(wrestler: w, radius: 12))),
+                        ...participants.take(2).map((w) => Padding(padding: const EdgeInsets.only(right: 6.0), child: WrestlerAvatar(wrestler: w, radius: 12))),
                         Expanded(child: Text(matchTitle, style: TextStyle(color: titleColor, fontWeight: FontWeight.bold, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis)),
                       ],
                     )
@@ -1129,6 +1335,665 @@ class _BookingHubScreenState extends ConsumerState<BookingHubScreen> {
         ),
       ),
       actions: [SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16)), onPressed: () => Navigator.pop(context), child: const Text("VIEW OFFICIAL RESULTS", style: TextStyle(fontWeight: FontWeight.bold))))]
+    );
+  }
+}
+
+class _BackstageBriefcaseSheet extends ConsumerStatefulWidget {
+  const _BackstageBriefcaseSheet();
+
+  @override
+  ConsumerState<_BackstageBriefcaseSheet> createState() =>
+      _BackstageBriefcaseSheetState();
+}
+
+class _BackstageBriefcaseSheetState
+    extends ConsumerState<_BackstageBriefcaseSheet> {
+  BackstagePlayCategory? _selectedCategory; // null = ALL
+  int? _selectedPromoMatchIndex;
+  final Set<int> _selectedIceBathIds = {};
+  int? _selectedHoldoutId;
+  bool _isActivating = false;
+
+  String _formatMoney(int value) {
+    return value.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]},',
+    );
+  }
+
+  String? _disabledReason(
+    BackstagePlaySpec spec,
+    GameState gameState,
+    List<int> promoIndices,
+    List<Wrestler> activeRoster,
+    List<Wrestler> holdouts,
+  ) {
+    if (gameState.activePlayThisWeek != null) {
+      return "ALREADY ARMED THIS WEEK";
+    }
+    if (spec.isPpvCycleLimited &&
+        gameState.lastPpvCycleHeavyPlayUsed == gameState.currentPpvCycle) {
+      return "PPV-CYCLE LOCKED (1 PER 4 WKS)";
+    }
+    if (spec.cost > gameState.cash) {
+      return "INSUFFICIENT FUNDS (\$${_formatMoney(spec.cost)})";
+    }
+    if (spec.requiresPromoSlot) {
+      if (promoIndices.isEmpty) {
+        return "NO PROMO SLOT BOOKED";
+      }
+      if (_selectedPromoMatchIndex == null ||
+          !promoIndices.contains(_selectedPromoMatchIndex)) {
+        return "SELECT A PROMO SLOT";
+      }
+    }
+    if (spec.requiresRosterTargets) {
+      if (activeRoster.isEmpty) {
+        return "NO ACTIVE ROSTER STARS";
+      }
+      if (_selectedIceBathIds.isEmpty) {
+        return "SELECT 1–3 STARS";
+      }
+    }
+    if (spec.requiresHoldoutTarget) {
+      if (holdouts.isEmpty) {
+        return "NO ACTIVE HOLDOUTS";
+      }
+      if (_selectedHoldoutId == null ||
+          !holdouts.any((w) => w.id == _selectedHoldoutId)) {
+        return "SELECT 1 HOLDOUT STAR";
+      }
+    }
+    return null;
+  }
+
+  Future<void> _activate(BackstagePlaySpec spec) async {
+    if (_isActivating) return;
+    setState(() => _isActivating = true);
+    HapticFeedback.heavyImpact();
+
+    List<int> targetIds = const [];
+    if (spec.requiresRosterTargets) {
+      targetIds = _selectedIceBathIds.toList();
+    } else if (spec.requiresHoldoutTarget && _selectedHoldoutId != null) {
+      targetIds = [_selectedHoldoutId!];
+    }
+
+    final result = await ref.read(gameProvider.notifier).activateBackstagePlay(
+          spec.type,
+          targetMatchIndex:
+              spec.requiresPromoSlot ? _selectedPromoMatchIndex : null,
+          targetWrestlerIds: targetIds,
+        );
+
+    if (!mounted) return;
+    setState(() => _isActivating = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result.message),
+        backgroundColor:
+            result.ok ? const Color(0xFF26A69A) : const Color(0xFFEF5350),
+      ),
+    );
+    if (result.ok) {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gameState = ref.watch(gameProvider);
+    final rosterState = ref.watch(rosterProvider);
+
+    final activeRoster = rosterState.roster
+        .where((w) => w.companyId == 0 && !w.isOnIR && !(w.isRetired ?? false))
+        .toList()
+      ..sort((a, b) => a.stamina.compareTo(b.stamina));
+    final holdouts = activeRoster.where((w) => w.isHoldingOut).toList();
+
+    final List<int> promoIndices = [];
+    for (int i = 0; i < gameState.currentCard.length; i++) {
+      if (gameState.currentCard[i].type == MatchType.promo) {
+        promoIndices.add(i);
+      }
+    }
+    if (promoIndices.isNotEmpty &&
+        (_selectedPromoMatchIndex == null ||
+            !promoIndices.contains(_selectedPromoMatchIndex))) {
+      _selectedPromoMatchIndex = promoIndices.first;
+    }
+    if (holdouts.isNotEmpty &&
+        (_selectedHoldoutId == null ||
+            !holdouts.any((w) => w.id == _selectedHoldoutId))) {
+      _selectedHoldoutId = holdouts.first.id;
+    }
+
+    // Group owned plays preserving briefcase order + counts
+    final Map<BackstagePlayType, int> ownedCounts = {};
+    for (final p in gameState.briefcasePlays) {
+      ownedCounts[p] = (ownedCounts[p] ?? 0) + 1;
+    }
+    final filteredOwned = ownedCounts.keys.where((type) {
+      if (_selectedCategory == null) return true;
+      return BackstagePlayCatalog.forType(type).category == _selectedCategory;
+    }).toList();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.78,
+      minChildSize: 0.45,
+      maxChildSize: 0.94,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF121212),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            border: Border(
+              top: BorderSide(color: Color(0xFFFFD740), width: 2),
+              left: BorderSide(color: Color(0xFFFFD740), width: 1),
+              right: BorderSide(color: Color(0xFFFFD740), width: 1),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 14, 10),
+                child: Row(
+                  children: [
+                    const Icon(Icons.work_outline_rounded,
+                        color: Color(0xFFFFD740), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "BACKSTAGE BRIEFCASE (${gameState.briefcasePlays.length}/3)",
+                            style: const TextStyle(
+                              color: Color(0xFFFFD740),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.3,
+                            ),
+                          ),
+                          Text(
+                            "Cash: \$${_formatMoney(gameState.cash)} • Win Streak: ${gameState.ratingsWarWinStreak}/3",
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white54),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Active armed play status strip
+              if (gameState.activePlayThisWeek != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF26A69A).withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFF26A69A)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.bolt_rounded,
+                          color: Color(0xFF26A69A), size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          "ARMED THIS WEEK: ${BackstagePlayCatalog.forType(gameState.activePlayThisWeek!).title.toUpperCase()}",
+                          style: const TextStyle(
+                            color: Color(0xFF26A69A),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Category Filter Pills
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    _buildCategoryPill(null, "ALL"),
+                    const SizedBox(width: 8),
+                    _buildCategoryPill(
+                        BackstagePlayCategory.sabotage, "SABOTAGE"),
+                    const SizedBox(width: 8),
+                    _buildCategoryPill(
+                        BackstagePlayCategory.showBooster, "SHOW BOOSTER"),
+                    const SizedBox(width: 8),
+                    _buildCategoryPill(
+                        BackstagePlayCategory.lockerRoom, "LOCKER ROOM"),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Divider(color: Colors.white12, height: 1),
+
+              Expanded(
+                child: filteredOwned.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.work_off_outlined,
+                                  color: Colors.white24, size: 42),
+                              const SizedBox(height: 10),
+                              Text(
+                                gameState.briefcasePlays.isEmpty
+                                    ? "BRIEFCASE EMPTY"
+                                    : "NO PLAYS IN THIS CATEGORY",
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                "Earn new Backstage Plays at the end of every PPV week (every 4 weeks) or by hitting a 3-week Ratings War win streak.",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 11,
+                                    height: 1.4),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: scrollController,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                        itemCount: filteredOwned.length,
+                        itemBuilder: (context, index) {
+                          final type = filteredOwned[index];
+                          final spec = BackstagePlayCatalog.forType(type);
+                          final int copies = ownedCounts[type] ?? 1;
+                          return _buildPlayCard(
+                            spec: spec,
+                            copies: copies,
+                            gameState: gameState,
+                            promoIndices: promoIndices,
+                            activeRoster: activeRoster,
+                            holdouts: holdouts,
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCategoryPill(BackstagePlayCategory? category, String label) {
+    final bool selected = _selectedCategory == category;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? Colors.black : Colors.white70,
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.8,
+        ),
+      ),
+      selected: selected,
+      selectedColor: const Color(0xFFFFD740),
+      backgroundColor: const Color(0xFF1E1E1E),
+      side: BorderSide(
+        color: selected ? const Color(0xFFFFD740) : Colors.white12,
+      ),
+      onSelected: (_) {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedCategory = category);
+      },
+    );
+  }
+
+  Widget _buildPlayCard({
+    required BackstagePlaySpec spec,
+    required int copies,
+    required GameState gameState,
+    required List<int> promoIndices,
+    required List<Wrestler> activeRoster,
+    required List<Wrestler> holdouts,
+  }) {
+    final Color alignmentColor =
+        spec.isDirty ? const Color(0xFFEF5350) : const Color(0xFF26A69A);
+    final bool isPpvLocked = spec.isPpvCycleLimited &&
+        gameState.lastPpvCycleHeavyPlayUsed == gameState.currentPpvCycle;
+    final String? disabledReason = _disabledReason(
+      spec,
+      gameState,
+      promoIndices,
+      activeRoster,
+      holdouts,
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: disabledReason == null
+              ? const Color(0xFFFFD740).withOpacity(0.65)
+              : Colors.white12,
+          width: 1.6,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  copies > 1
+                      ? "${spec.title.toUpperCase()} (x$copies)"
+                      : spec.title.toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD740).withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: const Color(0xFFFFD740)),
+                ),
+                child: Text(
+                  spec.cost == 0 ? "FREE" : "\$${_formatMoney(spec.cost)}",
+                  style: const TextStyle(
+                    color: Color(0xFFFFD740),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    fontFamily: "Monospace",
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _miniPill(
+                BackstagePlayCatalog.categoryLabel(spec.category),
+                Colors.white70,
+              ),
+              _miniPill(
+                spec.isDirty ? "DIRTY" : "CLEAN",
+                alignmentColor,
+              ),
+              if (spec.isPpvCycleLimited)
+                _miniPill(
+                  isPpvLocked ? "PPV-CYCLE LOCKED" : "1/PPV CYCLE",
+                  isPpvLocked
+                      ? const Color(0xFFEF5350)
+                      : const Color(0xFFFFD740),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            spec.shortEffect,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "Risk: ${spec.riskNote}",
+            style: TextStyle(
+              color: spec.isDirty ? const Color(0xFFEF5350) : Colors.white60,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            spec.flavorLine,
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 10,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+
+          // Inline Promo Slot Picker
+          if (spec.requiresPromoSlot) ...[
+            const SizedBox(height: 10),
+            const Text(
+              "TARGET PROMO SEGMENT:",
+              style: TextStyle(
+                color: Color(0xFFFFD740),
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (promoIndices.isEmpty)
+              const Text(
+                "Book a Promo segment on your card first to arm Off-Script Shoot Promo.",
+                style: TextStyle(color: Color(0xFFEF5350), fontSize: 10),
+              )
+            else
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: promoIndices.map((slotIdx) {
+                  final m = gameState.currentCard[slotIdx];
+                  final selected = _selectedPromoMatchIndex == slotIdx;
+                  final label =
+                      "Slot ${slotIdx + 1}: ${m.winnerName.isNotEmpty ? m.winnerName : 'Promo'}";
+                  return ChoiceChip(
+                    label: Text(
+                      label,
+                      style: TextStyle(
+                        color: selected ? Colors.black : Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    selected: selected,
+                    selectedColor: const Color(0xFFFFD740),
+                    backgroundColor: const Color(0xFF121212),
+                    onSelected: (_) =>
+                        setState(() => _selectedPromoMatchIndex = slotIdx),
+                  );
+                }).toList(),
+              ),
+          ],
+
+          // Inline Roster Picker (1–3 stars for Ice Baths)
+          if (spec.requiresRosterTargets) ...[
+            const SizedBox(height: 10),
+            Text(
+              "SELECT 1–3 ROSTER STARS (${_selectedIceBathIds.length}/3 SELECTED):",
+              style: const TextStyle(
+                color: Color(0xFF26A69A),
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: activeRoster.take(12).map((w) {
+                final selected = _selectedIceBathIds.contains(w.id);
+                return FilterChip(
+                  label: Text(
+                    "${w.name} (${w.stamina}% STA)",
+                    style: TextStyle(
+                      color: selected ? Colors.black : Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  selected: selected,
+                  selectedColor: const Color(0xFF26A69A),
+                  backgroundColor: const Color(0xFF121212),
+                  checkmarkColor: Colors.black,
+                  onSelected: (checked) {
+                    setState(() {
+                      if (checked) {
+                        if (_selectedIceBathIds.length < spec.maxTargets) {
+                          _selectedIceBathIds.add(w.id);
+                        }
+                      } else {
+                        _selectedIceBathIds.remove(w.id);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+
+          // Inline Holdout Picker (1 holdout star for Under-the-Table Envelope)
+          if (spec.requiresHoldoutTarget) ...[
+            const SizedBox(height: 10),
+            const Text(
+              "TARGET HOLDOUT STAR:",
+              style: TextStyle(
+                color: Color(0xFFEF5350),
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (holdouts.isEmpty)
+              const Text(
+                "No wrestlers are currently holding out.",
+                style: TextStyle(color: Colors.white54, fontSize: 10),
+              )
+            else
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: holdouts.map((w) {
+                  final selected = _selectedHoldoutId == w.id;
+                  return ChoiceChip(
+                    label: Text(
+                      "${w.name} (POP ${w.pop})",
+                      style: TextStyle(
+                        color: selected ? Colors.black : Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    selected: selected,
+                    selectedColor: const Color(0xFFEF5350),
+                    backgroundColor: const Color(0xFF121212),
+                    onSelected: (_) =>
+                        setState(() => _selectedHoldoutId = w.id),
+                  );
+                }).toList(),
+              ),
+          ],
+
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: disabledReason == null
+                    ? const Color(0xFFFFD740)
+                    : Colors.white10,
+                foregroundColor:
+                    disabledReason == null ? Colors.black : Colors.white38,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: (disabledReason == null && !_isActivating)
+                  ? () => _activate(spec)
+                  : null,
+              child: Text(
+                disabledReason ??
+                    (spec.isImmediateLockerRoom
+                        ? "EXECUTE NOW"
+                        : "ARM FOR THIS SHOW"),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 11,
+                  letterSpacing: 1.0,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniPill(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.14),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: color.withOpacity(0.6)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: 9,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.6,
+        ),
+      ),
     );
   }
 }

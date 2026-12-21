@@ -85,6 +85,32 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               },
             ),
           ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF26A69A).withOpacity(0.12),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFF26A69A).withOpacity(0.45)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, color: Color(0xFF26A69A), size: 14),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "Scored by 65% Mic + 35% Pop (averaged into show rating)",
+                    style: TextStyle(
+                      color: Color(0xFF26A69A),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       );
     }
@@ -416,7 +442,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (canRunMatch) _buildChemistryMeter(roster),
+                if (canRunMatch) _buildChemistryMeter(roster, state.selectedType),
                 if (canRunMatch) const SizedBox(height: 20),
                 
                 const Text("MATCH STIPULATION", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 10, letterSpacing: 2.0)),
@@ -605,7 +631,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                     ),
                     const SizedBox(height: 30),
 
-                    if (canRunMatch) _buildChemistryMeter(roster),
+                    if (canRunMatch) _buildChemistryMeter(roster, state.selectedType),
 
                     const SizedBox(height: 30),
                     const Text("MATCH STIPULATION", style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 2.0)),
@@ -828,44 +854,148 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     );
   }
 
-  Widget _buildChemistryMeter(List<Wrestler> roster) {
-    if (selectedWrestler1Id == null || selectedWrestler2Id == null) return const SizedBox.shrink();
-    
+  Widget _buildChemistryMeter(List<Wrestler> roster, MatchType matchType) {
+    if (selectedWrestler1Id == null || selectedWrestler2Id == null) {
+      return const SizedBox.shrink();
+    }
+
     Wrestler w1 = roster.firstWhere((w) => w.id == selectedWrestler1Id);
     Wrestler w2 = roster.firstWhere((w) => w.id == selectedWrestler2Id);
-    
-    final styleChem = MatchRatingEngine.evaluateStyleChemistry(w1.style, w2.style);
-    int chemistryScore = (styleChem.uiScore + (w1.isHeel != w2.isHeel ? 8 : -14)).clamp(15, 99);
-    Color chemColor = Colors.amber;
-    IconData chemIcon = Icons.sentiment_neutral;
 
+    final styleChem =
+        MatchRatingEngine.evaluateStyleChemistry(w1.style, w2.style);
+    final double baseStipBonus =
+        MatchRatingEngine.getBaseStipulationBonus(matchType);
+    final double stipSynergy =
+        MatchRatingEngine.getStipulationSynergy(w1.style, w2.style, matchType);
+
+    Color chemColor = const Color(0xFFFFD740);
     if (styleChem.multiplier >= 1.14) {
-      chemColor = Colors.greenAccent;
-      chemIcon = Icons.local_fire_department;
+      chemColor = const Color(0xFF26A69A);
     } else if (styleChem.multiplier <= 0.91) {
-      chemColor = Colors.redAccent;
-      chemIcon = Icons.warning_amber_rounded;
+      chemColor = const Color(0xFFEF5350);
     }
+
+    final bool isClassicAlignment = w1.isHeel != w2.isHeel;
+    final String alignmentLabel = isClassicAlignment
+        ? "FACE VS HEEL"
+        : (w1.isHeel ? "HEEL VS HEEL (-1.0★)" : "FACE VS FACE (-0.5★)");
+    final Color alignmentColor = isClassicAlignment
+        ? const Color(0xFF26A69A)
+        : (w1.isHeel ? const Color(0xFFEF5350) : const Color(0xFFFFD740));
+
+    final double totalStipBonus = baseStipBonus + stipSynergy;
+    final String stipLabel = (matchType == MatchType.promo ||
+            matchType == MatchType.ambush)
+        ? "PROMO (65% MIC / 35% POP)"
+        : (stipSynergy > 0
+            ? "SYNERGY +${totalStipBonus.toStringAsFixed(2)}★"
+            : (baseStipBonus > 0
+                ? "BASE +${baseStipBonus.toStringAsFixed(2)}★"
+                : "STANDARD"));
+    final Color stipColor = stipSynergy > 0
+        ? const Color(0xFFFFD740)
+        : (baseStipBonus > 0 ? const Color(0xFF26A69A) : Colors.white54);
 
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFF1E1E1E), borderRadius: BorderRadius.circular(8), border: Border.all(color: chemColor.withOpacity(0.45), width: 1.5)),
-      child: Row(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: chemColor.withOpacity(0.45), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(chemIcon, color: chemColor),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("STYLE-CLASH ANALYSIS • ${styleChem.label}", style: TextStyle(color: chemColor, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
-                const SizedBox(height: 2),
-                Text(styleChem.description, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-              ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  styleChem.description,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+              ),
+              if (w1.isRetiringSoon || w2.isRetiringSoon)
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFD740).withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: const Color(0xFFFFD740)),
+                  ),
+                  child: const Text(
+                    "FAREWELL +0.5★",
+                    style: TextStyle(
+                      color: Color(0xFFFFD740),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _buildChemistryBadge(
+                title: "STYLE CHEMISTRY",
+                value: "${styleChem.label} (${styleChem.uiScore}%)",
+                color: chemColor,
+              ),
+              _buildChemistryBadge(
+                title: "ALIGNMENT",
+                value: alignmentLabel,
+                color: alignmentColor,
+              ),
+              _buildChemistryBadge(
+                title: "STIPULATION SYNERGY",
+                value: stipLabel,
+                color: stipColor,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChemistryBadge({
+    required String title,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(0.55)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: color.withOpacity(0.85),
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.9,
             ),
           ),
-          const SizedBox(width: 8),
-          Text("$chemistryScore%", style: TextStyle(color: chemColor, fontWeight: FontWeight.w900, fontSize: 20, fontFamily: "Monospace"))
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ],
       ),
     );

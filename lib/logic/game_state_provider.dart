@@ -18,7 +18,8 @@ import '../data/models/sponsorship_deal.dart';
 import '../data/models/financial_record.dart'; 
 import '../data/models/news_item.dart';
 import '../data/models/milestone.dart'; 
-import '../data/models/yearly_archive.dart'; 
+import '../data/models/yearly_archive.dart';
+import '../data/models/backstage_play.dart';
 
 import 'rival_provider.dart'; 
 import 'promoter_provider.dart'; 
@@ -33,6 +34,17 @@ enum LedgerCategory {
   capitalExpenditure,
   sponsorUpfront,
   rpgEvent,
+  backstagePlay,
+}
+
+class BackstagePlayActivationResult {
+  final bool ok;
+  final String message;
+
+  const BackstagePlayActivationResult({
+    required this.ok,
+    required this.message,
+  });
 }
 
 /// Tracks all mid-week cash inflows & outflows before weekly show finalization
@@ -201,6 +213,33 @@ class GameState {
   final int tvWarningStrikes;
   final String? activeAcademyCoach;
 
+  // --- WAVE 1: SHOW RATING BREAKDOWN TELEMETRY ---
+  final double lastShowRawAverage;
+  final double lastShowPacingMod;
+  final List<String> lastShowPacingNotes;
+  final double lastShowProductionBonus;
+  final bool lastShowWasBroadcastCapped;
+  final double lastShowBroadcastCapValue;
+
+  // --- WAVE 2: BACKSTAGE PLAYS & RIVAL COUNTER-PLAYS ---
+  final List<BackstagePlayType> briefcasePlays;
+  final BackstagePlayType? activePlayThisWeek;
+  final int? activePlayTargetMatchIndex;
+  final List<int> activePlayTargetWrestlerIds;
+  final int lastPpvCycleHeavyPlayUsed;
+  final double nextWeekFalloutRatingBonus;
+  final int rivalPoachAggressionBoostWeeks;
+  final int ratingsWarWinStreak;
+  final BackstagePlayType? activeRivalCounterPlay;
+  final String? rivalCounterPlayHeadline;
+  final bool pendingRivalRetaliation;
+  final List<int> injuryImmuneWrestlerIds;
+  final String? lastShowBackstagePlayNote;
+  final String? lastShowRivalCounterPlayNote;
+  final double lastShowFalloutBonusUsed;
+  final BackstagePlayType? lastEarnedBriefcasePlay;
+  final String? lastEarnedBriefcaseReason;
+
   GameState({
     this.promotionName = "Squared Circle Wrestling",
     this.tvShowName = "Adrenaline",
@@ -245,13 +284,38 @@ class GameState {
     this.trainedThisWeekNames = const [],
     this.tvWarningStrikes = 0,
     this.activeAcademyCoach,
+    this.lastShowRawAverage = 0.0,
+    this.lastShowPacingMod = 1.0,
+    this.lastShowPacingNotes = const [],
+    this.lastShowProductionBonus = 0.0,
+    this.lastShowWasBroadcastCapped = false,
+    this.lastShowBroadcastCapValue = 5.0,
+    this.briefcasePlays = const [],
+    this.activePlayThisWeek,
+    this.activePlayTargetMatchIndex,
+    this.activePlayTargetWrestlerIds = const [],
+    this.lastPpvCycleHeavyPlayUsed = -1,
+    this.nextWeekFalloutRatingBonus = 0.0,
+    this.rivalPoachAggressionBoostWeeks = 0,
+    this.ratingsWarWinStreak = 0,
+    this.activeRivalCounterPlay,
+    this.rivalCounterPlayHeadline,
+    this.pendingRivalRetaliation = false,
+    this.injuryImmuneWrestlerIds = const [],
+    this.lastShowBackstagePlayNote,
+    this.lastShowRivalCounterPlayNote,
+    this.lastShowFalloutBonusUsed = 0.0,
+    this.lastEarnedBriefcasePlay,
+    this.lastEarnedBriefcaseReason,
   });
 
   int get playerWins => ledger.where((e) => e.warResult == "VICTORY").length;
   int get rivalWins => ledger.where((e) => e.warResult == "DEFEAT").length;
   int get draws => ledger.where((e) => e.warResult == "DRAW").length;
 
-  int get currentWeek => week; 
+  int get currentWeek => week;
+  int get absoluteWeek => (year * 48) + week;
+  int get currentPpvCycle => (absoluteWeek - 1) ~/ 4;
 
   double get productionQualityBonus => ((techBroadcast - 1) * 0.1) + ((techPyro - 1) * 0.1) + ((techAudio - 1) * 0.1);
 
@@ -282,6 +346,36 @@ class GameState {
     int? venueLevel, int? premierPpvIndex, bool? isLoading, bool? isFullGameUnlocked,
     PendingWeeklyLedger? pendingLedger, Map<String, int>? scoutingLimits, List<String>? trainedThisWeekNames,
     int? tvWarningStrikes, String? activeAcademyCoach, bool clearAcademyCoach = false,
+    double? lastShowRawAverage,
+    double? lastShowPacingMod,
+    List<String>? lastShowPacingNotes,
+    double? lastShowProductionBonus,
+    bool? lastShowWasBroadcastCapped,
+    double? lastShowBroadcastCapValue,
+    List<BackstagePlayType>? briefcasePlays,
+    BackstagePlayType? activePlayThisWeek,
+    bool clearActivePlay = false,
+    int? activePlayTargetMatchIndex,
+    bool clearActivePlayTargetMatchIndex = false,
+    List<int>? activePlayTargetWrestlerIds,
+    int? lastPpvCycleHeavyPlayUsed,
+    double? nextWeekFalloutRatingBonus,
+    int? rivalPoachAggressionBoostWeeks,
+    int? ratingsWarWinStreak,
+    BackstagePlayType? activeRivalCounterPlay,
+    bool clearActiveRivalCounterPlay = false,
+    String? rivalCounterPlayHeadline,
+    bool clearRivalCounterPlayHeadline = false,
+    bool? pendingRivalRetaliation,
+    List<int>? injuryImmuneWrestlerIds,
+    String? lastShowBackstagePlayNote,
+    bool clearLastShowBackstagePlayNote = false,
+    String? lastShowRivalCounterPlayNote,
+    bool clearLastShowRivalCounterPlayNote = false,
+    double? lastShowFalloutBonusUsed,
+    BackstagePlayType? lastEarnedBriefcasePlay,
+    bool clearLastEarnedBriefcasePlay = false,
+    String? lastEarnedBriefcaseReason,
   }) {
     return GameState(
       promotionName: promotionName ?? this.promotionName,
@@ -315,6 +409,43 @@ class GameState {
       trainedThisWeekNames: trainedThisWeekNames ?? this.trainedThisWeekNames,
       tvWarningStrikes: tvWarningStrikes ?? this.tvWarningStrikes,
       activeAcademyCoach: clearAcademyCoach ? null : (activeAcademyCoach ?? this.activeAcademyCoach),
+      lastShowRawAverage: lastShowRawAverage ?? this.lastShowRawAverage,
+      lastShowPacingMod: lastShowPacingMod ?? this.lastShowPacingMod,
+      lastShowPacingNotes: lastShowPacingNotes ?? this.lastShowPacingNotes,
+      lastShowProductionBonus: lastShowProductionBonus ?? this.lastShowProductionBonus,
+      lastShowWasBroadcastCapped: lastShowWasBroadcastCapped ?? this.lastShowWasBroadcastCapped,
+      lastShowBroadcastCapValue: lastShowBroadcastCapValue ?? this.lastShowBroadcastCapValue,
+      briefcasePlays: briefcasePlays ?? this.briefcasePlays,
+      activePlayThisWeek: clearActivePlay ? null : (activePlayThisWeek ?? this.activePlayThisWeek),
+      activePlayTargetMatchIndex: clearActivePlayTargetMatchIndex
+          ? null
+          : (activePlayTargetMatchIndex ?? this.activePlayTargetMatchIndex),
+      activePlayTargetWrestlerIds: activePlayTargetWrestlerIds ?? this.activePlayTargetWrestlerIds,
+      lastPpvCycleHeavyPlayUsed: lastPpvCycleHeavyPlayUsed ?? this.lastPpvCycleHeavyPlayUsed,
+      nextWeekFalloutRatingBonus: nextWeekFalloutRatingBonus ?? this.nextWeekFalloutRatingBonus,
+      rivalPoachAggressionBoostWeeks: rivalPoachAggressionBoostWeeks ?? this.rivalPoachAggressionBoostWeeks,
+      ratingsWarWinStreak: ratingsWarWinStreak ?? this.ratingsWarWinStreak,
+      activeRivalCounterPlay: clearActiveRivalCounterPlay
+          ? null
+          : (activeRivalCounterPlay ?? this.activeRivalCounterPlay),
+      rivalCounterPlayHeadline: clearRivalCounterPlayHeadline
+          ? null
+          : (rivalCounterPlayHeadline ?? this.rivalCounterPlayHeadline),
+      pendingRivalRetaliation: pendingRivalRetaliation ?? this.pendingRivalRetaliation,
+      injuryImmuneWrestlerIds: injuryImmuneWrestlerIds ?? this.injuryImmuneWrestlerIds,
+      lastShowBackstagePlayNote: clearLastShowBackstagePlayNote
+          ? null
+          : (lastShowBackstagePlayNote ?? this.lastShowBackstagePlayNote),
+      lastShowRivalCounterPlayNote: clearLastShowRivalCounterPlayNote
+          ? null
+          : (lastShowRivalCounterPlayNote ?? this.lastShowRivalCounterPlayNote),
+      lastShowFalloutBonusUsed: lastShowFalloutBonusUsed ?? this.lastShowFalloutBonusUsed,
+      lastEarnedBriefcasePlay: clearLastEarnedBriefcasePlay
+          ? null
+          : (lastEarnedBriefcasePlay ?? this.lastEarnedBriefcasePlay),
+      lastEarnedBriefcaseReason: clearLastEarnedBriefcasePlay
+          ? null
+          : (lastEarnedBriefcaseReason ?? this.lastEarnedBriefcaseReason),
     );
   }
 }
@@ -326,9 +457,36 @@ class GameNotifier extends StateNotifier<GameState> {
   
   String _stagedTitle = ""; // 🚨 CHANGED
 
+  int get absoluteWeek => state.absoluteWeek;
+
+  static String canonicalPairKey(String a, String b) {
+    final na = a.trim().toLowerCase();
+    final nb = b.trim().toLowerCase();
+    return na.compareTo(nb) <= 0 ? '$na|$nb' : '$nb|$na';
+  }
+
+  BackstagePlayType _pickStarterBriefcasePlay() {
+    return _rng.nextBool()
+        ? BackstagePlayType.leakToDirtSheets
+        : BackstagePlayType.privateTrainerIceBaths;
+  }
+
+  BackstagePlayType _pickBriefcaseDrop(List<BackstagePlayType> owned) {
+    final unowned = BackstagePlayType.values
+        .where((t) => !owned.contains(t))
+        .toList();
+    if (unowned.isNotEmpty) {
+      return unowned[_rng.nextInt(unowned.length)];
+    }
+    return BackstagePlayType.values[_rng.nextInt(BackstagePlayType.values.length)];
+  }
+
   GameNotifier(this.ref) : super(GameState()) {
     _initDb();
   }
+
+  @visibleForTesting
+  GameNotifier.forTest(this.ref, GameState initialState) : super(initialState);
 
   Future<Isar> _getDb() async {
     if (_isarInstance != null && _isarInstance!.isOpen) return _isarInstance!;
@@ -388,6 +546,7 @@ class GameNotifier extends StateNotifier<GameState> {
         activeTvDeal: null,
         activeSponsors: [],
         isFullGameUnlocked: !kDemoMode,
+        briefcasePlays: [_pickStarterBriefcasePlay()],
       );
       _generateInitialSponsors();
       return;
@@ -450,6 +609,15 @@ class GameNotifier extends StateNotifier<GameState> {
           } catch (_) {}
         }
 
+        final bool hasSavedBackstage =
+            existingSave.backstageStateJson != null &&
+                existingSave.backstageStateJson!.trim().isNotEmpty;
+        final BackstagePersistentState loadedBackstage = hasSavedBackstage
+            ? BackstageStateCodec.decode(existingSave.backstageStateJson)
+            : BackstagePersistentState(
+                briefcasePlays: [_pickStarterBriefcasePlay()],
+              );
+
         state = state.copyWith(
           week: existingSave.week, year: existingSave.year, cash: existingSave.cash, fans: existingSave.fans,
           reputation: existingSave.reputation, promotionName: existingSave.promotionName, tvShowName: existingSave.tvShowName,
@@ -465,6 +633,18 @@ class GameNotifier extends StateNotifier<GameState> {
           trainedThisWeekNames: existingSave.trainedThisWeekNames ?? const [],
           tvWarningStrikes: existingSave.tvWarningStrikes ?? 0,
           activeAcademyCoach: existingSave.activeAcademyCoach,
+          briefcasePlays: loadedBackstage.briefcasePlays,
+          activePlayThisWeek: loadedBackstage.activePlayThisWeek,
+          activePlayTargetMatchIndex: loadedBackstage.activePlayTargetMatchIndex,
+          activePlayTargetWrestlerIds: loadedBackstage.activePlayTargetWrestlerIds,
+          lastPpvCycleHeavyPlayUsed: loadedBackstage.lastPpvCycleHeavyPlayUsed,
+          nextWeekFalloutRatingBonus: loadedBackstage.nextWeekFalloutRatingBonus,
+          rivalPoachAggressionBoostWeeks: loadedBackstage.rivalPoachAggressionBoostWeeks,
+          ratingsWarWinStreak: loadedBackstage.ratingsWarWinStreak,
+          activeRivalCounterPlay: loadedBackstage.activeRivalCounterPlay,
+          rivalCounterPlayHeadline: loadedBackstage.rivalCounterPlayHeadline,
+          pendingRivalRetaliation: loadedBackstage.pendingRivalRetaliation,
+          injuryImmuneWrestlerIds: loadedBackstage.injuryImmuneWrestlerIds,
         );
       } else {
         state = state.copyWith(
@@ -472,7 +652,8 @@ class GameNotifier extends StateNotifier<GameState> {
           isBiddingWarActive: true, 
           activeTvDeal: null, 
           activeSponsors: [],
-          isFullGameUnlocked: isDesktop, 
+          isFullGameUnlocked: isDesktop,
+          briefcasePlays: [_pickStarterBriefcasePlay()],
         );
       }
       
@@ -483,6 +664,9 @@ class GameNotifier extends StateNotifier<GameState> {
       state = state.copyWith(
         isLoading: false,
         isBiddingWarActive: true,
+        briefcasePlays: state.briefcasePlays.isEmpty
+            ? [_pickStarterBriefcasePlay()]
+            : state.briefcasePlays,
       );
       _generateInitialSponsors();
     }
@@ -599,6 +783,7 @@ class GameNotifier extends StateNotifier<GameState> {
   Future<void> resetGame() async {
     final bool isDesktopOrWeb = kIsWeb ||
         (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux));
+    final starterPlay = _pickStarterBriefcasePlay();
 
     if (kIsWeb) {
       state = GameState(
@@ -614,6 +799,7 @@ class GameNotifier extends StateNotifier<GameState> {
         activeSponsors: [],
         availableOffers: [],
         isFullGameUnlocked: true,
+        briefcasePlays: [starterPlay],
       );
       _generateInitialSponsors();
       return;
@@ -639,6 +825,7 @@ class GameNotifier extends StateNotifier<GameState> {
       ledger: [], isLoading: false, isBiddingWarActive: true, premierPpvIndex: 11,
       activeSponsors: [], availableOffers: [],
       isFullGameUnlocked: isDesktopOrWeb || state.isFullGameUnlocked,
+      briefcasePlays: [starterPlay],
     );
 
     final networkCount = await db.tvNetworkDeals.count();
@@ -787,6 +974,149 @@ class GameNotifier extends StateNotifier<GameState> {
     state = state.copyWith(isBiddingWarActive: true);
   }
 
+  /// Wave 2: Arm or immediately execute a Backstage Play from the Briefcase.
+  Future<BackstagePlayActivationResult> activateBackstagePlay(
+    BackstagePlayType play, {
+    int? targetMatchIndex,
+    List<int> targetWrestlerIds = const [],
+  }) async {
+    final spec = BackstagePlayCatalog.forType(play);
+
+    if (state.activePlayThisWeek != null) {
+      return BackstagePlayActivationResult(
+        ok: false,
+        message:
+            'Already armed ${BackstagePlayCatalog.forType(state.activePlayThisWeek!).title} this week.',
+      );
+    }
+    if (!state.briefcasePlays.contains(play)) {
+      return const BackstagePlayActivationResult(
+        ok: false,
+        message: 'That play is not currently in your Briefcase.',
+      );
+    }
+    if (spec.isPpvCycleLimited &&
+        state.lastPpvCycleHeavyPlayUsed == state.currentPpvCycle) {
+      return const BackstagePlayActivationResult(
+        ok: false,
+        message:
+            'Heavy Show Play already used in this 4-week PPV cycle. Available again after the next PPV.',
+      );
+    }
+    if (spec.cost > state.cash) {
+      return BackstagePlayActivationResult(
+        ok: false,
+        message: 'Insufficient funds! Requires \$${spec.cost}.',
+      );
+    }
+
+    int? resolvedMatchIndex = targetMatchIndex;
+    if (spec.requiresPromoSlot) {
+      final bool validIndex = resolvedMatchIndex != null &&
+          resolvedMatchIndex >= 0 &&
+          resolvedMatchIndex < state.currentCard.length &&
+          state.currentCard[resolvedMatchIndex].type == MatchType.promo;
+      if (!validIndex) {
+        return const BackstagePlayActivationResult(
+          ok: false,
+          message: 'Select a booked Promo segment on this week\'s card first.',
+        );
+      }
+    }
+
+    final roster = ref.read(rosterProvider).roster;
+    final List<int> uniqueTargetIds = targetWrestlerIds.toSet().toList();
+
+    if (spec.requiresRosterTargets) {
+      if (uniqueTargetIds.length < spec.minTargets ||
+          uniqueTargetIds.length > spec.maxTargets) {
+        return BackstagePlayActivationResult(
+          ok: false,
+          message:
+              'Select between ${spec.minTargets} and ${spec.maxTargets} active roster stars.',
+        );
+      }
+      final validRosterIds = roster.map((w) => w.id).toSet();
+      if (!uniqueTargetIds.every(validRosterIds.contains)) {
+        return const BackstagePlayActivationResult(
+          ok: false,
+          message: 'One or more selected wrestlers are not on the active roster.',
+        );
+      }
+    }
+
+    if (spec.requiresHoldoutTarget) {
+      if (uniqueTargetIds.length != 1) {
+        return const BackstagePlayActivationResult(
+          ok: false,
+          message: 'Select 1 wrestler currently holding out.',
+        );
+      }
+      final target =
+          roster.where((w) => w.id == uniqueTargetIds.first).firstOrNull;
+      if (target == null || !target.isHoldingOut) {
+        return const BackstagePlayActivationResult(
+          ok: false,
+          message: 'Selected wrestler is not currently holding out.',
+        );
+      }
+    }
+
+    // Deduct cost via Master Ledger
+    if (spec.cost > 0) {
+      final paid = recordTransaction(
+        delta: -spec.cost,
+        category: LedgerCategory.backstagePlay,
+        note: 'Backstage Play: ${spec.title}',
+        skipSave: true,
+      );
+      if (!paid) {
+        return BackstagePlayActivationResult(
+          ok: false,
+          message: 'Insufficient funds! Requires \$${spec.cost}.',
+        );
+      }
+    }
+
+    // Consume one copy from briefcase
+    final nextBriefcase = List<BackstagePlayType>.from(state.briefcasePlays);
+    final removeIdx = nextBriefcase.indexOf(play);
+    if (removeIdx != -1) nextBriefcase.removeAt(removeIdx);
+
+    List<int> nextImmuneIds = List<int>.from(state.injuryImmuneWrestlerIds);
+    String successMessage = '${spec.title} ARMED for this week\'s show!';
+
+    // Immediately apply Locker Room plays
+    if (play == BackstagePlayType.privateTrainerIceBaths) {
+      final names = await ref
+          .read(rosterProvider.notifier)
+          .applyPrivateTrainerIceBaths(uniqueTargetIds);
+      nextImmuneIds = {...nextImmuneIds, ...uniqueTargetIds}.toList();
+      successMessage =
+          'Private Trainer & Ice Baths applied to ${names.join(", ")} (+35 Stamina & injury immune this week)!';
+    } else if (play == BackstagePlayType.underTheTableEnvelope) {
+      final targetName = await ref
+          .read(rosterProvider.notifier)
+          .applyUnderTheTableEnvelope(uniqueTargetIds.first, state.absoluteWeek);
+      successMessage =
+          'Under-the-Table Envelope resolved ${targetName ?? "wrestler"}\'s holdout (Morale 70, 8-week cooldown)!';
+    }
+
+    state = state.copyWith(
+      briefcasePlays: nextBriefcase,
+      activePlayThisWeek: play,
+      activePlayTargetMatchIndex: resolvedMatchIndex,
+      activePlayTargetWrestlerIds: uniqueTargetIds,
+      lastPpvCycleHeavyPlayUsed: spec.isPpvCycleLimited
+          ? state.currentPpvCycle
+          : state.lastPpvCycleHeavyPlayUsed,
+      injuryImmuneWrestlerIds: nextImmuneIds,
+    );
+
+    await saveGame();
+    return BackstagePlayActivationResult(ok: true, message: successMessage);
+  }
+
   /// Centralized Master Ledger transaction API.
   /// Every mid-week cash inflow/outflow MUST route through this method.
   bool recordTransaction({
@@ -838,6 +1168,7 @@ class GameNotifier extends StateNotifier<GameState> {
           break;
         case LedgerCategory.rpgEvent:
         case LedgerCategory.sponsorUpfront:
+        case LedgerCategory.backstagePlay:
           updatedPending = pending.copyWith(
             eventExpenses: pending.eventExpenses + cost,
           );
@@ -1048,77 +1379,240 @@ class GameNotifier extends StateNotifier<GameState> {
     facCosts = (facCosts * expenseMultiplier).round();
     int showOperatingExpenses = sal + prod + rent + facCosts;
 
+    final BackstagePlayType? activePlay = state.activePlayThisWeek;
+    final BackstagePlayType? activeRivalCounter = state.activeRivalCounterPlay;
+    final double consumedFalloutBonus = state.nextWeekFalloutRatingBonus;
+    double nextFalloutBonus = 0.0;
+    bool nextPendingRetaliation = state.pendingRivalRetaliation;
+    int nextPoachAggressionWeeks = activePlay == BackstagePlayType.backroomTampering
+        ? 2
+        : max(0, state.rivalPoachAggressionBoostWeeks - 1);
+
+    String? backstagePlayNote;
+    String? rivalCounterNote;
+    final List<NewsItem> extraBackstageNews = [];
+    final List<Wrestler> newlyPromisedTitleRunWrestlers = [];
+
+    // Resolve Off-Script Shoot Promo target index if armed
+    int? shootPromoSlotIndex;
+    if (activePlay == BackstagePlayType.offScriptShootPromo && state.currentCard.isNotEmpty) {
+      if (state.activePlayTargetMatchIndex != null &&
+          state.activePlayTargetMatchIndex! >= 0 &&
+          state.activePlayTargetMatchIndex! < state.currentCard.length &&
+          state.currentCard[state.activePlayTargetMatchIndex!].type == MatchType.promo) {
+        shootPromoSlotIndex = state.activePlayTargetMatchIndex;
+      } else {
+        final idx = state.currentCard.indexWhere((m) => m.type == MatchType.promo);
+        if (idx != -1) shootPromoSlotIndex = idx;
+      }
+    }
+
+    // Resolve Surprise Legend Cameo target index (defaults to Main Event)
+    int? cameoSlotIndex;
+    if (activePlay == BackstagePlayType.surpriseLegendCameo && state.currentCard.isNotEmpty) {
+      if (state.activePlayTargetMatchIndex != null &&
+          state.activePlayTargetMatchIndex! >= 0 &&
+          state.activePlayTargetMatchIndex! < state.currentCard.length) {
+        cameoSlotIndex = state.activePlayTargetMatchIndex;
+      } else {
+        cameoSlotIndex = state.currentCard.length - 1;
+      }
+    }
+
     double totalRatingScore = 0.0;
-    List<String> weeklyHighlights = []; 
+    List<String> weeklyHighlights = [];
 
     for (int i = 0; i < state.currentCard.length; i++) {
       var match = state.currentCard[i];
       double matchScore = match.rating;
-      
+      final bool isMainEvent = i == state.currentCard.length - 1;
+
+      if (i == shootPromoSlotIndex) {
+        matchScore = (matchScore + 0.50).clamp(0.0, 5.0);
+        match.rating = double.parse(matchScore.toStringAsFixed(1));
+        final participants = match.effectiveParticipants;
+        final List<String> promoNames = participants.isNotEmpty
+            ? participants.map((w) => w.name).toList()
+            : [
+                if (match.winnerName.isNotEmpty && match.winnerName != "Draw") match.winnerName,
+                if (match.loserName.isNotEmpty && match.loserName != "Unknown" && match.loserName != "Draw")
+                  match.loserName,
+              ];
+        if (promoNames.length >= 2) {
+          await ref
+              .read(rosterProvider.notifier)
+              .setOrBoostRivalryHeat(promoNames[0], promoNames[1], delta: 30);
+        }
+        for (final w in roster) {
+          if (promoNames.contains(w.name) && w.greed >= 60) {
+            w.morale = (w.morale - 10).clamp(0, 100);
+          }
+        }
+        backstagePlayNote = "Off-Script Shoot Promo (+0.50★, +30 Heat)";
+      }
+
+      if (i == cameoSlotIndex) {
+        matchScore = (matchScore + 0.60).clamp(0.0, 5.0);
+        match.rating = double.parse(matchScore.toStringAsFixed(1));
+        backstagePlayNote = "Surprise Legend Cameo (+0.60★ Main Event, +10% Gate)";
+      }
+
       String matchPosition = "MATCH";
-      if (i == 0) matchPosition = "OPENER";
-      else if (i == state.currentCard.length - 1) matchPosition = "MAIN EVENT";
-      else matchPosition = "MID-CARD";
+      if (i == 0) {
+        matchPosition = "OPENER";
+      } else if (isMainEvent) {
+        matchPosition = "MAIN EVENT";
+      } else {
+        matchPosition = "MID-CARD";
+      }
 
       String winnerName = match.winnerName;
       String loserName = match.loserName;
+
+      // Montreal Screwjob on Main Event
+      final bool isScrewjobMainEvent =
+          isMainEvent && activePlay == BackstagePlayType.montrealScrewjob;
+      if (isScrewjobMainEvent) {
+        final participants = match.effectiveParticipants;
+        if ((winnerName.isEmpty || winnerName == "Draw") && participants.isNotEmpty) {
+          winnerName = participants.first.name;
+          match.winnerName = winnerName;
+          if (participants.length >= 2) {
+            loserName = participants[1].name;
+            match.loserName = loserName;
+          }
+        }
+        if (winnerName.isNotEmpty && loserName.isNotEmpty && loserName != "Unknown") {
+          await ref
+              .read(rosterProvider.notifier)
+              .setOrBoostRivalryHeat(winnerName, loserName, minHeat: 100);
+        }
+        nextFalloutBonus = 0.40;
+        final Wrestler? screwjobLoser =
+            roster.where((w) => w.name == loserName).firstOrNull;
+        if (screwjobLoser != null) {
+          screwjobLoser.morale = (screwjobLoser.morale - 25).clamp(0, 100);
+          extraBackstageNews.add(
+            NewsItem()
+              ..sender = screwjobLoser.name
+              ..subject = "REMATCH DEMAND: You Screwed Me!"
+              ..body =
+                  "Boss, everybody in the building saw what you just pulled in the main event! Ringing the bell like that was a complete setup. I want my rematch immediately — and the locker room is watching."
+              ..timestamp = DateTime.now()
+              ..isRead = false
+              ..actionRequired = false
+              ..type = "EMAIL"
+              ..targetWrestlerName = screwjobLoser.name,
+          );
+        }
+        backstagePlayNote = "Montreal Screwjob (Heat 100, +0.40★ Fallout Next Week)";
+      }
 
       if (winnerName == "Draw" || winnerName.isEmpty) {
         weeklyHighlights.add("$matchPosition: ${match.finishType} ($matchScore ⭐)");
       } else {
         weeklyHighlights.add("$matchPosition: $winnerName def. $loserName via ${match.finishType} ($matchScore ⭐)");
       }
-      
-      // Title handover logic (Title +0.5 star bonus is already factored into BookingNotifier.startMatchSimulation)
+
+      // Title handover logic (Title +0.45★ bonus is factored into MatchRatingEngine.calculateMatchRating)
       String titleOnLine = state.bookedTitles.length > i ? state.bookedTitles[i] : "";
-      
+
       if (titleOnLine.isNotEmpty) {
-        if (match.winnerName.isNotEmpty && match.winnerName != "Draw") {
-          Wrestler? winner = roster.where((w) => w.name == match.winnerName).firstOrNull;
-          Wrestler? loser = roster.where((w) => w.name == match.loserName).firstOrNull;
+        if (winnerName.isNotEmpty && winnerName != "Draw") {
+          Wrestler? winner = roster.where((w) => w.name == winnerName).firstOrNull;
+          Wrestler? loser = roster.where((w) => w.name == loserName).firstOrNull;
 
           if (winner != null) {
             if (titleOnLine == "World Heavyweight") {
               final bool wasAlreadyChamp = winner.isChampion;
-              if (loser != null && loser.id != winner.id) loser.isChampion = false;
+              if (isScrewjobMainEvent) {
+                for (final w in roster) {
+                  if (w.id != winner.id && w.isChampion) w.isChampion = false;
+                }
+              } else if (loser != null && loser.id != winner.id) {
+                loser.isChampion = false;
+              }
               winner.isChampion = true;
-              if (winner.isTVChampion) winner.isTVChampion = false; 
+              if (winner.isTVChampion) winner.isTVChampion = false;
               if (!wasAlreadyChamp) {
                 ref.read(rosterProvider.notifier).recordTitleChange("World Heavyweight", winner.name);
               }
-              await unlockMilestone("world_champ"); 
-            } 
-            else if (titleOnLine == "Television Title") {
+              await unlockMilestone("world_champ");
+            } else if (titleOnLine == "Television Title") {
               final bool wasAlreadyChamp = winner.isTVChampion;
-              if (loser != null && loser.id != winner.id) loser.isTVChampion = false;
+              if (isScrewjobMainEvent) {
+                for (final w in roster) {
+                  if (w.id != winner.id && w.isTVChampion) w.isTVChampion = false;
+                }
+              } else if (loser != null && loser.id != winner.id) {
+                loser.isTVChampion = false;
+              }
               winner.isTVChampion = true;
               if (!wasAlreadyChamp) {
                 ref.read(rosterProvider.notifier).recordTitleChange("Television Title", winner.name);
               }
-              await unlockMilestone("tv_champ"); 
+              await unlockMilestone("tv_champ");
             }
           }
         }
       }
       totalRatingScore += matchScore;
-      
+
       if (matchScore >= 3.0) await unlockMilestone("decent_bout");
       if (matchScore >= 4.0) await unlockMilestone("show_stealer");
       if (matchScore >= 5.0) await unlockMilestone("five_star");
     }
 
-    double rawRating = state.currentCard.isEmpty ? 0 : (totalRatingScore / state.currentCard.length);
-    // Apply pacing modifier (opener speed & main-event draw check) + production polish
-    final double pacingMod = ref.read(bookingProvider.notifier).calculateShowPacingModifier(state.currentCard);
-    double rating = rawRating * pacingMod;
-    if (state.techBroadcast >= 4) {
-      rating += 0.2;
+    double rawRating = state.currentCard.isEmpty ? 0.0 : (totalRatingScore / state.currentCard.length);
+    final pacingAnalysis = BookingNotifier.analyzeShowPacing(state.currentCard);
+    final double pacingMod = pacingAnalysis.modifier;
+    final List<String> pacingNotes = pacingAnalysis.notes;
+    final double totalProductionBonus =
+        state.productionQualityBonus + (state.techBroadcast >= 4 ? 0.2 : 0.0);
+
+    double rating = (rawRating * pacingMod) + totalProductionBonus + consumedFalloutBonus;
+
+    // Rival Counter-Play effects on Player show
+    if (activeRivalCounter == BackstagePlayType.leakToDirtSheets) {
+      final bool countered = activePlay == BackstagePlayType.overrideBroadcastTruck ||
+          activePlay == BackstagePlayType.surpriseLegendCameo;
+      if (countered) {
+        rivalCounterNote = "Rival Dirt Sheet Leak COUNTERED!";
+      } else {
+        rating -= 0.30;
+        rivalCounterNote = "Empire Dirt Sheet Leak (-0.30★)";
+      }
+    } else if (activeRivalCounter == BackstagePlayType.backroomTampering) {
+      final nonChamps = roster
+          .where((w) =>
+              w.companyId == 0 &&
+              !w.isChampion &&
+              !w.isTVChampion &&
+              !w.isOnIR &&
+              !(w.isRetired ?? false))
+          .toList()
+        ..sort((a, b) => b.pop.compareTo(a.pop));
+      if (nonChamps.isNotEmpty) {
+        nonChamps.first.morale = (nonChamps.first.morale - 10).clamp(0, 100);
+        rivalCounterNote = "Empire Tampering (${nonChamps.first.name} -10 Morale)";
+      } else {
+        rivalCounterNote = "Empire Backroom Tampering";
+      }
     }
-    rating += state.productionQualityBonus;
-    if (state.techBroadcast == 1 && rating > 3.5) {
-      rating = 3.5;
-    } else if (state.techBroadcast == 2 && rating > 4.2) {
-      rating = 4.2;
+
+    // Rebalanced Broadcast Tech caps: Lv.1: 4.0★, Lv.2: 4.5★, Lv.3+: Uncapped (5.0★)
+    double broadcastCap = state.techBroadcast == 1
+        ? 4.0
+        : (state.techBroadcast == 2 ? 4.5 : 5.0);
+    if (activePlay == BackstagePlayType.overrideBroadcastTruck) {
+      broadcastCap = (broadcastCap + 0.5).clamp(4.0, 5.0);
+      backstagePlayNote =
+          "Override Broadcast Truck (Cap raised to ${broadcastCap.toStringAsFixed(1)}★)";
+    }
+
+    final bool wasBroadcastCapped = broadcastCap < 5.0 && rating > broadcastCap;
+    if (wasBroadcastCapped) {
+      rating = broadcastCap;
     }
     rating = double.parse(rating.clamp(0.0, 5.0).toStringAsFixed(1));
 
@@ -1127,7 +1621,9 @@ class GameNotifier extends StateNotifier<GameState> {
 
     int tvPayout = 0;
     int ppvPayout = 0;
-    int gate = ((state.fans * 15) * revenueMultiplier).round();
+    final double cameoGateMult =
+        activePlay == BackstagePlayType.surpriseLegendCameo ? 1.10 : 1.0;
+    int gate = ((state.fans * 15) * revenueMultiplier * cameoGateMult).round();
     int merch = ((state.fans * 8) * revenueMultiplier).round();
 
     int nextTvStrikes = state.tvWarningStrikes;
@@ -1243,7 +1739,7 @@ class GameNotifier extends StateNotifier<GameState> {
 
     List<String> bookedNames = [];
     for (var match in state.currentCard) {
-      for (final participant in match.wrestlers) {
+      for (final participant in match.effectiveParticipants) {
         bookedNames.add(participant.name);
       }
       if (match.winnerName.isNotEmpty && match.winnerName != "Draw") bookedNames.add(match.winnerName);
@@ -1331,7 +1827,8 @@ class GameNotifier extends StateNotifier<GameState> {
                 w.stamina -= (staminaDrain + veteranExtraDrain);
                 w.morale += bookedMoraleGain;
                 w.weeksUnbooked = 0;
-                if (w.stamina < 20 && _rng.nextDouble() < injuryRisk) {
+                final bool isInjuryImmune = state.injuryImmuneWrestlerIds.contains(w.id);
+                if (!isInjuryImmune && w.stamina < 20 && _rng.nextDouble() < injuryRisk) {
                   w.isInjured = true;
                   w.injuryWeeks = _rng.nextInt(maxExtraInjuryWeeks) + 1;
                 }
@@ -1412,10 +1909,17 @@ class GameNotifier extends StateNotifier<GameState> {
               }
             }
           } else {
-            if (w.pop > 75 && !w.isChampion && !w.isInjured && !w.isHoldingOut && !(w.isRetired ?? false)) {
+            if (!wasBooked &&
+                w.pop > 75 &&
+                !w.isChampion &&
+                !w.isTVChampion &&
+                !w.isInjured &&
+                !w.isHoldingOut &&
+                !(w.isRetired ?? false)) {
               if (_rng.nextDouble() < 0.05) {
                 w.activePromise = "TITLE_RUN";
-                w.promiseDeadline = 4; 
+                w.promiseDeadline = 4;
+                newlyPromisedTitleRunWrestlers.add(w);
               }
             }
           }
@@ -1423,6 +1927,22 @@ class GameNotifier extends StateNotifier<GameState> {
 
         w.stamina = w.stamina.clamp(0, 100);
         w.morale = w.morale.clamp(0, 100);
+    }
+
+    // Wave 1: Announce any newly triggered 4-week TITLE_RUN demands immediately in Inbox!
+    for (final star in newlyPromisedTitleRunWrestlers) {
+      extraBackstageNews.add(
+        NewsItem()
+          ..sender = star.name
+          ..subject = "4-Week Title Shot Demand: ${star.name}"
+          ..body =
+              "Boss, I was left off the show while sitting at ${star.pop} POP. I deserve championship gold! Put a title around my waist within the next 4 weeks, or expect serious locker-room fallout."
+          ..timestamp = DateTime.now()
+          ..isRead = false
+          ..actionRequired = false
+          ..type = "EMAIL"
+          ..targetWrestlerName = star.name,
+      );
     }
 
     // 3. SCW Academy Prospect Passive Growth, 70+ OVR Ready Flag & Rival Poach Timer
@@ -1555,14 +2075,57 @@ class GameNotifier extends StateNotifier<GameState> {
       case "NORMAL": default: break;
     }
 
-    int fChange = 0;
-    int repChange = 0;
+    // Wave 2 Rival Counter-Play: Counter-Program Slot (+0.35★ to Rival)
+    if (activeRivalCounter == BackstagePlayType.counterProgramSlot) {
+      rival = (rival + 0.35).clamp(1.0, 5.0);
+      rivalCounterNote = "Empire Counter-Programming (+0.35★ Rival)";
+    }
 
-    if (rating >= 4.5) { fChange = 500 * state.venueLevel; repChange = 2; }
-    else if (rating >= 3.5) { fChange = 250 * state.venueLevel; repChange = 1; }
-    else if (rating >= 2.5) { fChange = 75 * state.venueLevel; repChange = 0; }
-    else if (rating >= 1.5) { fChange = -25 * state.venueLevel; repChange = -1; }
-    else { fChange = -100 * state.venueLevel; repChange = -2; }
+    int extraRepPenalty = 0;
+
+    // Wave 2 Player Sabotage Plays against Rival
+    if (activePlay == BackstagePlayType.leakToDirtSheets) {
+      rival = (rival - 0.45).clamp(1.0, 5.0);
+      backstagePlayNote = "Leak to Dirt Sheets (Empire -0.45★)";
+      if (_rng.nextDouble() < 0.20) {
+        nextPendingRetaliation = true;
+      }
+    } else if (activePlay == BackstagePlayType.greaseVenueBooker) {
+      if (rival > 3.75) rival = 3.75;
+      backstagePlayNote = "Grease Venue Booker (Empire capped at 3.75★)";
+      if (_rng.nextDouble() < 0.25) {
+        extraRepPenalty -= 5;
+        backstagePlayNote = "Grease Venue Booker (EXPOSED! -5 Rep)";
+        extraBackstageNews.add(
+          NewsItem()
+            ..sender = "The Observer Wire"
+            ..subject = "SCANDAL: ${state.promotionName} Caught Bribing Venue Booker!"
+            ..body =
+                "Industry sources confirm ${state.promotionName} slipped cash under the table to sabotage Empire Wrestling's venue logistics this week. Reputation takes a -5 hit!"
+            ..timestamp = DateTime.now()
+            ..isRead = false
+            ..actionRequired = false
+            ..type = "DIRT_SHEET",
+        );
+      }
+    } else if (activePlay == BackstagePlayType.backroomTampering) {
+      backstagePlayNote = "Backroom Tampering (Empire #1 Star rattled)";
+    } else if (activePlay == BackstagePlayType.privateTrainerIceBaths) {
+      backstagePlayNote = "Private Trainer & Ice Baths (Injury Immunity active)";
+    } else if (activePlay == BackstagePlayType.underTheTableEnvelope) {
+      backstagePlayNote = "Under-the-Table Envelope (Holdout resolved)";
+    }
+
+    rival = double.parse(rival.clamp(1.0, 5.0).toStringAsFixed(1));
+
+    int fChange = 0;
+    int repChange = extraRepPenalty;
+
+    if (rating >= 4.5) { fChange = 500 * state.venueLevel; repChange += 2; }
+    else if (rating >= 3.5) { fChange = 250 * state.venueLevel; repChange += 1; }
+    else if (rating >= 2.5) { fChange = 75 * state.venueLevel; repChange += 0; }
+    else if (rating >= 1.5) { fChange = -25 * state.venueLevel; repChange -= 1; }
+    else { fChange = -100 * state.venueLevel; repChange -= 2; }
 
     double diff = rating - rival;
     if (diff > 0) {
@@ -1571,6 +2134,20 @@ class GameNotifier extends StateNotifier<GameState> {
       await unlockMilestone("win_war"); 
     } else if (diff < 0) {
       fChange += (diff * 75 * state.venueLevel).toInt(); 
+    }
+
+    // Wave 2: Counter-Program Slot steals 15% of Rival weekly fan growth if Main Event >= 4.0★
+    if (activePlay == BackstagePlayType.counterProgramSlot) {
+      if (mainEventRating >= 4.0) {
+        final int estimatedRivalGrowth = rival >= 4.5
+            ? 500 * state.venueLevel
+            : (rival >= 3.5 ? 250 * state.venueLevel : 120 * state.venueLevel);
+        final int stolenFans = (estimatedRivalGrowth * 0.15).round().clamp(25, 10000);
+        fChange += stolenFans;
+        backstagePlayNote = "Counter-Program Slot (+$stolenFans Siphoned Fans)";
+      } else {
+        backstagePlayNote = "Counter-Program Slot (Main Event < 4.0★ — no siphon)";
+      }
     }
 
     if (state.fans < 500 && rating >= 2.5 && fChange < 25) fChange = 25;
@@ -1584,6 +2161,7 @@ class GameNotifier extends StateNotifier<GameState> {
     if (newFans >= 500000) await unlockMilestone("national_spotlight");
     if (newFans >= 1000000) await unlockMilestone("global_phenomenon");
 
+    final int attendanceCount = (gate ~/ 20);
     if (state.currentCard.isNotEmpty) {
       final historyEntry = ShowHistory()
         ..timestamp = DateTime.now()
@@ -1592,7 +2170,7 @@ class GameNotifier extends StateNotifier<GameState> {
         ..showName = state.isPPV ? state.nextPPVName : state.tvShowName
         ..avgRating = rating
         ..totalProfit = prof
-        ..attendance = gate ~/ 20
+        ..attendance = attendanceCount
         ..highlights = weeklyHighlights; 
       await db.writeTxn(() async { await db.showHistorys.put(historyEntry); });
     }
@@ -1616,6 +2194,12 @@ class GameNotifier extends StateNotifier<GameState> {
     if (state.week >= 52) await unlockMilestone("anniversary");
     if (state.year >= 2 && state.week >= 52) await unlockMilestone("sophomore_year");
 
+    if (extraBackstageNews.isNotEmpty) {
+      await db.writeTxn(() async {
+        await db.newsItems.putAll(extraBackstageNews);
+      });
+    }
+
     await _generateWeeklyCommunications(
       rating,
       rival,
@@ -1634,6 +2218,74 @@ class GameNotifier extends StateNotifier<GameState> {
       newlyRetiringVeterans: newlyRetiringVeterans,
       completedRetirements: completedRetirements,
     );
+
+    final String warResult =
+        rating > rival ? "VICTORY" : (rating < rival ? "DEFEAT" : "DRAW");
+
+    // Wave 2: Briefcase drops (PPV end + 3-win Ratings War streak)
+    final List<BackstagePlayType> nextBriefcase =
+        List<BackstagePlayType>.from(state.briefcasePlays);
+    BackstagePlayType? earnedPlay;
+    String? earnedReason;
+    int nextWinStreak =
+        warResult == "VICTORY" ? (state.ratingsWarWinStreak + 1) : 0;
+
+    if (state.week % 4 == 0 && nextBriefcase.length < 3) {
+      final drop = _pickBriefcaseDrop(nextBriefcase);
+      nextBriefcase.add(drop);
+      earnedPlay = drop;
+      earnedReason = "PPV BONUS BRIEFCASE DROP";
+    }
+
+    if (nextWinStreak >= 3) {
+      nextWinStreak = 0;
+      if (nextBriefcase.length < 3) {
+        final drop = _pickBriefcaseDrop(nextBriefcase);
+        nextBriefcase.add(drop);
+        earnedPlay = drop;
+        earnedReason = earnedReason != null
+            ? "PPV + 3-WIN STREAK BRIEFCASE DROP"
+            : "3-WEEK RATINGS WAR WIN STREAK";
+      }
+    }
+
+    // Wave 2: Roll Rival Counter-Play whenever the upcoming week is a PPV week
+    BackstagePlayType? nextRivalCounterPlay;
+    String? nextRivalCounterHeadline;
+    final bool upcomingWeekIsPpv = ((state.week + 1) % 4 == 0);
+    if (upcomingWeekIsPpv) {
+      final double counterChance = nextPendingRetaliation
+          ? 1.0
+          : ((currentDifficulty == "HARD" || currentDifficulty == "TYCOON")
+              ? 0.30
+              : 0.25);
+      if (_rng.nextDouble() < counterChance) {
+        nextPendingRetaliation = false;
+        const pool = [
+          BackstagePlayType.leakToDirtSheets,
+          BackstagePlayType.backroomTampering,
+          BackstagePlayType.counterProgramSlot,
+        ];
+        nextRivalCounterPlay = pool[_rng.nextInt(pool.length)];
+        String? topNonChampName;
+        if (nextRivalCounterPlay == BackstagePlayType.backroomTampering) {
+          final nonChamps = roster
+              .where((w) =>
+                  w.companyId == 0 &&
+                  !w.isChampion &&
+                  !w.isTVChampion &&
+                  !w.isOnIR &&
+                  !(w.isRetired ?? false))
+              .toList()
+            ..sort((a, b) => b.pop.compareTo(a.pop));
+          topNonChampName = nonChamps.isNotEmpty ? nonChamps.first.name : null;
+        }
+        nextRivalCounterHeadline = BackstagePlayCatalog.rivalCounterPlayHeadline(
+          nextRivalCounterPlay,
+          targetWrestlerName: topNonChampName,
+        );
+      }
+    }
 
     state = state.copyWith(
       cash: newCash, 
@@ -1665,7 +2317,7 @@ class GameNotifier extends StateNotifier<GameState> {
           ..profit = prof
           ..showRating = rating
           ..rivalRating = rival
-          ..warResult = (rating > rival ? "VICTORY" : (rating < rival ? "DEFEAT" : "DRAW")),
+          ..warResult = warResult,
         ...state.ledger
       ],
       currentCard: [], 
@@ -1673,6 +2325,33 @@ class GameNotifier extends StateNotifier<GameState> {
       activeSponsors: dealsToKeep,
       pendingLedger: const PendingWeeklyLedger(),
       trainedThisWeekNames: const [],
+      lastShowRawAverage: double.parse(rawRating.toStringAsFixed(2)),
+      lastShowPacingMod: pacingMod,
+      lastShowPacingNotes: pacingNotes,
+      lastShowProductionBonus: double.parse(totalProductionBonus.toStringAsFixed(2)),
+      lastShowWasBroadcastCapped: wasBroadcastCapped,
+      lastShowBroadcastCapValue: broadcastCap,
+      briefcasePlays: nextBriefcase,
+      clearActivePlay: true,
+      clearActivePlayTargetMatchIndex: true,
+      activePlayTargetWrestlerIds: const [],
+      nextWeekFalloutRatingBonus: nextFalloutBonus,
+      rivalPoachAggressionBoostWeeks: nextPoachAggressionWeeks,
+      ratingsWarWinStreak: nextWinStreak,
+      activeRivalCounterPlay: nextRivalCounterPlay,
+      clearActiveRivalCounterPlay: nextRivalCounterPlay == null,
+      rivalCounterPlayHeadline: nextRivalCounterHeadline,
+      clearRivalCounterPlayHeadline: nextRivalCounterHeadline == null,
+      pendingRivalRetaliation: nextPendingRetaliation,
+      injuryImmuneWrestlerIds: const [],
+      lastShowBackstagePlayNote: backstagePlayNote,
+      clearLastShowBackstagePlayNote: backstagePlayNote == null,
+      lastShowRivalCounterPlayNote: rivalCounterNote,
+      clearLastShowRivalCounterPlayNote: rivalCounterNote == null,
+      lastShowFalloutBonusUsed: consumedFalloutBonus,
+      lastEarnedBriefcasePlay: earnedPlay,
+      clearLastEarnedBriefcasePlay: earnedPlay == null,
+      lastEarnedBriefcaseReason: earnedReason,
     );
 
     _generateInitialSponsors();
@@ -1708,31 +2387,51 @@ class GameNotifier extends StateNotifier<GameState> {
   
   Future<void> saveGame() async {
       if (kIsWeb) return;
-      final db = await _getDb(); 
-      final save = GameSave()
-          ..id = 1
-          ..week = state.week
-          ..year = state.year
-          ..cash = state.cash
-          ..fans = state.fans
-          ..reputation = state.reputation
-          ..promotionName = state.promotionName
-          ..tvShowName = state.tvShowName
-          ..venueLevel = state.venueLevel
-          ..techBroadcast = state.techBroadcast
-          ..techPyro = state.techPyro
-          ..techAudio = state.techAudio
-          ..techMedical = state.techMedical
-          ..techAcademy = state.techAcademy
-          ..premierPpvIndex = state.premierPpvIndex
-          ..ledgerJson = state.ledger.map((e) => jsonEncode(e.toMap())).toList()
-          ..isFullGameUnlocked = state.isFullGameUnlocked
-          ..pendingLedgerJson = jsonEncode(state.pendingLedger.toMap())
-          ..scoutingLimitsJson = jsonEncode(state.scoutingLimits)
-          ..trainedThisWeekNames = state.trainedThisWeekNames
-          ..tvWarningStrikes = state.tvWarningStrikes
-          ..activeAcademyCoach = state.activeAcademyCoach;
-      await db.writeTxn(() async { await db.gameSaves.put(save); });
+      try {
+        final db = await _getDb(); 
+        final save = GameSave()
+            ..id = 1
+            ..week = state.week
+            ..year = state.year
+            ..cash = state.cash
+            ..fans = state.fans
+            ..reputation = state.reputation
+            ..promotionName = state.promotionName
+            ..tvShowName = state.tvShowName
+            ..venueLevel = state.venueLevel
+            ..techBroadcast = state.techBroadcast
+            ..techPyro = state.techPyro
+            ..techAudio = state.techAudio
+            ..techMedical = state.techMedical
+            ..techAcademy = state.techAcademy
+            ..premierPpvIndex = state.premierPpvIndex
+            ..ledgerJson = state.ledger.map((e) => jsonEncode(e.toMap())).toList()
+            ..isFullGameUnlocked = state.isFullGameUnlocked
+            ..pendingLedgerJson = jsonEncode(state.pendingLedger.toMap())
+            ..scoutingLimitsJson = jsonEncode(state.scoutingLimits)
+            ..trainedThisWeekNames = state.trainedThisWeekNames
+            ..tvWarningStrikes = state.tvWarningStrikes
+            ..activeAcademyCoach = state.activeAcademyCoach
+            ..backstageStateJson = BackstageStateCodec.encode(
+              BackstagePersistentState(
+                briefcasePlays: state.briefcasePlays,
+                activePlayThisWeek: state.activePlayThisWeek,
+                activePlayTargetMatchIndex: state.activePlayTargetMatchIndex,
+                activePlayTargetWrestlerIds: state.activePlayTargetWrestlerIds,
+                lastPpvCycleHeavyPlayUsed: state.lastPpvCycleHeavyPlayUsed,
+                nextWeekFalloutRatingBonus: state.nextWeekFalloutRatingBonus,
+                rivalPoachAggressionBoostWeeks: state.rivalPoachAggressionBoostWeeks,
+                ratingsWarWinStreak: state.ratingsWarWinStreak,
+                activeRivalCounterPlay: state.activeRivalCounterPlay,
+                rivalCounterPlayHeadline: state.rivalCounterPlayHeadline,
+                pendingRivalRetaliation: state.pendingRivalRetaliation,
+                injuryImmuneWrestlerIds: state.injuryImmuneWrestlerIds,
+              ),
+            );
+        await db.writeTxn(() async { await db.gameSaves.put(save); });
+      } catch (e) {
+        debugPrint('saveGame skipped: $e');
+      }
   }
 
   Future<void> processYearEnd() async {
@@ -1883,12 +2582,28 @@ class GameNotifier extends StateNotifier<GameState> {
             if (choiceKey == "PAY_BONUS") {
               target.morale = (target.morale + 20).clamp(0, 100);
               target.isHoldingOut = false;
-              summary = "Paid \$$cost bonus to ${target.name} (+20 Morale, logged in Master Ledger).";
+              target.contractedPop = target.pop;
+              target.holdoutCooldownUntilWeek = state.absoluteWeek + 10;
+              target.bonusEmailCooldownUntilWeek = state.absoluteWeek + 8;
+              final int marketSalary = RosterNotifier.computeDynamicSalary(
+                target.pop,
+                target.greed,
+                state.venueLevel,
+                state.cash,
+              );
+              final int salaryFloor = (marketSalary * 0.70).round();
+              if (target.salary < salaryFloor) {
+                target.salary = salaryFloor;
+              }
+              summary = "Paid \$$cost bonus to ${target.name} (+20 Morale, salary floor adjusted, 10-wk holdout cooldown).";
             } else if (choiceKey == "OFFER_HALF") {
               final int halfCost = (cost ~/ 2).clamp(500, cost);
               target.morale = (target.morale + 10).clamp(0, 100);
+              target.contractedPop = target.pop;
+              target.holdoutCooldownUntilWeek = state.absoluteWeek + 10;
+              target.bonusEmailCooldownUntilWeek = state.absoluteWeek + 8;
               if (target.morale >= 50) target.isHoldingOut = false;
-              summary = "Paid \$$halfCost merch cut to ${target.name} (+10 Morale, logged in Master Ledger).";
+              summary = "Paid \$$halfCost merch cut to ${target.name} (+10 Morale, 10-wk holdout cooldown).";
             } else {
               target.morale = (target.morale - 18).clamp(0, 100);
               if (target.morale < 30) target.isHoldingOut = true;
@@ -2276,6 +2991,7 @@ class GameNotifier extends StateNotifier<GameState> {
 
     // 3C. Top Star Requesting a Title Shot OR Bonus
     if (interactiveEmailsSent < 2 && playerHealthy.isNotEmpty) {
+      final int absWeek = state.absoluteWeek;
       final topContenders = playerHealthy
           .where((w) =>
               !w.isChampion &&
@@ -2283,6 +2999,8 @@ class GameNotifier extends StateNotifier<GameState> {
               w.pop >= 60 &&
               w.activePromise.isEmpty &&
               !w.isHoldingOut &&
+              absWeek >= w.bonusEmailCooldownUntilWeek &&
+              absWeek >= w.holdoutCooldownUntilWeek &&
               (neglected.isEmpty || w.name != neglected.first.name))
           .toList()
         ..sort((a, b) => b.pop.compareTo(a.pop));
@@ -2290,6 +3008,8 @@ class GameNotifier extends StateNotifier<GameState> {
       final bonusCandidates = playerHealthy
           .where((w) =>
               !w.isHoldingOut &&
+              absWeek >= w.bonusEmailCooldownUntilWeek &&
+              absWeek >= w.holdoutCooldownUntilWeek &&
               (w.pop >= 65 || w.morale < 65 || w.greed >= 60) &&
               (neglected.isEmpty || w.name != neglected.first.name))
           .toList()
@@ -2318,6 +3038,10 @@ class GameNotifier extends StateNotifier<GameState> {
       } else if (bonusCandidates.isNotEmpty) {
         final Wrestler star = bonusCandidates[_rng.nextInt(min(3, bonusCandidates.length))];
         final int bonusAsk = (star.salary * 3).clamp(2000, 30000);
+        star.bonusEmailCooldownUntilWeek = absWeek + 6;
+        await db.writeTxn(() async {
+          await db.wrestlers.put(star);
+        });
         newMessages.add(
           NewsItem()
             ..sender = star.name

@@ -32,240 +32,250 @@ const WrestlerSchema = CollectionSchema(
       name: r'age',
       type: IsarType.long,
     ),
-    r'cardPosition': PropertySchema(
+    r'bonusEmailCooldownUntilWeek': PropertySchema(
       id: 3,
+      name: r'bonusEmailCooldownUntilWeek',
+      type: IsarType.long,
+    ),
+    r'cardPosition': PropertySchema(
+      id: 4,
       name: r'cardPosition',
       type: IsarType.string,
     ),
     r'careerMileage': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'careerMileage',
       type: IsarType.long,
     ),
     r'companyId': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'companyId',
       type: IsarType.long,
     ),
     r'condition': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'condition',
       type: IsarType.long,
     ),
     r'contractType': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'contractType',
       type: IsarType.byte,
       enumMap: _WrestlercontractTypeEnumValueMap,
     ),
     r'contractWeeks': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'contractWeeks',
       type: IsarType.long,
     ),
     r'contractedPop': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'contractedPop',
       type: IsarType.long,
     ),
     r'cooldownUntilWeek': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'cooldownUntilWeek',
       type: IsarType.long,
     ),
     r'desireToWin': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'desireToWin',
       type: IsarType.long,
     ),
     r'finisherName': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'finisherName',
       type: IsarType.string,
     ),
     r'gimmickStaleness': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'gimmickStaleness',
       type: IsarType.long,
     ),
     r'greed': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'greed',
       type: IsarType.long,
     ),
     r'hasCreativeControl': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'hasCreativeControl',
       type: IsarType.bool,
     ),
+    r'holdoutCooldownUntilWeek': PropertySchema(
+      id: 17,
+      name: r'holdoutCooldownUntilWeek',
+      type: IsarType.long,
+    ),
     r'imagePath': PropertySchema(
-      id: 16,
+      id: 18,
       name: r'imagePath',
       type: IsarType.string,
     ),
     r'imageUrl': PropertySchema(
-      id: 17,
+      id: 19,
       name: r'imageUrl',
       type: IsarType.string,
     ),
     r'injuryWeeks': PropertySchema(
-      id: 18,
+      id: 20,
       name: r'injuryWeeks',
       type: IsarType.long,
     ),
     r'isChampion': PropertySchema(
-      id: 19,
+      id: 21,
       name: r'isChampion',
       type: IsarType.bool,
     ),
     r'isHeel': PropertySchema(
-      id: 20,
+      id: 22,
       name: r'isHeel',
       type: IsarType.bool,
     ),
     r'isHoldingOut': PropertySchema(
-      id: 21,
+      id: 23,
       name: r'isHoldingOut',
       type: IsarType.bool,
     ),
     r'isInAcademy': PropertySchema(
-      id: 22,
+      id: 24,
       name: r'isInAcademy',
       type: IsarType.bool,
     ),
     r'isInRehabSlot': PropertySchema(
-      id: 23,
+      id: 25,
       name: r'isInRehabSlot',
       type: IsarType.bool,
     ),
     r'isInjured': PropertySchema(
-      id: 24,
+      id: 26,
       name: r'isInjured',
       type: IsarType.bool,
     ),
     r'isOnIR': PropertySchema(
-      id: 25,
+      id: 27,
       name: r'isOnIR',
       type: IsarType.bool,
     ),
     r'isRetired': PropertySchema(
-      id: 26,
+      id: 28,
       name: r'isRetired',
       type: IsarType.bool,
     ),
     r'isRookie': PropertySchema(
-      id: 27,
+      id: 29,
       name: r'isRookie',
       type: IsarType.bool,
     ),
     r'isScouted': PropertySchema(
-      id: 28,
+      id: 30,
       name: r'isScouted',
       type: IsarType.bool,
     ),
     r'isTVChampion': PropertySchema(
-      id: 29,
+      id: 31,
       name: r'isTVChampion',
       type: IsarType.bool,
     ),
     r'lossStreak': PropertySchema(
-      id: 30,
+      id: 32,
       name: r'lossStreak',
       type: IsarType.long,
     ),
     r'loyalty': PropertySchema(
-      id: 31,
+      id: 33,
       name: r'loyalty',
       type: IsarType.long,
     ),
     r'matchesWorked': PropertySchema(
-      id: 32,
+      id: 34,
       name: r'matchesWorked',
       type: IsarType.long,
     ),
     r'micSkill': PropertySchema(
-      id: 33,
+      id: 35,
       name: r'micSkill',
       type: IsarType.long,
     ),
     r'morale': PropertySchema(
-      id: 34,
+      id: 36,
       name: r'morale',
       type: IsarType.long,
     ),
     r'name': PropertySchema(
-      id: 35,
+      id: 37,
       name: r'name',
       type: IsarType.string,
     ),
     r'nickname': PropertySchema(
-      id: 36,
+      id: 38,
       name: r'nickname',
       type: IsarType.string,
     ),
     r'pop': PropertySchema(
-      id: 37,
+      id: 39,
       name: r'pop',
       type: IsarType.long,
     ),
     r'popPotential': PropertySchema(
-      id: 38,
+      id: 40,
       name: r'popPotential',
       type: IsarType.long,
     ),
     r'potentialSkill': PropertySchema(
-      id: 39,
+      id: 41,
       name: r'potentialSkill',
       type: IsarType.long,
     ),
     r'promiseDeadline': PropertySchema(
-      id: 40,
+      id: 42,
       name: r'promiseDeadline',
       type: IsarType.long,
     ),
     r'region': PropertySchema(
-      id: 41,
+      id: 43,
       name: r'region',
       type: IsarType.string,
     ),
     r'retirementWeeksLeft': PropertySchema(
-      id: 42,
+      id: 44,
       name: r'retirementWeeksLeft',
       type: IsarType.long,
     ),
     r'ringSkill': PropertySchema(
-      id: 43,
+      id: 45,
       name: r'ringSkill',
       type: IsarType.long,
     ),
     r'salary': PropertySchema(
-      id: 44,
+      id: 46,
       name: r'salary',
       type: IsarType.long,
     ),
     r'stamina': PropertySchema(
-      id: 45,
+      id: 47,
       name: r'stamina',
       type: IsarType.long,
     ),
     r'style': PropertySchema(
-      id: 46,
+      id: 48,
       name: r'style',
       type: IsarType.byte,
       enumMap: _WrestlerstyleEnumValueMap,
     ),
     r'upfrontBonus': PropertySchema(
-      id: 47,
+      id: 49,
       name: r'upfrontBonus',
       type: IsarType.long,
     ),
     r'weeksUnbooked': PropertySchema(
-      id: 48,
+      id: 50,
       name: r'weeksUnbooked',
       type: IsarType.long,
     ),
     r'winStreak': PropertySchema(
-      id: 49,
+      id: 51,
       name: r'winStreak',
       type: IsarType.long,
     )
@@ -335,53 +345,55 @@ void _wrestlerSerialize(
   writer.writeLong(offsets[0], object.academyReadyWeeks);
   writer.writeString(offsets[1], object.activePromise);
   writer.writeLong(offsets[2], object.age);
-  writer.writeString(offsets[3], object.cardPosition);
-  writer.writeLong(offsets[4], object.careerMileage);
-  writer.writeLong(offsets[5], object.companyId);
-  writer.writeLong(offsets[6], object.condition);
-  writer.writeByte(offsets[7], object.contractType.index);
-  writer.writeLong(offsets[8], object.contractWeeks);
-  writer.writeLong(offsets[9], object.contractedPop);
-  writer.writeLong(offsets[10], object.cooldownUntilWeek);
-  writer.writeLong(offsets[11], object.desireToWin);
-  writer.writeString(offsets[12], object.finisherName);
-  writer.writeLong(offsets[13], object.gimmickStaleness);
-  writer.writeLong(offsets[14], object.greed);
-  writer.writeBool(offsets[15], object.hasCreativeControl);
-  writer.writeString(offsets[16], object.imagePath);
-  writer.writeString(offsets[17], object.imageUrl);
-  writer.writeLong(offsets[18], object.injuryWeeks);
-  writer.writeBool(offsets[19], object.isChampion);
-  writer.writeBool(offsets[20], object.isHeel);
-  writer.writeBool(offsets[21], object.isHoldingOut);
-  writer.writeBool(offsets[22], object.isInAcademy);
-  writer.writeBool(offsets[23], object.isInRehabSlot);
-  writer.writeBool(offsets[24], object.isInjured);
-  writer.writeBool(offsets[25], object.isOnIR);
-  writer.writeBool(offsets[26], object.isRetired);
-  writer.writeBool(offsets[27], object.isRookie);
-  writer.writeBool(offsets[28], object.isScouted);
-  writer.writeBool(offsets[29], object.isTVChampion);
-  writer.writeLong(offsets[30], object.lossStreak);
-  writer.writeLong(offsets[31], object.loyalty);
-  writer.writeLong(offsets[32], object.matchesWorked);
-  writer.writeLong(offsets[33], object.micSkill);
-  writer.writeLong(offsets[34], object.morale);
-  writer.writeString(offsets[35], object.name);
-  writer.writeString(offsets[36], object.nickname);
-  writer.writeLong(offsets[37], object.pop);
-  writer.writeLong(offsets[38], object.popPotential);
-  writer.writeLong(offsets[39], object.potentialSkill);
-  writer.writeLong(offsets[40], object.promiseDeadline);
-  writer.writeString(offsets[41], object.region);
-  writer.writeLong(offsets[42], object.retirementWeeksLeft);
-  writer.writeLong(offsets[43], object.ringSkill);
-  writer.writeLong(offsets[44], object.salary);
-  writer.writeLong(offsets[45], object.stamina);
-  writer.writeByte(offsets[46], object.style.index);
-  writer.writeLong(offsets[47], object.upfrontBonus);
-  writer.writeLong(offsets[48], object.weeksUnbooked);
-  writer.writeLong(offsets[49], object.winStreak);
+  writer.writeLong(offsets[3], object.bonusEmailCooldownUntilWeek);
+  writer.writeString(offsets[4], object.cardPosition);
+  writer.writeLong(offsets[5], object.careerMileage);
+  writer.writeLong(offsets[6], object.companyId);
+  writer.writeLong(offsets[7], object.condition);
+  writer.writeByte(offsets[8], object.contractType.index);
+  writer.writeLong(offsets[9], object.contractWeeks);
+  writer.writeLong(offsets[10], object.contractedPop);
+  writer.writeLong(offsets[11], object.cooldownUntilWeek);
+  writer.writeLong(offsets[12], object.desireToWin);
+  writer.writeString(offsets[13], object.finisherName);
+  writer.writeLong(offsets[14], object.gimmickStaleness);
+  writer.writeLong(offsets[15], object.greed);
+  writer.writeBool(offsets[16], object.hasCreativeControl);
+  writer.writeLong(offsets[17], object.holdoutCooldownUntilWeek);
+  writer.writeString(offsets[18], object.imagePath);
+  writer.writeString(offsets[19], object.imageUrl);
+  writer.writeLong(offsets[20], object.injuryWeeks);
+  writer.writeBool(offsets[21], object.isChampion);
+  writer.writeBool(offsets[22], object.isHeel);
+  writer.writeBool(offsets[23], object.isHoldingOut);
+  writer.writeBool(offsets[24], object.isInAcademy);
+  writer.writeBool(offsets[25], object.isInRehabSlot);
+  writer.writeBool(offsets[26], object.isInjured);
+  writer.writeBool(offsets[27], object.isOnIR);
+  writer.writeBool(offsets[28], object.isRetired);
+  writer.writeBool(offsets[29], object.isRookie);
+  writer.writeBool(offsets[30], object.isScouted);
+  writer.writeBool(offsets[31], object.isTVChampion);
+  writer.writeLong(offsets[32], object.lossStreak);
+  writer.writeLong(offsets[33], object.loyalty);
+  writer.writeLong(offsets[34], object.matchesWorked);
+  writer.writeLong(offsets[35], object.micSkill);
+  writer.writeLong(offsets[36], object.morale);
+  writer.writeString(offsets[37], object.name);
+  writer.writeString(offsets[38], object.nickname);
+  writer.writeLong(offsets[39], object.pop);
+  writer.writeLong(offsets[40], object.popPotential);
+  writer.writeLong(offsets[41], object.potentialSkill);
+  writer.writeLong(offsets[42], object.promiseDeadline);
+  writer.writeString(offsets[43], object.region);
+  writer.writeLong(offsets[44], object.retirementWeeksLeft);
+  writer.writeLong(offsets[45], object.ringSkill);
+  writer.writeLong(offsets[46], object.salary);
+  writer.writeLong(offsets[47], object.stamina);
+  writer.writeByte(offsets[48], object.style.index);
+  writer.writeLong(offsets[49], object.upfrontBonus);
+  writer.writeLong(offsets[50], object.weeksUnbooked);
+  writer.writeLong(offsets[51], object.winStreak);
 }
 
 Wrestler _wrestlerDeserialize(
@@ -394,58 +406,60 @@ Wrestler _wrestlerDeserialize(
   object.academyReadyWeeks = reader.readLongOrNull(offsets[0]);
   object.activePromise = reader.readString(offsets[1]);
   object.age = reader.readLongOrNull(offsets[2]);
-  object.cardPosition = reader.readString(offsets[3]);
-  object.careerMileage = reader.readLongOrNull(offsets[4]);
-  object.companyId = reader.readLong(offsets[5]);
-  object.condition = reader.readLong(offsets[6]);
+  object.bonusEmailCooldownUntilWeek = reader.readLong(offsets[3]);
+  object.cardPosition = reader.readString(offsets[4]);
+  object.careerMileage = reader.readLongOrNull(offsets[5]);
+  object.companyId = reader.readLong(offsets[6]);
+  object.condition = reader.readLong(offsets[7]);
   object.contractType =
-      _WrestlercontractTypeValueEnumMap[reader.readByteOrNull(offsets[7])] ??
+      _WrestlercontractTypeValueEnumMap[reader.readByteOrNull(offsets[8])] ??
           ContractType.standard;
-  object.contractWeeks = reader.readLong(offsets[8]);
-  object.contractedPop = reader.readLong(offsets[9]);
-  object.cooldownUntilWeek = reader.readLong(offsets[10]);
-  object.desireToWin = reader.readLong(offsets[11]);
-  object.finisherName = reader.readStringOrNull(offsets[12]);
-  object.gimmickStaleness = reader.readLong(offsets[13]);
-  object.greed = reader.readLong(offsets[14]);
-  object.hasCreativeControl = reader.readBool(offsets[15]);
+  object.contractWeeks = reader.readLong(offsets[9]);
+  object.contractedPop = reader.readLong(offsets[10]);
+  object.cooldownUntilWeek = reader.readLong(offsets[11]);
+  object.desireToWin = reader.readLong(offsets[12]);
+  object.finisherName = reader.readStringOrNull(offsets[13]);
+  object.gimmickStaleness = reader.readLong(offsets[14]);
+  object.greed = reader.readLong(offsets[15]);
+  object.hasCreativeControl = reader.readBool(offsets[16]);
+  object.holdoutCooldownUntilWeek = reader.readLong(offsets[17]);
   object.id = id;
-  object.imagePath = reader.readStringOrNull(offsets[16]);
-  object.imageUrl = reader.readStringOrNull(offsets[17]);
-  object.injuryWeeks = reader.readLong(offsets[18]);
-  object.isChampion = reader.readBool(offsets[19]);
-  object.isHeel = reader.readBool(offsets[20]);
-  object.isHoldingOut = reader.readBool(offsets[21]);
-  object.isInAcademy = reader.readBoolOrNull(offsets[22]);
-  object.isInRehabSlot = reader.readBoolOrNull(offsets[23]);
-  object.isInjured = reader.readBool(offsets[24]);
-  object.isOnIR = reader.readBool(offsets[25]);
-  object.isRetired = reader.readBoolOrNull(offsets[26]);
-  object.isRookie = reader.readBool(offsets[27]);
-  object.isScouted = reader.readBool(offsets[28]);
-  object.isTVChampion = reader.readBool(offsets[29]);
-  object.lossStreak = reader.readLongOrNull(offsets[30]);
-  object.loyalty = reader.readLong(offsets[31]);
-  object.matchesWorked = reader.readLong(offsets[32]);
-  object.micSkill = reader.readLong(offsets[33]);
-  object.morale = reader.readLong(offsets[34]);
-  object.name = reader.readString(offsets[35]);
-  object.nickname = reader.readStringOrNull(offsets[36]);
-  object.pop = reader.readLong(offsets[37]);
-  object.popPotential = reader.readLong(offsets[38]);
-  object.potentialSkill = reader.readLong(offsets[39]);
-  object.promiseDeadline = reader.readLong(offsets[40]);
-  object.region = reader.readStringOrNull(offsets[41]);
-  object.retirementWeeksLeft = reader.readLongOrNull(offsets[42]);
-  object.ringSkill = reader.readLong(offsets[43]);
-  object.salary = reader.readLong(offsets[44]);
-  object.stamina = reader.readLong(offsets[45]);
+  object.imagePath = reader.readStringOrNull(offsets[18]);
+  object.imageUrl = reader.readStringOrNull(offsets[19]);
+  object.injuryWeeks = reader.readLong(offsets[20]);
+  object.isChampion = reader.readBool(offsets[21]);
+  object.isHeel = reader.readBool(offsets[22]);
+  object.isHoldingOut = reader.readBool(offsets[23]);
+  object.isInAcademy = reader.readBoolOrNull(offsets[24]);
+  object.isInRehabSlot = reader.readBoolOrNull(offsets[25]);
+  object.isInjured = reader.readBool(offsets[26]);
+  object.isOnIR = reader.readBool(offsets[27]);
+  object.isRetired = reader.readBoolOrNull(offsets[28]);
+  object.isRookie = reader.readBool(offsets[29]);
+  object.isScouted = reader.readBool(offsets[30]);
+  object.isTVChampion = reader.readBool(offsets[31]);
+  object.lossStreak = reader.readLongOrNull(offsets[32]);
+  object.loyalty = reader.readLong(offsets[33]);
+  object.matchesWorked = reader.readLong(offsets[34]);
+  object.micSkill = reader.readLong(offsets[35]);
+  object.morale = reader.readLong(offsets[36]);
+  object.name = reader.readString(offsets[37]);
+  object.nickname = reader.readStringOrNull(offsets[38]);
+  object.pop = reader.readLong(offsets[39]);
+  object.popPotential = reader.readLong(offsets[40]);
+  object.potentialSkill = reader.readLong(offsets[41]);
+  object.promiseDeadline = reader.readLong(offsets[42]);
+  object.region = reader.readStringOrNull(offsets[43]);
+  object.retirementWeeksLeft = reader.readLongOrNull(offsets[44]);
+  object.ringSkill = reader.readLong(offsets[45]);
+  object.salary = reader.readLong(offsets[46]);
+  object.stamina = reader.readLong(offsets[47]);
   object.style =
-      _WrestlerstyleValueEnumMap[reader.readByteOrNull(offsets[46])] ??
+      _WrestlerstyleValueEnumMap[reader.readByteOrNull(offsets[48])] ??
           WrestlingStyle.brawler;
-  object.upfrontBonus = reader.readLong(offsets[47]);
-  object.weeksUnbooked = reader.readLongOrNull(offsets[48]);
-  object.winStreak = reader.readLongOrNull(offsets[49]);
+  object.upfrontBonus = reader.readLong(offsets[49]);
+  object.weeksUnbooked = reader.readLongOrNull(offsets[50]);
+  object.winStreak = reader.readLongOrNull(offsets[51]);
   return object;
 }
 
@@ -463,19 +477,19 @@ P _wrestlerDeserializeProp<P>(
     case 2:
       return (reader.readLongOrNull(offset)) as P;
     case 3:
-      return (reader.readString(offset)) as P;
-    case 4:
-      return (reader.readLongOrNull(offset)) as P;
-    case 5:
       return (reader.readLong(offset)) as P;
+    case 4:
+      return (reader.readString(offset)) as P;
+    case 5:
+      return (reader.readLongOrNull(offset)) as P;
     case 6:
       return (reader.readLong(offset)) as P;
     case 7:
+      return (reader.readLong(offset)) as P;
+    case 8:
       return (_WrestlercontractTypeValueEnumMap[
               reader.readByteOrNull(offset)] ??
           ContractType.standard) as P;
-    case 8:
-      return (reader.readLong(offset)) as P;
     case 9:
       return (reader.readLong(offset)) as P;
     case 10:
@@ -483,81 +497,85 @@ P _wrestlerDeserializeProp<P>(
     case 11:
       return (reader.readLong(offset)) as P;
     case 12:
-      return (reader.readStringOrNull(offset)) as P;
-    case 13:
       return (reader.readLong(offset)) as P;
+    case 13:
+      return (reader.readStringOrNull(offset)) as P;
     case 14:
       return (reader.readLong(offset)) as P;
     case 15:
-      return (reader.readBool(offset)) as P;
-    case 16:
-      return (reader.readStringOrNull(offset)) as P;
-    case 17:
-      return (reader.readStringOrNull(offset)) as P;
-    case 18:
       return (reader.readLong(offset)) as P;
+    case 16:
+      return (reader.readBool(offset)) as P;
+    case 17:
+      return (reader.readLong(offset)) as P;
+    case 18:
+      return (reader.readStringOrNull(offset)) as P;
     case 19:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 20:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 21:
       return (reader.readBool(offset)) as P;
     case 22:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 23:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 24:
-      return (reader.readBool(offset)) as P;
-    case 25:
-      return (reader.readBool(offset)) as P;
-    case 26:
       return (reader.readBoolOrNull(offset)) as P;
+    case 25:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 26:
+      return (reader.readBool(offset)) as P;
     case 27:
       return (reader.readBool(offset)) as P;
     case 28:
-      return (reader.readBool(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 29:
       return (reader.readBool(offset)) as P;
     case 30:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 31:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 32:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 33:
       return (reader.readLong(offset)) as P;
     case 34:
       return (reader.readLong(offset)) as P;
     case 35:
-      return (reader.readString(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 36:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 37:
-      return (reader.readLong(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 38:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 39:
       return (reader.readLong(offset)) as P;
     case 40:
       return (reader.readLong(offset)) as P;
     case 41:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 42:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 43:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 44:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 45:
       return (reader.readLong(offset)) as P;
     case 46:
-      return (_WrestlerstyleValueEnumMap[reader.readByteOrNull(offset)] ??
-          WrestlingStyle.brawler) as P;
+      return (reader.readLong(offset)) as P;
     case 47:
       return (reader.readLong(offset)) as P;
     case 48:
-      return (reader.readLongOrNull(offset)) as P;
+      return (_WrestlerstyleValueEnumMap[reader.readByteOrNull(offset)] ??
+          WrestlingStyle.brawler) as P;
     case 49:
+      return (reader.readLong(offset)) as P;
+    case 50:
+      return (reader.readLongOrNull(offset)) as P;
+    case 51:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -957,6 +975,62 @@ extension WrestlerQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'age',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      bonusEmailCooldownUntilWeekEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'bonusEmailCooldownUntilWeek',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      bonusEmailCooldownUntilWeekGreaterThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'bonusEmailCooldownUntilWeek',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      bonusEmailCooldownUntilWeekLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'bonusEmailCooldownUntilWeek',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      bonusEmailCooldownUntilWeekBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'bonusEmailCooldownUntilWeek',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -1815,6 +1889,62 @@ extension WrestlerQueryFilter
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'hasCreativeControl',
         value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      holdoutCooldownUntilWeekEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'holdoutCooldownUntilWeek',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      holdoutCooldownUntilWeekGreaterThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'holdoutCooldownUntilWeek',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      holdoutCooldownUntilWeekLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'holdoutCooldownUntilWeek',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterFilterCondition>
+      holdoutCooldownUntilWeekBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'holdoutCooldownUntilWeek',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
       ));
     });
   }
@@ -3827,6 +3957,20 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      sortByBonusEmailCooldownUntilWeek() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bonusEmailCooldownUntilWeek', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      sortByBonusEmailCooldownUntilWeekDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bonusEmailCooldownUntilWeek', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> sortByCardPosition() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cardPosition', Sort.asc);
@@ -3981,6 +4125,20 @@ extension WrestlerQuerySortBy on QueryBuilder<Wrestler, Wrestler, QSortBy> {
       sortByHasCreativeControlDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'hasCreativeControl', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      sortByHoldoutCooldownUntilWeek() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'holdoutCooldownUntilWeek', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      sortByHoldoutCooldownUntilWeekDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'holdoutCooldownUntilWeek', Sort.desc);
     });
   }
 
@@ -4432,6 +4590,20 @@ extension WrestlerQuerySortThenBy
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      thenByBonusEmailCooldownUntilWeek() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bonusEmailCooldownUntilWeek', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      thenByBonusEmailCooldownUntilWeekDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bonusEmailCooldownUntilWeek', Sort.desc);
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QAfterSortBy> thenByCardPosition() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cardPosition', Sort.asc);
@@ -4586,6 +4758,20 @@ extension WrestlerQuerySortThenBy
       thenByHasCreativeControlDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'hasCreativeControl', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      thenByHoldoutCooldownUntilWeek() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'holdoutCooldownUntilWeek', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QAfterSortBy>
+      thenByHoldoutCooldownUntilWeekDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'holdoutCooldownUntilWeek', Sort.desc);
     });
   }
 
@@ -5033,6 +5219,13 @@ extension WrestlerQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Wrestler, Wrestler, QDistinct>
+      distinctByBonusEmailCooldownUntilWeek() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'bonusEmailCooldownUntilWeek');
+    });
+  }
+
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByCardPosition(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -5110,6 +5303,13 @@ extension WrestlerQueryWhereDistinct
   QueryBuilder<Wrestler, Wrestler, QDistinct> distinctByHasCreativeControl() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'hasCreativeControl');
+    });
+  }
+
+  QueryBuilder<Wrestler, Wrestler, QDistinct>
+      distinctByHoldoutCooldownUntilWeek() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'holdoutCooldownUntilWeek');
     });
   }
 
@@ -5349,6 +5549,13 @@ extension WrestlerQueryProperty
     });
   }
 
+  QueryBuilder<Wrestler, int, QQueryOperations>
+      bonusEmailCooldownUntilWeekProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'bonusEmailCooldownUntilWeek');
+    });
+  }
+
   QueryBuilder<Wrestler, String, QQueryOperations> cardPositionProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'cardPosition');
@@ -5425,6 +5632,13 @@ extension WrestlerQueryProperty
   QueryBuilder<Wrestler, bool, QQueryOperations> hasCreativeControlProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'hasCreativeControl');
+    });
+  }
+
+  QueryBuilder<Wrestler, int, QQueryOperations>
+      holdoutCooldownUntilWeekProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'holdoutCooldownUntilWeek');
     });
   }
 

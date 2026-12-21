@@ -218,7 +218,8 @@ class MatchRatingEngine {
   }
 
   /// Calculates the final star rating for a match (0.5 to 5.0 Stars)
-  /// based on the 7-Style Chemistry Matrix, Rivalry Heat, Atmosphere, Stipulations & Difficulty.
+  /// based on the 7-Style Chemistry Matrix, Rivalry Heat, Atmosphere, Stipulations,
+  /// Title Stakes, Farewell Tour & Difficulty.
   static double calculateMatchRating({
     required Wrestler wrestlerA,
     required Wrestler wrestlerB,
@@ -226,6 +227,7 @@ class MatchRatingEngine {
     required int venueLevel,
     required int currentFans,
     MatchType matchType = MatchType.standard,
+    bool isTitleMatch = false,
     String difficulty = "NORMAL",
   }) {
     // 1. BASE SKILL: Average of Ring Skill and Popularity (Showmen also leverage Mic Skill)
@@ -265,9 +267,20 @@ class MatchRatingEngine {
     // --- CONVERT TO STAR RATING (Max 5.0) ---
     double starRating = (finalScore / 100.0) * 5.0;
 
-    // Style + Stipulation Synergy Bonuses
+    // Single Source of Truth: Base Stipulation + Style/Stipulation Synergy
+    starRating += getBaseStipulationBonus(matchType);
     starRating +=
-        _getStipulationSynergy(wrestlerA.style, wrestlerB.style, matchType);
+        getStipulationSynergy(wrestlerA.style, wrestlerB.style, matchType);
+
+    // Standardized Championship Bonus (+0.45★)
+    if (isTitleMatch) {
+      starRating += 0.45;
+    }
+
+    // Farewell Tour Bonus (+0.50★)
+    if (wrestlerA.isRetiringSoon || wrestlerB.isRetiringSoon) {
+      starRating += 0.50;
+    }
 
     // GLOBAL CROWD PSYCHOLOGY (ALIGNMENT PENALTIES)
     if (wrestlerA.isHeel && wrestlerB.isHeel) {
@@ -305,7 +318,20 @@ class MatchRatingEngine {
     return double.parse(starRating.toStringAsFixed(1));
   }
 
-  static double _getStipulationSynergy(
+  static double getBaseStipulationBonus(MatchType type) {
+    switch (type) {
+      case MatchType.cage:
+      case MatchType.ladder:
+        return 0.25;
+      case MatchType.hardcore:
+      case MatchType.submission:
+        return 0.15;
+      default:
+        return 0.0;
+    }
+  }
+
+  static double getStipulationSynergy(
       WrestlingStyle s1, WrestlingStyle s2, MatchType type) {
     final c1 = canonicalStyle(s1);
     final c2 = canonicalStyle(s2);

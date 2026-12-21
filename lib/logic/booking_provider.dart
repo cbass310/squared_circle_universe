@@ -142,14 +142,19 @@ class BookingNotifier extends StateNotifier<BookingState> {
     state = BookingState(participants: []);
   }
 
-  double calculateShowPacingModifier(List<Match> bookedMatches) {
+  static ({double modifier, List<String> notes}) analyzeShowPacing(
+      List<Match> bookedMatches) {
     double pacingMultiplier = 1.0;
-    if (bookedMatches.isEmpty) return pacingMultiplier;
+    final List<String> notes = [];
+    if (bookedMatches.isEmpty) {
+      return (modifier: pacingMultiplier, notes: notes);
+    }
 
     Match opener = bookedMatches.first;
-    if (opener.wrestlers.isNotEmpty && opener.wrestlers.length >= 2) {
-      Wrestler w1 = opener.wrestlers.elementAt(0);
-      Wrestler w2 = opener.wrestlers.elementAt(1);
+    final openerParticipants = opener.effectiveParticipants;
+    if (openerParticipants.length >= 2) {
+      Wrestler w1 = openerParticipants[0];
+      Wrestler w2 = openerParticipants[1];
 
       bool hasFastPaced = (w1.style == WrestlingStyle.highFlyer ||
           w2.style == WrestlingStyle.highFlyer ||
@@ -158,27 +163,39 @@ class BookingNotifier extends StateNotifier<BookingState> {
       bool isSluggish = (w1.style == WrestlingStyle.powerhouse &&
           w2.style == WrestlingStyle.powerhouse);
 
-      if (hasFastPaced) pacingMultiplier += 0.15;
-      if (isSluggish) pacingMultiplier -= 0.10;
+      if (hasFastPaced) {
+        pacingMultiplier += 0.15;
+        notes.add("+15% Hot Opener");
+      }
+      if (isSluggish) {
+        pacingMultiplier -= 0.10;
+        notes.add("-10% Sluggish Opener");
+      }
     }
 
     if (bookedMatches.length >= 4) {
       Match coMain = bookedMatches[bookedMatches.length - 2];
       Match mainEvent = bookedMatches.last;
 
-      if (coMain.wrestlers.length >= 2 && mainEvent.wrestlers.length >= 2) {
-        int coMainPop =
-            coMain.wrestlers.elementAt(0).pop + coMain.wrestlers.elementAt(1).pop;
-        int mainPop = mainEvent.wrestlers.elementAt(0).pop +
-            mainEvent.wrestlers.elementAt(1).pop;
+      final coMainP = coMain.effectiveParticipants;
+      final mainP = mainEvent.effectiveParticipants;
+
+      if (coMainP.length >= 2 && mainP.length >= 2) {
+        int coMainPop = coMainP[0].pop + coMainP[1].pop;
+        int mainPop = mainP[0].pop + mainP[1].pop;
 
         if (coMainPop > mainPop) {
           pacingMultiplier -= 0.15;
+          notes.add("-15% Co-Main Overshadowed Main Event");
         }
       }
     }
 
-    return pacingMultiplier;
+    return (modifier: pacingMultiplier, notes: notes);
+  }
+
+  double calculateShowPacingModifier(List<Match> bookedMatches) {
+    return analyzeShowPacing(bookedMatches).modifier;
   }
 
   Future<void> startMatchSimulation(List<Wrestler> participants) async {
@@ -220,6 +237,7 @@ class BookingNotifier extends StateNotifier<BookingState> {
         venueLevel: gameState.venueLevel,
         currentFans: gameState.fans,
         matchType: state.selectedType,
+        isTitleMatch: state.selectedTitle.isNotEmpty,
         difficulty: difficulty,
       );
 
@@ -248,17 +266,6 @@ class BookingNotifier extends StateNotifier<BookingState> {
       targetRating += rolledMatchOutcome.ratingDelta;
       if (rolledChaos != null) {
         targetRating += rolledChaos.ratingDelta;
-      }
-
-      if (state.selectedType == MatchType.cage ||
-          state.selectedType == MatchType.ladder) {
-        targetRating += 0.35;
-      }
-      if (state.selectedType == MatchType.hardcore) {
-        targetRating += 0.20;
-      }
-      if (state.selectedTitle.isNotEmpty) {
-        targetRating += 0.45;
       }
 
       final bool isW1Heel = participants[0].isHeel;
@@ -612,21 +619,12 @@ class BookingNotifier extends StateNotifier<BookingState> {
           isPromoSegment ? PromoOutcomesEngine.segmentLabel(state.selectedPromoType) : null;
 
     match.wrestlers.addAll(participants);
+    match.inMemoryParticipants.addAll(participants);
 
     if (participants.length >= 2) {
-      if (state.selectedNote == AgentNote.screwjob ||
-          state.selectedFinishStyle == FinishStyle.interference) {
-        ref
-            .read(rosterProvider.notifier)
-            .addMatchInteraction(participants[0].name, participants[1].name);
-        ref
-            .read(rosterProvider.notifier)
-            .addMatchInteraction(participants[0].name, participants[1].name);
-      } else {
-        ref
-            .read(rosterProvider.notifier)
-            .addMatchInteraction(participants[0].name, participants[1].name);
-      }
+      ref
+          .read(rosterProvider.notifier)
+          .addMatchInteraction(participants[0].name, participants[1].name);
     }
 
     ref.read(gameProvider.notifier).addMatchToCard(match);

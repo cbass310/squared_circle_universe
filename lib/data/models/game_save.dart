@@ -32,4 +32,7 @@ class GameSave {
   List<String>? trainedThisWeekNames;
   int? tvWarningStrikes;
   String? activeAcademyCoach;
+
+  // v1.2.5 Wave 2 Nullable Backstage Plays & Rival Counter-Plays state JSON
+  String? backstageStateJson;
 }

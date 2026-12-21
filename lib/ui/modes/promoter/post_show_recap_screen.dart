@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants.dart';
+import '../../../data/models/backstage_play.dart';
 import '../../../data/models/match.dart';
 import '../../../logic/game_state_provider.dart';
 import 'report_screen.dart';
@@ -29,8 +30,9 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
   }
 
   String _formatMatchup(Match match) {
-    if (match.wrestlers.isNotEmpty) {
-      final names = match.wrestlers
+    final participants = match.effectiveParticipants;
+    if (participants.isNotEmpty) {
+      final names = participants
           .map((w) => w.name.trim())
           .where((n) => n.isNotEmpty)
           .toList();
@@ -53,6 +55,261 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
     if (index == total - 2 && total >= 4) return "CO-MAIN";
     if (index == 0) return "OPENER";
     return "MATCH ${index + 1}";
+  }
+
+  Widget _buildRatingBreakdownCard(GameState gameState) {
+    final double pacingDeltaPct = ((gameState.lastShowPacingMod - 1.0) * 100);
+    final String pacingText = pacingDeltaPct == 0
+        ? "x1.00 (Neutral)"
+        : "x${gameState.lastShowPacingMod.toStringAsFixed(2)} (${pacingDeltaPct > 0 ? '+' : ''}${pacingDeltaPct.round()}%)";
+    final Color pacingColor = pacingDeltaPct > 0
+        ? const Color(0xFF26A69A)
+        : (pacingDeltaPct < 0 ? const Color(0xFFEF5350) : Colors.white70);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFFFD740).withOpacity(0.35), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.analytics_outlined, color: Color(0xFFFFD740), size: 15),
+              SizedBox(width: 6),
+              Text(
+                "RATING BREAKDOWN",
+                style: TextStyle(
+                  color: Color(0xFFFFD740),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _buildBreakdownChip(
+                label: "RAW AVG",
+                value: "${gameState.lastShowRawAverage.toStringAsFixed(2)}★",
+                color: Colors.white,
+              ),
+              _buildBreakdownChip(
+                label: "PACING",
+                value: pacingText,
+                color: pacingColor,
+              ),
+              _buildBreakdownChip(
+                label: "PROD BONUS",
+                value: "+${gameState.lastShowProductionBonus.toStringAsFixed(1)}★",
+                color: const Color(0xFF26A69A),
+              ),
+              if (gameState.lastShowFalloutBonusUsed > 0)
+                _buildBreakdownChip(
+                  label: "FALLOUT",
+                  value: "+${gameState.lastShowFalloutBonusUsed.toStringAsFixed(2)}★",
+                  color: const Color(0xFFFFD740),
+                ),
+              if (gameState.lastShowBackstagePlayNote != null &&
+                  gameState.lastShowBackstagePlayNote!.isNotEmpty)
+                _buildBreakdownChip(
+                  label: "BACKSTAGE",
+                  value: gameState.lastShowBackstagePlayNote!,
+                  color: const Color(0xFF26A69A),
+                ),
+              if (gameState.lastShowRivalCounterPlayNote != null &&
+                  gameState.lastShowRivalCounterPlayNote!.isNotEmpty)
+                _buildBreakdownChip(
+                  label: "COUNTER-PLAY",
+                  value: gameState.lastShowRivalCounterPlayNote!,
+                  color: const Color(0xFFEF5350),
+                ),
+            ],
+          ),
+          if (gameState.lastShowPacingNotes.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              gameState.lastShowPacingNotes.join(" • "),
+              style: const TextStyle(
+                color: Colors.white60,
+                fontSize: 10,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+          if (gameState.lastShowWasBroadcastCapped) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD740).withOpacity(0.14),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFFFD740)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: Color(0xFFFFD740), size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "Capped at ${gameState.lastShowBroadcastCapValue.toStringAsFixed(1)}★ — Upgrade Broadcast Tech",
+                      style: const TextStyle(
+                        color: Color(0xFFFFD740),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBreakdownChip({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: color.withOpacity(0.8),
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNewBriefcasePlayCard(GameState gameState) {
+    final play = gameState.lastEarnedBriefcasePlay;
+    if (play == null) return const SizedBox.shrink();
+    final spec = BackstagePlayCatalog.forType(play);
+    final Color alignmentColor =
+        spec.isDirty ? const Color(0xFFEF5350) : const Color(0xFF26A69A);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFFFD740), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33FFD740),
+            offset: Offset(2, 2),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.work_outline_rounded, color: Color(0xFFFFD740), size: 16),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  "NEW BRIEFCASE PLAY ACQUIRED",
+                  style: TextStyle(
+                    color: Color(0xFFFFD740),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: alignmentColor.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: alignmentColor),
+                ),
+                child: Text(
+                  spec.isDirty ? "DIRTY" : "CLEAN",
+                  style: TextStyle(
+                    color: alignmentColor,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (gameState.lastEarnedBriefcaseReason != null &&
+              gameState.lastEarnedBriefcaseReason!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              gameState.lastEarnedBriefcaseReason!,
+              style: const TextStyle(
+                color: Colors.white54,
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            spec.title.toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            spec.shortEffect,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 11,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -291,145 +548,151 @@ class _PostShowRecapScreenState extends ConsumerState<PostShowRecapScreen> {
               ),
             ),
 
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    "OFFICIAL MATCH RESULTS (${completedCard.length})",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white54,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Flexible(
-                  flex: 0,
-                  child: Text(
-                    "SCROLL TO VIEW ALL",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white30,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(height: 12),
 
-          // SCROLLABLE OFFICIAL MATCH RESULTS (Handles 5 TV / 7 PPV matches cleanly!)
+          // SCROLLABLE RECAP FEED: Rating Breakdown + New Briefcase Play + Match Results
+          // Placed inside the scrollable ListView so compact 600px viewports never overflow!
           Expanded(
             child: Scrollbar(
               controller: _resultsScrollController,
               thumbVisibility: true,
-              child: ListView.builder(
+              child: ListView(
                 controller: _resultsScrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                itemCount: completedCard.length,
-                itemBuilder: (context, index) {
-                  final match = completedCard[index];
-                  final String matchup = _formatMatchup(match);
-                  final String slot = _slotTag(index, completedCard.length);
-                  final bool isDraw =
-                      match.winnerName.isEmpty || match.winnerName == "Draw";
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1A1A1A),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border(
-                        left: BorderSide(
-                          color: match.rating >= 4.0
-                              ? Colors.amber
-                              : Colors.blueAccent,
-                          width: 4,
-                        ),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildRatingBreakdownCard(gameState),
+                  if (gameState.lastEarnedBriefcasePlay != null)
+                    _buildNewBriefcasePlayCard(gameState),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+                    child: Row(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              slot,
-                              style: TextStyle(
-                                color: index == completedCard.length - 1
-                                    ? Colors.amber
-                                    : Colors.white38,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            Text(
-                              "${match.rating.toStringAsFixed(1)} ⭐",
-                              style: TextStyle(
-                                color: match.rating >= 4.0
-                                    ? Colors.amber
-                                    : Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          matchup,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          isDraw
-                              ? "Result: ${match.finishType}"
-                              : "Winner: ${match.winnerName} (${match.finishType})",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.greenAccent,
-                            fontSize: 11,
-                          ),
-                        ),
-                        if (match.chaosEventNote != null &&
-                            match.chaosEventNote!.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4.0),
-                            child: Text(
-                              "⚡ ${match.chaosEventNote}",
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.cyanAccent,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
+                        Expanded(
+                          child: Text(
+                            "OFFICIAL MATCH RESULTS (${completedCard.length})",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
                             ),
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          flex: 0,
+                          child: Text(
+                            "SCROLL TO VIEW ALL",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white30,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  );
-                },
+                  ),
+                  ...List.generate(completedCard.length, (index) {
+                    final match = completedCard[index];
+                    final String matchup = _formatMatchup(match);
+                    final String slot = _slotTag(index, completedCard.length);
+                    final bool isDraw =
+                        match.winnerName.isEmpty || match.winnerName == "Draw";
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1A1A1A),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border(
+                          left: BorderSide(
+                            color: match.rating >= 4.0
+                                ? Colors.amber
+                                : Colors.blueAccent,
+                            width: 4,
+                          ),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                slot,
+                                style: TextStyle(
+                                  color: index == completedCard.length - 1
+                                      ? Colors.amber
+                                      : Colors.white38,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              Text(
+                                "${match.rating.toStringAsFixed(1)} ⭐",
+                                style: TextStyle(
+                                  color: match.rating >= 4.0
+                                      ? Colors.amber
+                                      : Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            matchup,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isDraw
+                                ? "Result: ${match.finishType}"
+                                : "Winner: ${match.winnerName} (${match.finishType})",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.greenAccent,
+                              fontSize: 11,
+                            ),
+                          ),
+                          if (match.chaosEventNote != null &&
+                              match.chaosEventNote!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4.0),
+                              child: Text(
+                                "⚡ ${match.chaosEventNote}",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.cyanAccent,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
               ),
             ),
           ),

@@ -29,6 +29,68 @@ class RivalNotifier extends StateNotifier<RivalState> {
   }
 
   Future<void> runAIWeeklyLogic() async {
+    await prepareWeeklyShow();
+    await runAIPoachAndSignings();
+  }
+
+  /// Phase 1 (runs BEFORE GameNotifier.processWeek): computes Empire Wrestling's
+  /// weekly show rating, applying Backroom Tampering if armed by the player.
+  Future<void> prepareWeeklyShow({bool backroomTampering = false}) async {
+    _isar ??= Isar.getInstance();
+    double newRating = 2.0;
+
+    if (_isar == null) {
+      newRating = (2.2 + (_rng.nextDouble() * 1.4) - (backroomTampering ? 0.35 : 0.0))
+          .clamp(1.0, 5.0);
+      state = state.copyWith(rating: double.parse(newRating.toStringAsFixed(1)));
+      return;
+    }
+
+    final aiRoster = await _isar!.wrestlers
+        .filter()
+        .companyIdEqualTo(1)
+        .and()
+        .isOnIREqualTo(false)
+        .findAll();
+
+    if (aiRoster.isNotEmpty) {
+      aiRoster.sort((a, b) => b.pop.compareTo(a.pop));
+
+      List<Wrestler> activePool = List<Wrestler>.from(aiRoster);
+      if (backroomTampering && activePool.isNotEmpty) {
+        final Wrestler topStar = activePool.removeAt(0);
+        topStar.morale = (topStar.morale - 15).clamp(0, 100);
+        await _isar!.writeTxn(() async {
+          await _isar!.wrestlers.put(topStar);
+        });
+      }
+
+      if (activePool.isNotEmpty) {
+        int numStars = min(5, activePool.length);
+        double totalStarPower = 0.0;
+
+        for (int i = 0; i < numStars; i++) {
+          totalStarPower += activePool[i].pop;
+        }
+
+        double avgStarPower = totalStarPower / numStars;
+        double baseRating = (avgStarPower / 100.0) * 4.5;
+        double variance = (_rng.nextDouble() * 1.0) - 0.5;
+
+        newRating = (baseRating + variance).clamp(1.0, 5.0);
+      } else {
+        newRating = 1.0 + (_rng.nextDouble() * 1.0);
+      }
+    } else {
+      newRating = 1.0 + (_rng.nextDouble() * 1.0);
+    }
+
+    state = state.copyWith(rating: double.parse(newRating.toStringAsFixed(1)));
+  }
+
+  /// Phase 2 (runs AFTER GameNotifier.processWeek): Empire Wrestling signs free agents
+  /// and attempts to poach unhappy SCW talent (boosted +25% for 2 weeks after Backroom Tampering).
+  Future<void> runAIPoachAndSignings({int poachAggressionBoostWeeks = 0}) async {
     _isar ??= Isar.getInstance();
     if (_isar == null) return;
 
@@ -57,44 +119,27 @@ class RivalNotifier extends StateNotifier<RivalState> {
       default:
         break;
     }
-    
+
+    if (poachAggressionBoostWeeks > 0) {
+      poachChance = (poachChance + 0.25).clamp(0.0, 0.95);
+    }
+
     bool madeBigMove = false;
 
     if (_rng.nextDouble() < signChance) {
-       madeBigMove = await _attemptSignFreeAgent();
+      madeBigMove = await _attemptSignFreeAgent();
     }
 
     if (!madeBigMove && _rng.nextDouble() < poachChance) {
-       madeBigMove = await _attemptPoach(poachMoraleThreshold);
-    }
-    
-    double newRating = 2.0; 
-    final aiRoster = await _isar!.wrestlers.filter().companyIdEqualTo(1).and().isOnIREqualTo(false).findAll();
-
-    if (aiRoster.isNotEmpty) {
-      aiRoster.sort((a, b) => b.pop.compareTo(a.pop));
-      
-      int numStars = min(5, aiRoster.length);
-      double totalStarPower = 0.0;
-      
-      for (int i = 0; i < numStars; i++) {
-        totalStarPower += aiRoster[i].pop;
-      }
-      
-      double avgStarPower = totalStarPower / numStars; 
-      double baseRating = (avgStarPower / 100.0) * 4.5;
-      double variance = (_rng.nextDouble() * 1.0) - 0.5;
-      
-      newRating = (baseRating + variance).clamp(1.0, 5.0);
-    } else {
-      newRating = 1.0 + (_rng.nextDouble() * 1.0);
+      madeBigMove = await _attemptPoach(poachMoraleThreshold);
     }
 
     if (madeBigMove && _rng.nextDouble() < 0.5) {
       final mockNews = NewsItem()
         ..type = "DIRT_SHEET"
         ..subject = "Empire Wrestling Champion Mocks SCW!"
-        ..body = "On Empire Wrestling TV, their top star cut a massive promo calling Squared Circle Wrestling a minor league."
+        ..body =
+            "On Empire Wrestling TV, their top star cut a massive promo calling Squared Circle Wrestling a minor league."
         ..sender = "The Insider"
         ..timestamp = DateTime.now()
         ..actionRequired = false
@@ -104,8 +149,6 @@ class RivalNotifier extends StateNotifier<RivalState> {
         await _isar!.newsItems.put(mockNews);
       });
     }
-
-    state = state.copyWith(rating: double.parse(newRating.toStringAsFixed(1)));
   }
 
   Future<bool> _attemptSignFreeAgent() async {

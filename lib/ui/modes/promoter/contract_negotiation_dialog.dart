@@ -28,13 +28,35 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
 
   bool get _isSpecialAttraction => widget.wrestler.pop >= 90; // 🚨 THE 90+ POP RULE
 
+  int _computeMarketValue(GameState gameState) {
+    return RosterNotifier.computeDynamicSalary(
+      widget.wrestler.pop,
+      widget.wrestler.greed,
+      gameState.venueLevel,
+      gameState.cash,
+    );
+  }
+
+  String _formatMoney(int value) {
+    return value.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    // Set baseline sliders based on their current stats
-    _offeredSalary = (widget.wrestler.pop * 10.0).clamp(500, 10000);
+    final gameState = ref.read(gameProvider);
+    final int marketValue = _computeMarketValue(gameState);
+    final double maxSlider =
+        (marketValue * 2.0 / 100).ceil() * 100.0 < 20000.0
+            ? 20000.0
+            : (marketValue * 2.0 / 100).ceil() * 100.0;
+    // Set baseline slider based on market value / current salary
+    _offeredSalary = marketValue.toDouble().clamp(100.0, maxSlider);
     if (widget.wrestler.salary > _offeredSalary) {
-      _offeredSalary = widget.wrestler.salary.toDouble();
+      _offeredSalary = widget.wrestler.salary.toDouble().clamp(100.0, maxSlider);
     }
     // Hard-cap the initial weeks if they are a Special Attraction
     if (_isSpecialAttraction && _offeredWeeks > 12) {
@@ -56,15 +78,14 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
       return;
     }
 
-    // 2. Calculate Baseline Demand (Pop * Market Rate)
-    double baseDemand = widget.wrestler.pop * 15.0; 
+    // 2. Unified Market Rate Baseline (includes Pop, Greed, Venue & Cash scaling)
+    double baseDemand = _computeMarketValue(gameState).toDouble();
 
-    // 3. Apply Psychological Modifiers
-    double greedMult = 1.0 + (widget.wrestler.greed / 100.0 * 0.5); // Up to 50% more!
+    // 3. Apply Loyalty & Creative Control Modifiers
     double loyaltyMult = (widget.wrestler.companyId == 0) ? (1.0 - (widget.wrestler.loyalty / 100.0 * 0.2)) : 1.0; // Hometown discount
     double ccDiscount = _creativeControl ? 0.85 : 1.0; // 15% discount for Creative Control
 
-    double totalDemandWeekly = (baseDemand * greedMult * loyaltyMult * ccDiscount);
+    double totalDemandWeekly = (baseDemand * loyaltyMult * ccDiscount);
 
     // 4. Calculate Player's Offer Value (Amortize the bonus over the contract length)
     double offerValueWeekly = _offeredSalary + (_offeredBonus / _offeredWeeks);
@@ -98,6 +119,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
   }
 
   void _finalizeSigning() async {
+    final gameState = ref.read(gameProvider);
     final int bonus = _offeredBonus.toInt();
     // Modify the wrestler object
     final w = widget.wrestler
@@ -106,7 +128,8 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
       ..contractWeeks = _offeredWeeks
       ..hasCreativeControl = _creativeControl
       ..isHoldingOut = false
-      ..contractedPop = widget.wrestler.pop;
+      ..contractedPop = widget.wrestler.pop
+      ..holdoutCooldownUntilWeek = gameState.absoluteWeek + 12;
 
     // Deduct upfront signing bonus through Master Ledger
     if (bonus > 0) {
@@ -221,6 +244,14 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
 
   Widget _buildSandbox(GameState gameState, {required bool isDesktop}) {
     int maxWeeks = _isSpecialAttraction ? 12 : 52; // 🚨 MAX 12 WEEKS FOR BOSSES
+    final int marketValue = _computeMarketValue(gameState);
+    final double maxSalarySlider =
+        (marketValue * 2.0 / 100).ceil() * 100.0 < 20000.0
+            ? 20000.0
+            : (marketValue * 2.0 / 100).ceil() * 100.0;
+    final double sliderSalaryValue =
+        _offeredSalary.clamp(100.0, maxSalarySlider);
+    final int salaryDivisions = ((maxSalarySlider - 100.0) / 100.0).round().clamp(1, 500);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,7 +266,7 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
-                child: Text("Budget: \$${gameState.cash.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", style: const TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                child: Text("Budget: \$${_formatMoney(gameState.cash)}", style: const TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -247,12 +278,62 @@ class _ContractNegotiationDialogState extends ConsumerState<ContractNegotiationD
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FittedBox(fit: BoxFit.scaleDown, child: Text("Upfront Signing Bonus: \$${_offeredBonus.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
+                // Current Weekly Salary vs Estimated Market Value strip
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF121212),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFFD740).withOpacity(0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "CURRENT WEEKLY SALARY",
+                              style: TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "\$${_formatMoney(widget.wrestler.salary)}/wk",
+                              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900, fontFamily: "Monospace"),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(width: 1, height: 28, color: Colors.white12),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              "EST. MARKET VALUE",
+                              style: TextStyle(color: Color(0xFFFFD740), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "\$${_formatMoney(marketValue)}/wk",
+                              style: const TextStyle(color: Color(0xFFFFD740), fontSize: 13, fontWeight: FontWeight.w900, fontFamily: "Monospace"),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                FittedBox(fit: BoxFit.scaleDown, child: Text("Upfront Signing Bonus: \$${_formatMoney(_offeredBonus.toInt())}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
                 Slider(value: _offeredBonus, min: 0, max: 100000, divisions: 100, activeColor: Colors.green, onChanged: _isNegotiating ? (val) => setState(() => _offeredBonus = val) : null),
                 const SizedBox(height: 10),
 
-                FittedBox(fit: BoxFit.scaleDown, child: Text("Weekly Appearance Pay: \$${_offeredSalary.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
-                Slider(value: _offeredSalary, min: 500, max: 20000, divisions: 195, activeColor: Colors.blueAccent, onChanged: _isNegotiating ? (val) => setState(() => _offeredSalary = val) : null),
+                FittedBox(fit: BoxFit.scaleDown, child: Text("Weekly Appearance Pay: \$${_formatMoney(sliderSalaryValue.toInt())}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
+                Slider(value: sliderSalaryValue, min: 100, max: maxSalarySlider, divisions: salaryDivisions, activeColor: Colors.blueAccent, onChanged: _isNegotiating ? (val) => setState(() => _offeredSalary = val) : null),
                 const SizedBox(height: 10),
 
                 // 🚨 SPECIAL ATTRACTION WARNING UI 

@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/isar_compat.dart';
 import '../data/isar_service.dart';
@@ -144,6 +144,9 @@ class RosterNotifier extends StateNotifier<RosterState> {
     _init();
   }
 
+  @visibleForTesting
+  RosterNotifier.forTest(this.ref, RosterState initialState) : super(initialState);
+
   Future<void> _init() async {
     if (kIsWeb) {
       _seedInMemoryRoster();
@@ -214,35 +217,54 @@ class RosterNotifier extends StateNotifier<RosterState> {
   }
 
   // 🚨 THE NEW DYNAMIC ECONOMY CALCULATOR 🚨
-  int calculateDynamicSalary(int pop, int greed, int venueLevel, int companyCash) {
+  static int computeDynamicSalary(
+    int pop,
+    int greed,
+    int venueLevel,
+    int companyCash,
+  ) {
     // 1. Base Scale: Exponential growth for top stars
     double baseValue = pop * 12.0;
     if (pop >= 70) baseValue = pop * 25.0;
     if (pop >= 85) baseValue = pop * 60.0;
     if (pop >= 95) baseValue = pop * 100.0;
 
-    // 2. The Venue Tax: Indie Tier 1 stays affordable for 24-wrestler rosters; scales up with larger venues
-    double venueMultiplier = 0.45;
-    if (venueLevel == 2) venueMultiplier = 1.2;
-    if (venueLevel == 3) venueMultiplier = 3.5;
-    if (venueLevel == 4) venueMultiplier = 9.0;
+    // 2. Smoothed Venue Multiplier (removes brutal L2->L3->L4 cliff)
+    double venueMultiplier = 0.65;
+    if (venueLevel == 2) venueMultiplier = 1.15;
+    if (venueLevel == 3) venueMultiplier = 2.0;
+    if (venueLevel >= 4) venueMultiplier = 3.5;
 
     // 3. The Greed Factor (0.7x to 1.7x)
     double greedMultiplier = 0.7 + (greed / 100.0);
 
     // 4. The Wealth Tax (or Desperation Discount)
     double wealthTax = 1.0;
-    if (companyCash > 5000000) wealthTax = 1.5;
-    else if (companyCash > 1000000) wealthTax = 1.25;
-    else if (companyCash < 25000) wealthTax = 0.85; // Wrestlers take a cut to help a struggling company!
+    if (companyCash > 5000000) {
+      wealthTax = 1.5;
+    } else if (companyCash > 1000000) {
+      wealthTax = 1.25;
+    } else if (companyCash < 25000) {
+      wealthTax = 0.85; // Wrestlers take a cut to help a struggling company!
+    }
 
-    int finalSalary = (baseValue * venueMultiplier * greedMultiplier * wealthTax).toInt();
-    
+    int finalSalary =
+        (baseValue * venueMultiplier * greedMultiplier * wealthTax).toInt();
+
     // Round to the nearest 100 for clean UI numbers (e.g. $15,400 instead of $15,432)
     int roundedSalary = (finalSalary / 100).round() * 100;
     if (roundedSalary < 100) roundedSalary = 100; // Absolute floor
 
     return roundedSalary;
+  }
+
+  int calculateDynamicSalary(
+    int pop,
+    int greed,
+    int venueLevel,
+    int companyCash,
+  ) {
+    return computeDynamicSalary(pop, greed, venueLevel, companyCash);
   }
 
   Future<void> loadRoster() async {
@@ -470,12 +492,23 @@ class RosterNotifier extends StateNotifier<RosterState> {
       }
     });
 
+    final Set<String> showHeatedPairs = {};
+
     Match mainEvent = completedCard.last;
     String w1 = mainEvent.winnerName;
     String w2 = mainEvent.loserName;
-    
-    if (mainEvent.rating >= 3.0 && w1.isNotEmpty && w2.isNotEmpty && w1 != "Draw" && w2 != "Draw") {
-      await addMatchInteraction(w1, w2);
+
+    if (mainEvent.rating >= 3.0 &&
+        w1.isNotEmpty &&
+        w2.isNotEmpty &&
+        w1 != "Draw" &&
+        w2 != "Draw" &&
+        w1 != "Unknown" &&
+        w2 != "Unknown") {
+      final pairKey = GameNotifier.canonicalPairKey(w1, w2);
+      if (showHeatedPairs.add(pairKey)) {
+        await addMatchInteraction(w1, w2);
+      }
     }
 
     for (int i = 0; i < completedCard.length - 1; i++) {
@@ -483,8 +516,17 @@ class RosterNotifier extends StateNotifier<RosterState> {
       String mw1 = m.winnerName;
       String mw2 = m.loserName;
 
-      if (m.rating >= 4.0 && mw1.isNotEmpty && mw2.isNotEmpty && mw1 != "Draw" && mw2 != "Draw") {
-        await addMatchInteraction(mw1, mw2);
+      if (m.rating >= 4.0 &&
+          mw1.isNotEmpty &&
+          mw2.isNotEmpty &&
+          mw1 != "Draw" &&
+          mw2 != "Draw" &&
+          mw1 != "Unknown" &&
+          mw2 != "Unknown") {
+        final pairKey = GameNotifier.canonicalPairKey(mw1, mw2);
+        if (showHeatedPairs.add(pairKey)) {
+          await addMatchInteraction(mw1, mw2);
+        }
       }
     }
   }
@@ -650,16 +692,18 @@ class RosterNotifier extends StateNotifier<RosterState> {
           // Contract Still Active -> Check for Holdouts!
           else {
             if (!w.isHoldingOut && w.companyId == 0) {
-              int currentMarketValue = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
-              
-              bool popSpikeHoldout = w.pop >= (w.contractedPop + 15);
-              // 🚨 THE FIX: If they are making less than 50% of what they deserve at your new venue level, they hold out!
-              bool severelyUnderpaid = w.salary < (currentMarketValue * 0.5);
+              if (absoluteWeek >= w.holdoutCooldownUntilWeek) {
+                int currentMarketValue = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
+                
+                bool popSpikeHoldout = w.pop >= (w.contractedPop + 15);
+                // 🚨 THE FIX: If they are making less than 50% of what they deserve at your new venue level, they hold out!
+                bool severelyUnderpaid = w.salary < (currentMarketValue * 0.5);
 
-              if ((popSpikeHoldout || severelyUnderpaid) && w.greed >= 60) {
-                w.isHoldingOut = true; 
-                w.morale = 0; 
-                playerHoldouts.add(w.name);
+                if ((popSpikeHoldout || severelyUnderpaid) && w.greed >= 60) {
+                  w.isHoldingOut = true; 
+                  w.morale = 0; 
+                  playerHoldouts.add(w.name);
+                }
               }
             } else if (w.isHoldingOut) {
               w.morale = 0; 
@@ -689,10 +733,12 @@ class RosterNotifier extends StateNotifier<RosterState> {
     }
 
     final gameState = ref.read(gameProvider);
+    final int absoluteWeek = gameState.absoluteWeek;
 
     await _isar!.writeTxn(() async { 
       wrestler.companyId = 0; 
       wrestler.contractedPop = wrestler.pop;
+      wrestler.holdoutCooldownUntilWeek = absoluteWeek + 12;
       if (!preserveNegotiatedTerms) {
         wrestler.contractWeeks = 12 + _rng.nextInt(12);
         // When signed directly without custom negotiation, adjust salary to promotion's wealth/venue
@@ -1457,6 +1503,7 @@ class RosterNotifier extends StateNotifier<RosterState> {
       w.isHoldingOut = false;
       w.academyReadyWeeks = 0;
       w.contractedPop = w.pop;
+      w.holdoutCooldownUntilWeek = gameState.absoluteWeek + 12;
       w.salary = newSalary;
       w.contractWeeks = 24;
       w.morale = (w.morale + 15).clamp(0, 100);
@@ -1546,6 +1593,8 @@ class RosterNotifier extends StateNotifier<RosterState> {
       if (w.pop > w.popPotential) w.popPotential = w.pop;
       w.morale = (w.morale + 20).clamp(0, 100);
       w.retirementWeeksLeft = null; // Extends career on limited PPV schedule
+      w.contractedPop = w.pop;
+      w.holdoutCooldownUntilWeek = gameState.absoluteWeek + 12;
       w.salary = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
       await _isar!.wrestlers.put(w);
     });
@@ -1678,6 +1727,7 @@ class RosterNotifier extends StateNotifier<RosterState> {
         w.morale = 100; 
         w.isHoldingOut = false; 
         w.contractedPop = w.pop; 
+        w.holdoutCooldownUntilWeek = gameState.absoluteWeek + 12;
         w.salary = calculateDynamicSalary(w.pop, w.greed, gameState.venueLevel, gameState.cash);
       }
 
@@ -1877,6 +1927,218 @@ class RosterNotifier extends StateNotifier<RosterState> {
     if (_isar == null) return;
     await _isar!.writeTxn(() async { await _isar!.wrestlers.putAll(newRoster); });
     await loadRoster();
+  }
+
+  /// Wave 2 Locker Room Play: Immediately restore +35 Stamina (clamped 100) for 1-3 roster stars.
+  /// Works cleanly on both native Isar and Web/test in-memory state.
+  Future<List<String>> applyPrivateTrainerIceBaths(List<int> wrestlerIds) async {
+    final Set<int> targetSet = wrestlerIds.toSet();
+    final List<String> updatedNames = [];
+
+    if (_isar != null) {
+      await _isar!.writeTxn(() async {
+        final List<Wrestler> toPut = [];
+        for (final id in targetSet) {
+          final w = await _isar!.wrestlers.get(id);
+          if (w != null && w.companyId == 0) {
+            w.stamina = (w.stamina + 35).clamp(0, 100);
+            toPut.add(w);
+            updatedNames.add(w.name);
+          }
+        }
+        if (toPut.isNotEmpty) {
+          await _isar!.wrestlers.putAll(toPut);
+        }
+      });
+      await loadRoster();
+    }
+
+    // Always synchronize in-memory state (essential for Web & unit tests)
+    final updatedRoster = state.roster.map((w) {
+      if (targetSet.contains(w.id)) {
+        if (!updatedNames.contains(w.name)) {
+          w.stamina = (w.stamina + 35).clamp(0, 100);
+          updatedNames.add(w.name);
+        }
+      }
+      return w;
+    }).toList();
+    state = state.copyWith(roster: updatedRoster);
+    return updatedNames;
+  }
+
+  /// Wave 2 Locker Room Play: Immediately end 1 holdout, set Morale to 70, and apply
+  /// an 8-week holdout cooldown without changing base salary.
+  Future<String?> applyUnderTheTableEnvelope(
+    int wrestlerId,
+    int absoluteWeek,
+  ) async {
+    String? targetName;
+
+    if (_isar != null) {
+      await _isar!.writeTxn(() async {
+        final w = await _isar!.wrestlers.get(wrestlerId);
+        if (w != null && w.companyId == 0) {
+          w.isHoldingOut = false;
+          w.morale = 70;
+          w.holdoutCooldownUntilWeek = absoluteWeek + 8;
+          await _isar!.wrestlers.put(w);
+          targetName = w.name;
+        }
+      });
+      await loadRoster();
+    }
+
+    final updatedRoster = state.roster.map((w) {
+      if (w.id == wrestlerId) {
+        w.isHoldingOut = false;
+        w.morale = 70;
+        w.holdoutCooldownUntilWeek = absoluteWeek + 8;
+        targetName ??= w.name;
+      }
+      return w;
+    }).toList();
+    state = state.copyWith(roster: updatedRoster);
+    return targetName;
+  }
+
+  /// Wave 2 Show Play helper: boost or set rivalry heat (e.g. Off-Script Shoot +30, Screwjob -> 100).
+  Future<void> setOrBoostRivalryHeat(
+    String w1,
+    String w2, {
+    int delta = 0,
+    int? minHeat,
+  }) async {
+    if (w1.isEmpty || w2.isEmpty || w1 == w2) return;
+
+    if (_isar != null) {
+      try {
+        await _isar!.writeTxn(() async {
+          final allRivalries = await _isar!.rivalrys.where().findAll();
+          Rivalry? existing;
+          for (final r in allRivalries) {
+            if ((r.wrestler1Name == w1 && r.wrestler2Name == w2) ||
+                (r.wrestler1Name == w2 && r.wrestler2Name == w1)) {
+              existing = r;
+              break;
+            }
+          }
+          if (existing != null) {
+            int nextHeat = (existing.heat + delta).clamp(0, 100);
+            if (minHeat != null && nextHeat < minHeat) nextHeat = minHeat.clamp(0, 100);
+            existing.heat = nextHeat;
+            existing.status = RivalryStatus.active;
+            await _isar!.rivalrys.put(existing);
+            if (existing.heat >= 60) {
+              await ref.read(gameProvider.notifier).unlockMilestone("red_hot");
+            }
+            if (existing.heat >= 90) {
+              await ref.read(gameProvider.notifier).unlockMilestone("legendary_grudge");
+            }
+          } else {
+            int initialHeat = (40 + delta).clamp(40, 100);
+            if (minHeat != null && initialHeat < minHeat) {
+              initialHeat = minHeat.clamp(0, 100);
+            }
+            await _isar!.rivalrys.put(
+              Rivalry(
+                wrestler1Name: w1,
+                wrestler2Name: w2,
+                heat: initialHeat,
+                durationWeeks: 0,
+                status: RivalryStatus.active,
+              ),
+            );
+            await ref.read(gameProvider.notifier).unlockMilestone("first_feud");
+            if (initialHeat >= 60) {
+              await ref.read(gameProvider.notifier).unlockMilestone("red_hot");
+            }
+            if (initialHeat >= 90) {
+              await ref.read(gameProvider.notifier).unlockMilestone("legendary_grudge");
+            }
+          }
+        });
+        await loadRoster();
+        return;
+      } catch (_) {}
+    }
+
+    // In-memory / Web fallback
+    final updated = List<UIRivalry>.from(state.activeRivalries);
+    final idx = updated.indexWhere((r) =>
+        (r.wrestlerA.name == w1 && r.wrestlerB.name == w2) ||
+        (r.wrestlerA.name == w2 && r.wrestlerB.name == w1));
+    if (idx != -1) {
+      final cur = updated[idx];
+      int nextHeat = (cur.heat + delta).clamp(0, 100);
+      if (minHeat != null && nextHeat < minHeat) nextHeat = minHeat.clamp(0, 100);
+      updated[idx] = UIRivalry(
+        wrestlerA: cur.wrestlerA,
+        wrestlerB: cur.wrestlerB,
+        name: cur.name,
+        heat: nextHeat,
+        durationWeeks: cur.durationWeeks,
+      );
+      state = state.copyWith(activeRivalries: updated);
+    } else {
+      final wA = state.roster.where((w) => w.name == w1).firstOrNull;
+      final wB = state.roster.where((w) => w.name == w2).firstOrNull;
+      if (wA != null && wB != null) {
+        int initialHeat = (40 + delta).clamp(40, 100);
+        if (minHeat != null && initialHeat < minHeat) {
+          initialHeat = minHeat.clamp(0, 100);
+        }
+        updated.add(
+          UIRivalry(
+            wrestlerA: wA,
+            wrestlerB: wB,
+            name: "${wA.name} vs ${wB.name}",
+            heat: initialHeat,
+            durationWeeks: 0,
+          ),
+        );
+        state = state.copyWith(activeRivalries: updated);
+      }
+    }
+  }
+
+  /// Wave 2 helper: adjust morale for named roster stars (optional minGreed filter).
+  Future<void> adjustWrestlerMoraleByNames(
+    List<String> names,
+    int delta, {
+    int? minGreed,
+  }) async {
+    if (names.isEmpty || delta == 0) return;
+    final Set<String> nameSet = names.toSet();
+
+    if (_isar != null) {
+      await _isar!.writeTxn(() async {
+        final allPlayer =
+            await _isar!.wrestlers.filter().companyIdEqualTo(0).findAll();
+        final List<Wrestler> toPut = [];
+        for (final w in allPlayer) {
+          if (nameSet.contains(w.name) &&
+              (minGreed == null || w.greed >= minGreed)) {
+            w.morale = (w.morale + delta).clamp(0, 100);
+            toPut.add(w);
+          }
+        }
+        if (toPut.isNotEmpty) {
+          await _isar!.wrestlers.putAll(toPut);
+        }
+      });
+      await loadRoster();
+      return;
+    }
+
+    final updatedRoster = state.roster.map((w) {
+      if (nameSet.contains(w.name) &&
+          (minGreed == null || w.greed >= minGreed)) {
+        w.morale = (w.morale + delta).clamp(0, 100);
+      }
+      return w;
+    }).toList();
+    state = state.copyWith(roster: updatedRoster);
   }
 }
 

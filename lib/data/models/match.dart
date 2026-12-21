@@ -50,6 +50,13 @@ class Match {
 
   final wrestlers = IsarLinks<Wrestler>();
 
+  @ignore
+  final List<Wrestler> inMemoryParticipants = [];
+
+  @ignore
+  List<Wrestler> get effectiveParticipants =>
+      wrestlers.isNotEmpty ? wrestlers.toList() : inMemoryParticipants;
+
   Match({
     this.type = MatchType.standard,
     this.agentNote = AgentNote.standard,

@@ -80,6 +80,8 @@ class Wrestler {
 
   // 🚨 NEW: The 8-week lockout timer for Mega-Stars entering Free Agency
   int cooldownUntilWeek = 0; 
+  int holdoutCooldownUntilWeek = 0;
+  int bonusEmailCooldownUntilWeek = 0;
 
   bool hasCreativeControl = false; 
   bool isHoldingOut = false;       

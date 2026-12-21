@@ -22,103 +22,108 @@ const GameSaveSchema = CollectionSchema(
       name: r'activeAcademyCoach',
       type: IsarType.string,
     ),
-    r'cash': PropertySchema(
+    r'backstageStateJson': PropertySchema(
       id: 1,
+      name: r'backstageStateJson',
+      type: IsarType.string,
+    ),
+    r'cash': PropertySchema(
+      id: 2,
       name: r'cash',
       type: IsarType.long,
     ),
     r'fans': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'fans',
       type: IsarType.long,
     ),
     r'isFullGameUnlocked': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'isFullGameUnlocked',
       type: IsarType.bool,
     ),
     r'ledgerJson': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'ledgerJson',
       type: IsarType.stringList,
     ),
     r'pendingLedgerJson': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'pendingLedgerJson',
       type: IsarType.string,
     ),
     r'premierPpvIndex': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'premierPpvIndex',
       type: IsarType.long,
     ),
     r'promotionName': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'promotionName',
       type: IsarType.string,
     ),
     r'reputation': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'reputation',
       type: IsarType.long,
     ),
     r'scoutingLimitsJson': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'scoutingLimitsJson',
       type: IsarType.string,
     ),
     r'techAcademy': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'techAcademy',
       type: IsarType.long,
     ),
     r'techAudio': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'techAudio',
       type: IsarType.long,
     ),
     r'techBroadcast': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'techBroadcast',
       type: IsarType.long,
     ),
     r'techMedical': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'techMedical',
       type: IsarType.long,
     ),
     r'techPyro': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'techPyro',
       type: IsarType.long,
     ),
     r'trainedThisWeekNames': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'trainedThisWeekNames',
       type: IsarType.stringList,
     ),
     r'tvShowName': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'tvShowName',
       type: IsarType.string,
     ),
     r'tvWarningStrikes': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'tvWarningStrikes',
       type: IsarType.long,
     ),
     r'venueLevel': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'venueLevel',
       type: IsarType.long,
     ),
     r'week': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'week',
       type: IsarType.long,
     ),
     r'year': PropertySchema(
-      id: 20,
+      id: 21,
       name: r'year',
       type: IsarType.long,
     )
@@ -145,6 +150,12 @@ int _gameSaveEstimateSize(
   var bytesCount = offsets.last;
   {
     final value = object.activeAcademyCoach;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.backstageStateJson;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -192,26 +203,27 @@ void _gameSaveSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeString(offsets[0], object.activeAcademyCoach);
-  writer.writeLong(offsets[1], object.cash);
-  writer.writeLong(offsets[2], object.fans);
-  writer.writeBool(offsets[3], object.isFullGameUnlocked);
-  writer.writeStringList(offsets[4], object.ledgerJson);
-  writer.writeString(offsets[5], object.pendingLedgerJson);
-  writer.writeLong(offsets[6], object.premierPpvIndex);
-  writer.writeString(offsets[7], object.promotionName);
-  writer.writeLong(offsets[8], object.reputation);
-  writer.writeString(offsets[9], object.scoutingLimitsJson);
-  writer.writeLong(offsets[10], object.techAcademy);
-  writer.writeLong(offsets[11], object.techAudio);
-  writer.writeLong(offsets[12], object.techBroadcast);
-  writer.writeLong(offsets[13], object.techMedical);
-  writer.writeLong(offsets[14], object.techPyro);
-  writer.writeStringList(offsets[15], object.trainedThisWeekNames);
-  writer.writeString(offsets[16], object.tvShowName);
-  writer.writeLong(offsets[17], object.tvWarningStrikes);
-  writer.writeLong(offsets[18], object.venueLevel);
-  writer.writeLong(offsets[19], object.week);
-  writer.writeLong(offsets[20], object.year);
+  writer.writeString(offsets[1], object.backstageStateJson);
+  writer.writeLong(offsets[2], object.cash);
+  writer.writeLong(offsets[3], object.fans);
+  writer.writeBool(offsets[4], object.isFullGameUnlocked);
+  writer.writeStringList(offsets[5], object.ledgerJson);
+  writer.writeString(offsets[6], object.pendingLedgerJson);
+  writer.writeLong(offsets[7], object.premierPpvIndex);
+  writer.writeString(offsets[8], object.promotionName);
+  writer.writeLong(offsets[9], object.reputation);
+  writer.writeString(offsets[10], object.scoutingLimitsJson);
+  writer.writeLong(offsets[11], object.techAcademy);
+  writer.writeLong(offsets[12], object.techAudio);
+  writer.writeLong(offsets[13], object.techBroadcast);
+  writer.writeLong(offsets[14], object.techMedical);
+  writer.writeLong(offsets[15], object.techPyro);
+  writer.writeStringList(offsets[16], object.trainedThisWeekNames);
+  writer.writeString(offsets[17], object.tvShowName);
+  writer.writeLong(offsets[18], object.tvWarningStrikes);
+  writer.writeLong(offsets[19], object.venueLevel);
+  writer.writeLong(offsets[20], object.week);
+  writer.writeLong(offsets[21], object.year);
 }
 
 GameSave _gameSaveDeserialize(
@@ -222,27 +234,28 @@ GameSave _gameSaveDeserialize(
 ) {
   final object = GameSave();
   object.activeAcademyCoach = reader.readStringOrNull(offsets[0]);
-  object.cash = reader.readLong(offsets[1]);
-  object.fans = reader.readLong(offsets[2]);
+  object.backstageStateJson = reader.readStringOrNull(offsets[1]);
+  object.cash = reader.readLong(offsets[2]);
+  object.fans = reader.readLong(offsets[3]);
   object.id = id;
-  object.isFullGameUnlocked = reader.readBool(offsets[3]);
-  object.ledgerJson = reader.readStringList(offsets[4]) ?? [];
-  object.pendingLedgerJson = reader.readStringOrNull(offsets[5]);
-  object.premierPpvIndex = reader.readLong(offsets[6]);
-  object.promotionName = reader.readString(offsets[7]);
-  object.reputation = reader.readLong(offsets[8]);
-  object.scoutingLimitsJson = reader.readStringOrNull(offsets[9]);
-  object.techAcademy = reader.readLongOrNull(offsets[10]);
-  object.techAudio = reader.readLong(offsets[11]);
-  object.techBroadcast = reader.readLong(offsets[12]);
-  object.techMedical = reader.readLong(offsets[13]);
-  object.techPyro = reader.readLong(offsets[14]);
-  object.trainedThisWeekNames = reader.readStringList(offsets[15]);
-  object.tvShowName = reader.readString(offsets[16]);
-  object.tvWarningStrikes = reader.readLongOrNull(offsets[17]);
-  object.venueLevel = reader.readLong(offsets[18]);
-  object.week = reader.readLong(offsets[19]);
-  object.year = reader.readLong(offsets[20]);
+  object.isFullGameUnlocked = reader.readBool(offsets[4]);
+  object.ledgerJson = reader.readStringList(offsets[5]) ?? [];
+  object.pendingLedgerJson = reader.readStringOrNull(offsets[6]);
+  object.premierPpvIndex = reader.readLong(offsets[7]);
+  object.promotionName = reader.readString(offsets[8]);
+  object.reputation = reader.readLong(offsets[9]);
+  object.scoutingLimitsJson = reader.readStringOrNull(offsets[10]);
+  object.techAcademy = reader.readLongOrNull(offsets[11]);
+  object.techAudio = reader.readLong(offsets[12]);
+  object.techBroadcast = reader.readLong(offsets[13]);
+  object.techMedical = reader.readLong(offsets[14]);
+  object.techPyro = reader.readLong(offsets[15]);
+  object.trainedThisWeekNames = reader.readStringList(offsets[16]);
+  object.tvShowName = reader.readString(offsets[17]);
+  object.tvWarningStrikes = reader.readLongOrNull(offsets[18]);
+  object.venueLevel = reader.readLong(offsets[19]);
+  object.week = reader.readLong(offsets[20]);
+  object.year = reader.readLong(offsets[21]);
   return object;
 }
 
@@ -256,27 +269,27 @@ P _gameSaveDeserializeProp<P>(
     case 0:
       return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
       return (reader.readLong(offset)) as P;
     case 3:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 4:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readBool(offset)) as P;
     case 5:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readStringList(offset) ?? []) as P;
     case 6:
-      return (reader.readLong(offset)) as P;
-    case 7:
-      return (reader.readString(offset)) as P;
-    case 8:
-      return (reader.readLong(offset)) as P;
-    case 9:
       return (reader.readStringOrNull(offset)) as P;
-    case 10:
-      return (reader.readLongOrNull(offset)) as P;
-    case 11:
+    case 7:
       return (reader.readLong(offset)) as P;
+    case 8:
+      return (reader.readString(offset)) as P;
+    case 9:
+      return (reader.readLong(offset)) as P;
+    case 10:
+      return (reader.readStringOrNull(offset)) as P;
+    case 11:
+      return (reader.readLongOrNull(offset)) as P;
     case 12:
       return (reader.readLong(offset)) as P;
     case 13:
@@ -284,16 +297,18 @@ P _gameSaveDeserializeProp<P>(
     case 14:
       return (reader.readLong(offset)) as P;
     case 15:
-      return (reader.readStringList(offset)) as P;
-    case 16:
-      return (reader.readString(offset)) as P;
-    case 17:
-      return (reader.readLongOrNull(offset)) as P;
-    case 18:
       return (reader.readLong(offset)) as P;
+    case 16:
+      return (reader.readStringList(offset)) as P;
+    case 17:
+      return (reader.readString(offset)) as P;
+    case 18:
+      return (reader.readLongOrNull(offset)) as P;
     case 19:
       return (reader.readLong(offset)) as P;
     case 20:
+      return (reader.readLong(offset)) as P;
+    case 21:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -538,6 +553,160 @@ extension GameSaveQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'activeAcademyCoach',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'backstageStateJson',
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'backstageStateJson',
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'backstageStateJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'backstageStateJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'backstageStateJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'backstageStateJson',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'backstageStateJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'backstageStateJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'backstageStateJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'backstageStateJson',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'backstageStateJson',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+      backstageStateJsonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'backstageStateJson',
         value: '',
       ));
     });
@@ -2401,6 +2570,19 @@ extension GameSaveQuerySortBy on QueryBuilder<GameSave, GameSave, QSortBy> {
     });
   }
 
+  QueryBuilder<GameSave, GameSave, QAfterSortBy> sortByBackstageStateJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'backstageStateJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterSortBy>
+      sortByBackstageStateJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'backstageStateJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<GameSave, GameSave, QAfterSortBy> sortByCash() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'cash', Sort.asc);
@@ -2632,6 +2814,19 @@ extension GameSaveQuerySortThenBy
       thenByActiveAcademyCoachDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'activeAcademyCoach', Sort.desc);
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterSortBy> thenByBackstageStateJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'backstageStateJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterSortBy>
+      thenByBackstageStateJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'backstageStateJson', Sort.desc);
     });
   }
 
@@ -2876,6 +3071,14 @@ extension GameSaveQueryWhereDistinct
     });
   }
 
+  QueryBuilder<GameSave, GameSave, QDistinct> distinctByBackstageStateJson(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'backstageStateJson',
+          caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<GameSave, GameSave, QDistinct> distinctByCash() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'cash');
@@ -3016,6 +3219,13 @@ extension GameSaveQueryProperty
       activeAcademyCoachProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'activeAcademyCoach');
+    });
+  }
+
+  QueryBuilder<GameSave, String?, QQueryOperations>
+      backstageStateJsonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'backstageStateJson');
     });
   }
 
