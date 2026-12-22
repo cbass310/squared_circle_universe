@@ -1,0 +1,18 @@
+"DepotBuild"
+{
+	"DepotID" "YOUR_WIN64_FULL_DEPOT_ID"
+	"ContentRoot" "..\content\win64_full\"
+
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+
+	"FileExclusion" "*.pdb"
+	"FileExclusion" "*.ilk"
+	"FileExclusion" "*.exp"
+	"FileExclusion" "*.lib"
+	"FileExclusion" ".gitkeep"
+}

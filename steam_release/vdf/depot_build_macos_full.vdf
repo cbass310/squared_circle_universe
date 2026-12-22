@@ -1,0 +1,16 @@
+"DepotBuild"
+{
+	"DepotID" "YOUR_MACOS_FULL_DEPOT_ID"
+	"ContentRoot" "..\content\macos_full\"
+
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+
+	"FileExclusion" "*.dSYM"
+	"FileExclusion" ".DS_Store"
+	"FileExclusion" ".gitkeep"
+}

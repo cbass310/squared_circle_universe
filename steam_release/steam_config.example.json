@@ -1,0 +1,19 @@
+{
+  "_comment": "Copy this file to steam_config.local.json (gitignored) and fill in your real Steamworks IDs & login before running upload_steam.ps1 / upload_steam.sh.",
+  "version": "1.2.5+6",
+  "steamcmd_path": "C:\\steamcmd\\steamcmd.exe",
+  "steam_username": "YOUR_STEAM_BUILD_ACCOUNT",
+  "set_live_branch": "",
+  "full": {
+    "app_id": "YOUR_FULL_APP_ID",
+    "win64_depot_id": "YOUR_WIN64_FULL_DEPOT_ID",
+    "macos_depot_id": "YOUR_MACOS_FULL_DEPOT_ID",
+    "linux_depot_id": "YOUR_LINUX_FULL_DEPOT_ID"
+  },
+  "demo": {
+    "app_id": "YOUR_DEMO_APP_ID",
+    "win64_depot_id": "YOUR_WIN64_DEMO_DEPOT_ID",
+    "macos_depot_id": "YOUR_MACOS_DEMO_DEPOT_ID",
+    "linux_depot_id": "YOUR_LINUX_DEMO_DEPOT_ID"
+  }
+}

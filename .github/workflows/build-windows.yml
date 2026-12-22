@@ -22,12 +22,19 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Read version from pubspec.yaml
+        id: ver
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^\+\s]+)').Matches[0].Groups[1].Value
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Build Windows x64 Release
         run: flutter build windows --release
 
       - name: Upload Release Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SquaredCircleTycoon_v1.1.0_Win64
+          name: SquaredCircleTycoon_v${{ steps.ver.outputs.version }}_Win64
           path: build/windows/x64/runner/Release/
           retention-days: 14

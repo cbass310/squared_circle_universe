@@ -1,0 +1,23 @@
+// SteamPipe App Build Script — Squared Circle Tycoon (FULL APPLICATION)
+// Replace YOUR_FULL_APP_ID and YOUR_*_DEPOT_ID with your Steamworks IDs
+// (or use steam_release/scripts/upload_steam.ps1 with steam_config.local.json).
+"AppBuild"
+{
+	"AppID" "YOUR_FULL_APP_ID"
+	"Desc" "Squared Circle Tycoon v1.2.5+6 — Full Release"
+	"Preview" "0"
+	"Local" ""
+	"SetLive" ""
+	"ContentRoot" "..\content\"
+	"BuildOutput" "..\output\"
+
+	"Depots"
+	{
+		// Windows x64 Full Build (squared_circle_tycoon.exe)
+		"YOUR_WIN64_FULL_DEPOT_ID" "depot_build_win64_full.vdf"
+
+		// Uncomment after staging macOS / Linux builds in content/:
+		// "YOUR_MACOS_FULL_DEPOT_ID" "depot_build_macos_full.vdf"
+		// "YOUR_LINUX_FULL_DEPOT_ID" "depot_build_linux_full.vdf"
+	}
+}

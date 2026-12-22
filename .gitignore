@@ -43,3 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# SteamPipe & multi-platform release staging/output binaries & local secrets
+/steam_release/steam_config.local.json
+/steam_release/content/*
+!/steam_release/content/.gitkeep
+/steam_release/output/*
+!/steam_release/output/.gitkeep
+/steam_release/dist/*
+!/steam_release/dist/.gitkeep

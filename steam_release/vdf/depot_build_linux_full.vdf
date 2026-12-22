@@ -1,0 +1,14 @@
+"DepotBuild"
+{
+	"DepotID" "YOUR_LINUX_FULL_DEPOT_ID"
+	"ContentRoot" "..\content\linux_full\"
+
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+
+	"FileExclusion" ".gitkeep"
+}

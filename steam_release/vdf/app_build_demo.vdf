@@ -1,0 +1,24 @@
+// SteamPipe App Build Script — Squared Circle Tycoon (4-WEEK DEMO)
+// Built with: --dart-define=DEMO_MODE=true
+// Replace YOUR_DEMO_APP_ID and YOUR_*_DEPOT_ID with your Steamworks Demo IDs
+// (or use steam_release/scripts/upload_steam.ps1 with steam_config.local.json).
+"AppBuild"
+{
+	"AppID" "YOUR_DEMO_APP_ID"
+	"Desc" "Squared Circle Tycoon v1.2.5+6 — 4-Week Playable Demo"
+	"Preview" "0"
+	"Local" ""
+	"SetLive" ""
+	"ContentRoot" "..\content\"
+	"BuildOutput" "..\output\"
+
+	"Depots"
+	{
+		// Windows x64 Demo Build (squared_circle_tycoon.exe, DEMO_MODE=true)
+		"YOUR_WIN64_DEMO_DEPOT_ID" "depot_build_win64_demo.vdf"
+
+		// Uncomment after staging macOS / Linux demo builds in content/:
+		// "YOUR_MACOS_DEMO_DEPOT_ID" "depot_build_macos_demo.vdf"
+		// "YOUR_LINUX_DEMO_DEPOT_ID" "depot_build_linux_demo.vdf"
+	}
+}

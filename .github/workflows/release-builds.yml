@@ -1,0 +1,272 @@
+name: Multi-Platform Release Builds (Steam, Demo, Web, Mobile)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_windows_full:
+        description: 'Build Windows x64 Full App (Steam / itch.io)'
+        required: false
+        type: boolean
+        default: true
+      build_windows_demo:
+        description: 'Build Windows x64 4-Week Demo (Steam Demo / itch.io)'
+        required: false
+        type: boolean
+        default: true
+      build_web_demo:
+        description: 'Build Web 4-Week Browser Demo (itch.io HTML5)'
+        required: false
+        type: boolean
+        default: true
+      build_android:
+        description: 'Build Android Release APK & Play Store AAB'
+        required: false
+        type: boolean
+        default: true
+      build_macos:
+        description: 'Build macOS Full App & 4-Week Demo (Steam / itch.io)'
+        required: false
+        type: boolean
+        default: false
+      build_linux:
+        description: 'Build Linux x64 Full App & 4-Week Demo (Steam / itch.io)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  meta:
+    name: Read Version & Run Tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.short_version }}
+      full_version: ${{ steps.ver.outputs.full_version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Read version from pubspec.yaml
+        id: ver
+        run: |
+          FULL_VER=$(grep -E '^version:' pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')
+          SHORT_VER="${FULL_VER%%+*}"
+          echo "full_version=$FULL_VER" >> "$GITHUB_OUTPUT"
+          echo "short_version=$SHORT_VER" >> "$GITHUB_OUTPUT"
+          echo "Detected release version: $FULL_VER (short: $SHORT_VER)"
+
+      - name: Install dependencies & run tests
+        run: |
+          flutter pub get
+          flutter test
+
+  windows-x64:
+    name: Windows x64 (Full & Demo)
+    needs: meta
+    if: ${{ inputs.build_windows_full || inputs.build_windows_demo }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows x64 Full App
+        if: ${{ inputs.build_windows_full }}
+        run: |
+          flutter build windows --release
+          New-Item -ItemType Directory -Force -Path steam_release/content/win64_full | Out-Null
+          Copy-Item -Path build/windows/x64/runner/Release/* -Destination steam_release/content/win64_full -Recurse -Force
+
+      - name: Upload Windows x64 Full Artifact
+        if: ${{ inputs.build_windows_full }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_Win64_Full
+          path: steam_release/content/win64_full/
+          retention-days: 30
+
+      - name: Build Windows x64 4-Week Demo
+        if: ${{ inputs.build_windows_demo }}
+        run: |
+          flutter build windows --release --dart-define=DEMO_MODE=true
+          New-Item -ItemType Directory -Force -Path steam_release/content/win64_demo | Out-Null
+          Copy-Item -Path build/windows/x64/runner/Release/* -Destination steam_release/content/win64_demo -Recurse -Force
+
+      - name: Upload Windows x64 Demo Artifact
+        if: ${{ inputs.build_windows_demo }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_Win64_Demo
+          path: steam_release/content/win64_demo/
+          retention-days: 30
+
+  web-demo:
+    name: Web 4-Week Demo
+    needs: meta
+    if: ${{ inputs.build_web_demo }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Web 4-Week Demo
+        run: flutter build web --release --dart-define=DEMO_MODE=true
+
+      - name: Upload Web Demo Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_WebDemo
+          path: build/web/
+          retention-days: 30
+
+  android:
+    name: Android (APK & Play Store AAB)
+    needs: meta
+    if: ${{ inputs.build_android }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Android Release APK & AAB
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_Android_APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Upload Android AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_Android_AAB
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+  macos:
+    name: macOS (Full & Demo)
+    needs: meta
+    if: ${{ inputs.build_macos }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS Full App
+        run: |
+          flutter build macos --release
+          mkdir -p steam_release/content/macos_full
+          cp -R build/macos/Build/Products/Release/squared_circle_universe.app steam_release/content/macos_full/
+
+      - name: Upload macOS Full Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_macOS_Full
+          path: steam_release/content/macos_full/
+          retention-days: 30
+
+      - name: Build macOS 4-Week Demo
+        run: |
+          flutter build macos --release --dart-define=DEMO_MODE=true
+          mkdir -p steam_release/content/macos_demo
+          cp -R build/macos/Build/Products/Release/squared_circle_universe.app steam_release/content/macos_demo/
+
+      - name: Upload macOS Demo Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_macOS_Demo
+          path: steam_release/content/macos_demo/
+          retention-days: 30
+
+  linux-x64:
+    name: Linux x64 (Full & Demo)
+    needs: meta
+    if: ${{ inputs.build_linux }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux desktop build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libsecret-1-dev libjsoncpp-dev
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Linux x64 Full App
+        run: |
+          flutter build linux --release
+          mkdir -p steam_release/content/linux_full
+          cp -R build/linux/x64/release/bundle/. steam_release/content/linux_full/
+
+      - name: Upload Linux Full Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_Linux_Full
+          path: steam_release/content/linux_full/
+          retention-days: 30
+
+      - name: Build Linux x64 4-Week Demo
+        run: |
+          flutter build linux --release --dart-define=DEMO_MODE=true
+          mkdir -p steam_release/content/linux_demo
+          cp -R build/linux/x64/release/bundle/. steam_release/content/linux_demo/
+
+      - name: Upload Linux Demo Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquaredCircleTycoon_v${{ needs.meta.outputs.version }}_Linux_Demo
+          path: steam_release/content/linux_demo/
+          retention-days: 30
